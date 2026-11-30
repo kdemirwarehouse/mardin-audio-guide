@@ -1,0 +1,16 @@
+{
+  "slug": "ornek-yapi",
+  "category": "OTHER",
+  "latitude": 0,
+  "longitude": 0,
+  "origin": "HUMAN",
+  "tr": {
+    "title": "Sahte geliştirme örneği",
+    "summary": "Lorem ipsum",
+    "body": "Lorem ipsum",
+    "period": "TODO"
+  },
+  "sources": [
+    { "title": "TODO" }
+  ]
+}
