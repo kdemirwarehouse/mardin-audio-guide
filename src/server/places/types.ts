@@ -64,3 +64,11 @@ export interface PlaceDetailDTO extends PlaceSummaryDTO {
   /** ISO 8601. */
   publishedAt: string;
 }
+
+/** Which locales a place is publicly published in (QR route, sitemap). */
+export interface PlacePublicationDTO {
+  slug: string;
+  locales: Locale[];
+  /** ISO 8601, latest publish/update among its published translations. */
+  lastModified: string;
+}

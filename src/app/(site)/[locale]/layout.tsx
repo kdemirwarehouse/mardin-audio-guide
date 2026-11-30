@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { isLocale, locales } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
+import { getSiteUrl } from "@/lib/site-url";
 import "../../globals.css";
 
 // Shared file (AGENTS.md §4): the locale guard is owned by Claude Code; markup/styling by Antigravity.
@@ -15,6 +16,7 @@ export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Pr
   if (!isLocale(locale)) return {};
   const dict = await getDictionary(locale);
   return {
+    metadataBase: new URL(getSiteUrl()),
     title: { default: dict.site.name, template: `%s · ${dict.site.name}` },
     description: dict.site.tagline,
     alternates: {
