@@ -22,8 +22,8 @@ Every task's acceptance criterion implicitly includes the Definition of Done in 
 
 | ID | Task | Owner | Depends on | Parallel with | Acceptance criterion | Status |
 |---|---|---|---|---|---|---|
-| H1 | Create Neon project + `dev` branch; put `DATABASE_URL` / `DIRECT_URL` into each agent's `.env.local` | HU | T2 | T4, T5 | `npx prisma db pull` connects (empty DB is fine) in `../mag-claude` | todo |
-| T3 | Neon dev DB connection, first migration, Prisma client singleton, read-only data layer (`getPublishedPlaces`, `getPlaceBySlug(locale)`) with typed DTOs | CC | T2, H1 | T4, T5 | Migration applies on a Neon dev branch; data layer returns only `PUBLISHED` content; DTO types exported from `src/server/places/types.ts` | review |
+| H1 | Create Neon project + `dev` branch; put `DATABASE_URL` / `DIRECT_URL` into each agent's `.env.local` | HU | T2 | T4, T5 | `npx prisma db pull` connects (empty DB is fine) in `../mag-claude` | done |
+| T3 | Neon dev DB connection, first migration, Prisma client singleton, read-only data layer (`getPublishedPlaces`, `getPlaceBySlug(locale)`) with typed DTOs | CC | T2, H1 | T4, T5 | Migration applies on a Neon dev branch; data layer returns only `PUBLISHED` content; DTO types exported from `src/server/places/types.ts` | done |
 | T4 | `DESIGN.md` (colours, type, spacing, Mardin-stone palette, dark mode, a11y contrast) + Tailwind tokens + base components (Button, Card, Badge incl. "Machine-translated", Layout shell, language switcher) | AG | T2 | T3, T5 | Components render on a `/[locale]/_styleguide` page; contrast AA | todo |
 | T5 | CI on GitHub Actions (install, lint, typecheck, test, build on every PR); Vitest setup with one sample test; real `npm run test` | CX | T2 | T3, T4 | CI runs and is green on a PR; branch protection recommendation documented in PR | todo |
 
@@ -34,7 +34,7 @@ Every task's acceptance criterion implicitly includes the Definition of Done in 
 | T6 | Content import: JSON format for drafts in `data/places/*.json` (TR text + sources), idempotent `npm run import` script, dev seed with obvious placeholder content | CX | T3 | T7, T8, T9 | Running import twice creates no duplicates; imported content is always `DRAFT`; script refuses rows without a source URL/title | todo |
 | T7 | Home (list of places) + place detail page: text, period, sources list, "Machine-translated" badge, Google Maps directions link | AG | T3 (DTOs), T4 | T6, T8, T9 | Pages render from the data layer in both locales; unpublished slugs → 404; SSG/ISR | todo |
 | T8 | Map page: Leaflet + OSM, markers for published places, popup links to place pages; client-only, lazy-loaded | AG | T4 | T6, T7, T9 | Map works on mobile; no API key; attribution shown | todo |
-| T9 | Language-neutral QR route `/p/[slug]` → redirect to `/{locale}/places/{slug}` via cookie / `Accept-Language`; `getDirectionsUrl()` helper; sitemap + `hreflang` metadata | CC | T3 | T6, T7, T8 | `/p/x` redirects correctly for tr/en headers; unknown slug → 404 | todo |
+| T9 | Language-neutral QR route `/p/[slug]` → redirect to `/{locale}/places/{slug}` via cookie / `Accept-Language`; `getDirectionsUrl()` helper; sitemap + `hreflang` metadata | CC | T3 | T6, T7, T8 | `/p/x` redirects correctly for tr/en headers; unknown slug → 404 | review |
 | T10 | QR generator: admin-only page + CLI script producing print-ready SVG/PNG (with place name + short URL) for one or all places | CX | T9 | T11, T12 | Generated QR scans to `/p/{slug}` on a phone; SVG prints at 5×5 cm | todo |
 
 ## Phase 3 — Admin & content workflow
