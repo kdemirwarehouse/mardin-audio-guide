@@ -127,3 +127,17 @@ Add new ADRs at the bottom; never rewrite an accepted one — supersede it.
 - **Why:** DTOs make cached results serializable and keep the page code independent of the schema; the double check means
   one mistake (UI, admin or manual SQL) is not enough to publish unverified history.
 - **Consequences:** Adding a field means touching the schema, DTO and mapper (3 small places). A language fallback, if wanted, is a new decision.
+
+## ADR-015 — QR redirect rules: 307, published locales only, `x-default` = `/p/{slug}`
+- **Status:** accepted (2026-11-30)
+- **Context:** ADR-008 defined `/p/{slug}`; T9 needs exact behaviour for caching, missing translations and SEO.
+- **Decision:**
+  1. `GET /p/{slug}` (`src/app/p/[slug]/route.ts`) picks the language with `pickLocale`: `NEXT_LOCALE` cookie → `Accept-Language` → `tr`,
+     but only among the locales the place is publicly published in (`getPublishedLocales`). Unknown, malformed or unpublished slug → 404.
+  2. The response is a **307** with `Cache-Control: private, no-store` and `Vary: Cookie, Accept-Language`.
+  3. If the visitor's language is not published (e.g. English visitor, Turkish-only place) they land on a published language; the
+     URL shows it (`/tr/places/…`). This is a visible redirect, not a silent text fallback, so ADR-014 §4 still holds for pages.
+  4. hreflang lists only published locales plus `x-default` = `/p/{slug}` (`placeAlternates`); the sitemap lists only published places.
+- **Why:** the target depends on the visitor, so a cached or permanent (308) redirect would lock the first language in; and a printed
+  QR code should always lead to a real page, never a 404 because a translation is still pending.
+- **Consequences:** every scan costs one cached data-layer read; T7's place page must use `placeAlternates` in its metadata.
