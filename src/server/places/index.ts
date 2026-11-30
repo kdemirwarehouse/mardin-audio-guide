@@ -1,5 +1,5 @@
 // Public API of the places data layer. Import from "@/server/places" only.
-export { getPublishedPlaces, getPlaceBySlug } from "./queries";
+export { getPublishedPlaces, getPlaceBySlug, getPublishedLocales, getPublishedPlaceIndex } from "./queries";
 export { PLACES_TAG, placeTag } from "./cache-tags";
 export type {
   Locale,
@@ -7,6 +7,7 @@ export type {
   PlaceCategory,
   PlaceDetailDTO,
   PlaceLocationDTO,
+  PlacePublicationDTO,
   PlaceSummaryDTO,
   SourceDTO,
   SourceType,

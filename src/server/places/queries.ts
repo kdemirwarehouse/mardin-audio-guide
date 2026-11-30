@@ -6,7 +6,8 @@
 // invalidated on demand through the tags in ./cache-tags.ts (T12) and refreshes at least hourly as a fallback.
 // A "use cache" module may only export async functions — shared helpers live in ./internal.ts.
 import { cacheLife, cacheTag } from "next/cache";
-import { isLocale } from "@/lib/i18n/config";
+import { isLocale, type Locale } from "@/lib/i18n/config";
+import { ContentStatus } from "@/generated/prisma/enums";
 import { PLACES_TAG, placeTag } from "./cache-tags";
 import {
   getDbOrNull,
@@ -16,7 +17,7 @@ import {
   toDetail,
   toSummary,
 } from "./internal";
-import type { PlaceDetailDTO, PlaceSummaryDTO } from "./types";
+import type { PlaceDetailDTO, PlacePublicationDTO, PlaceSummaryDTO } from "./types";
 
 /** All published places in `locale`, sorted by title. Unknown locale or no database => `[]`. */
 export async function getPublishedPlaces(locale: string): Promise<PlaceSummaryDTO[]> {
@@ -55,4 +56,55 @@ export async function getPlaceBySlug(slug: string, locale: string): Promise<Plac
 
   if (!row || !isPubliclyVisible(row)) return null;
   return toDetail(row, locale);
+}
+
+/**
+ * Locales in which a place is publicly visible, e.g. `["tr", "en"]`. Unknown or unpublished slug => `[]`.
+ * Used by the QR route (/p/{slug}) to choose a language the place really exists in.
+ */
+export async function getPublishedLocales(slug: string): Promise<Locale[]> {
+  cacheLife("hours");
+  cacheTag(PLACES_TAG, placeTag(slug));
+
+  const db = getDbOrNull();
+  if (!db) return [];
+
+  const rows = await db.placeTranslation.findMany({
+    where: { status: ContentStatus.PUBLISHED, place: { slug, sources: { some: {} } } },
+    include: placeTranslationInclude,
+  });
+
+  return rows
+    .filter(isPubliclyVisible)
+    .map((row) => row.locale)
+    .filter(isLocale);
+}
+
+/** Every publicly visible place with the locales it is published in. Feeds the sitemap. No database => `[]`. */
+export async function getPublishedPlaceIndex(): Promise<PlacePublicationDTO[]> {
+  cacheLife("hours");
+  cacheTag(PLACES_TAG);
+
+  const db = getDbOrNull();
+  if (!db) return [];
+
+  const rows = await db.placeTranslation.findMany({
+    where: { status: ContentStatus.PUBLISHED, place: { sources: { some: {} } } },
+    include: placeTranslationInclude,
+    orderBy: { place: { slug: "asc" } },
+  });
+
+  const bySlug = new Map<string, PlacePublicationDTO>();
+  for (const row of rows) {
+    if (!isPubliclyVisible(row) || !isLocale(row.locale)) continue;
+    const modified = (row.publishedAt ?? row.updatedAt).toISOString();
+    const entry = bySlug.get(row.place.slug);
+    if (!entry) {
+      bySlug.set(row.place.slug, { slug: row.place.slug, locales: [row.locale], lastModified: modified });
+    } else {
+      entry.locales.push(row.locale);
+      if (modified > entry.lastModified) entry.lastModified = modified;
+    }
+  }
+  return [...bySlug.values()];
 }
