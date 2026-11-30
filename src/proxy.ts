@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { LOCALE_COOKIE, isLocale } from "@/lib/i18n/config";
-import { matchLocale } from "@/lib/i18n/negotiate";
+import { LOCALE_COOKIE, defaultLocale, isLocale } from "@/lib/i18n/config";
+import { pickLocale } from "@/lib/i18n/negotiate";
 
 /**
  * Locale routing (ADR-006): a public path without a locale prefix is redirected to
@@ -13,10 +13,11 @@ export function proxy(request: NextRequest) {
 
   if (isLocale(firstSegment)) return NextResponse.next();
 
-  const cookieLocale = request.cookies.get(LOCALE_COOKIE)?.value;
-  const locale = isLocale(cookieLocale)
-    ? cookieLocale
-    : matchLocale(request.headers.get("accept-language"));
+  const locale =
+    pickLocale({
+      cookie: request.cookies.get(LOCALE_COOKIE)?.value,
+      acceptLanguage: request.headers.get("accept-language"),
+    }) ?? defaultLocale;
 
   const url = request.nextUrl.clone();
   url.pathname = `/${locale}${pathname === "/" ? "" : pathname}`;
