@@ -10,7 +10,9 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "postinstall": "prisma generate",
-    "db:validate": "prisma validate"
+    "db:validate": "prisma validate",
+    "import": "tsx scripts/import-places.ts",
+    "db:seed": "npm run import -- --seed"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
