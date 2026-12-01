@@ -141,3 +141,44 @@ Add new ADRs at the bottom; never rewrite an accepted one — supersede it.
 - **Why:** the target depends on the visitor, so a cached or permanent (308) redirect would lock the first language in; and a printed
   QR code should always lead to a real page, never a 404 because a translation is still pending.
 - **Consequences:** every scan costs one cached data-layer read; T7's place page must use `placeAlternates` in its metadata.
+
+## ADR-016 — Admin auth details: stateless sessions, verified-email allowlist, two enforcement layers
+- **Status:** accepted (2026-12-01). Details of ADR-010; it does not replace it.
+- **Context:** T11 implements ADR-010 with Auth.js v5 on Next.js 16 with Cache Components. Two facts shaped the design:
+  a page that decides *after* streaming has started cannot change the HTTP status (it stays 200, see Next's `loading` docs),
+  and GitHub's default profile email is not guaranteed to be a verified address we control.
+- **Decision:**
+  1. `next-auth@5.0.0-beta.32`, pinned exactly (no `^`). *Why:* v5 is the only line with the App Router `auth()` API, and an
+     unpinned beta can break on a routine `npm install`.
+  2. JWT sessions in a cookie, no database adapter, 12-hour lifetime. *Why:* one admin does not justify User/Session tables, a DB-free
+     build keeps ADR-013 intact, and a stolen cookie dies by itself after a working day.
+  3. Only emails that GitHub reports as **verified** count. The `signIn` callback asks `GET /user/emails` and takes the first verified
+     address on the allowlist; that address becomes the session email. *Why:* the email is our identity key, and an unverified address
+     proves nothing about who owns it; it also lets an admin whose primary GitHub email differs sign in.
+  4. The allowlist (`ADMIN_EMAILS`: comma/semicolon/space separated, case-insensitive, exact match) is read **on every check**, and the
+     token never stores an "is admin" flag. *Why:* removing an email from the variable must revoke access immediately, even for a still-valid cookie.
+  5. Fail closed: an empty `ADMIN_EMAILS`, a missing `AUTH_SECRET`, or any error in the auth code means "not an admin". Public pages never import
+     Auth.js (the proxy loads it lazily, only for admin paths). *Why:* a misconfiguration must never open the door, and the public site and
+     the key-less CI build (ADR-013) must not depend on auth keys.
+  6. A GitHub user who is not allowlisted gets **no session at all**: `signIn` redirects them to `/admin/forbidden`. *Why:* handing a session
+     to a stranger and then refusing it is more attack surface than refusing at the door.
+  7. **Layer 1, `src/proxy.ts` → `src/server/auth/proxy-gate.ts`:** for `/admin/*` and `/api/admin/*` only. No session: pages redirect to
+     `/admin/login?callbackUrl=…`, APIs answer 401. Signed in but not allowlisted: pages rewrite to `/admin/forbidden` **with status 403**,
+     APIs answer 403. *Why:* only the proxy (or a route handler) can set a real 403 under Cache Components, and it rejects before any render work.
+  8. **Layer 2, `src/server/auth/` (the real lock):** `checkAdmin()` is the single pure decision function; `requireAdmin()` (pages, server
+     actions: redirects) and `withAdmin()` (route handlers: 401/403 JSON) are thin adapters over it. Every admin page and server action calls
+     `requireAdmin()`, every `/api/admin/*` method is exported as `withAdmin(...)`, and a test scans that directory and fails if one is not.
+     *Why:* a proxy matcher can be mistyped or bypassed, and layouts do not re-run on client navigation, so the check must sit next to the data.
+     With the proxy switched off, API routes still answer 401/403 and an admin page renders none of its content for a non-admin; the status code
+     stays 200 there because the redirect streams after the shell, which is why layer 1 exists.
+  9. `callbackUrl` is accepted only if it is a path inside `/admin` (`safeAdminRedirect`). *Why:* the query string is attacker-controlled and
+     must not turn the login page into an open redirect.
+  10. The sign-in and sign-out server actions are the only admin-area actions that do not call `requireAdmin()`; they must work without a session.
+- **Alternatives rejected:** a Prisma adapter with User/Session tables (needs a database for no benefit here); `forbidden()` / `authInterrupts`
+  (experimental, and the status stays 200 under Cache Components); trusting GitHub's profile email without the verified flag; an `isAdmin` flag in the JWT.
+- **Consequences:**
+  - T10 (QR page) and T12 import `requireAdmin` / `withAdmin` from `@/server/auth`. A new admin route that forgets `withAdmin` fails CI.
+  - A GitHub OAuth App has **one** callback URL, so sign-in works on localhost and on the production domain (separate OAuth apps, T21) but
+    **not on per-PR preview deployments**. Previews can still show the public site.
+  - Adding or removing an admin = editing `ADMIN_EMAILS` in Vercel; sessions of removed admins stop working on their next request.
+  - Auth.js v5 is still a beta: upgrades are deliberate and go through a PR.
