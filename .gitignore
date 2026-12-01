@@ -49,3 +49,6 @@ next-env.d.ts
 !.vscode/extensions.json
 .idea/
 Thumbs.db
+
+# generated QR labels
+/qr-output/
