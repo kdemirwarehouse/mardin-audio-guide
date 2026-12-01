@@ -38,3 +38,14 @@ npm run db:validate                            # validate schema.prisma
 - Code reads content only through `src/server/places` (`getPublishedPlaces`, `getPlaceBySlug`); it returns published content only.
 - `npm run build` works **without** a database (CI has none): the data layer returns no places and logs a warning.
   On Vercel a missing `DATABASE_URL` fails the build on purpose. See ADR-013 in `docs/DECISIONS.md`.
+
+## QR labels
+
+Set `NEXT_PUBLIC_SITE_URL` to the guide's public base URL and configure `DATABASE_URL` in `.env.local`.
+
+```bash
+npm run qr -- <slug>  # one published place by slug
+npm run qr -- --all   # all published places (also the default)
+```
+
+The CLI writes a `<slug>.svg` and `<slug>.png` for each matching place into `qr-output/`. Each label encodes the language-neutral `/p/{slug}` route, with the Turkish place name and the short address below it. Print the SVG at its original 50 × 50 mm size. PNG output measures 600 × 600 pixels.
