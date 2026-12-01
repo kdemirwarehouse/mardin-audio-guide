@@ -34,14 +34,14 @@ Every task's acceptance criterion implicitly includes the Definition of Done in 
 | T6 | Content import: JSON format for drafts in `data/places/*.json` (TR text + sources), idempotent `npm run import` script, dev seed with obvious placeholder content | CX | T3 | T7, T8, T9 | Running import twice creates no duplicates; imported content is always `DRAFT`; script refuses rows without a source URL/title | todo |
 | T7 | Home (list of places) + place detail page: text, period, sources list, "Machine-translated" badge, Google Maps directions link | AG | T3 (DTOs), T4 | T6, T8, T9 | Pages render from the data layer in both locales; unpublished slugs → 404; SSG/ISR | todo |
 | T8 | Map page: Leaflet + OSM, markers for published places, popup links to place pages; client-only, lazy-loaded | AG | T4 | T6, T7, T9 | Map works on mobile; no API key; attribution shown | todo |
-| T9 | Language-neutral QR route `/p/[slug]` → redirect to `/{locale}/places/{slug}` via cookie / `Accept-Language`; `getDirectionsUrl()` helper; sitemap + `hreflang` metadata | CC | T3 | T6, T7, T8 | `/p/x` redirects correctly for tr/en headers; unknown slug → 404 | review |
+| T9 | Language-neutral QR route `/p/[slug]` → redirect to `/{locale}/places/{slug}` via cookie / `Accept-Language`; `getDirectionsUrl()` helper; sitemap + `hreflang` metadata | CC | T3 | T6, T7, T8 | `/p/x` redirects correctly for tr/en headers; unknown slug → 404 | done |
 | T10 | QR generator: admin-only page + CLI script producing print-ready SVG/PNG (with place name + short URL) for one or all places | CX | T9 | T11, T12 | Generated QR scans to `/p/{slug}` on a phone; SVG prints at 5×5 cm | todo |
 
 ## Phase 3 — Admin & content workflow
 
 | ID | Task | Owner | Depends on | Parallel with | Acceptance criterion | Status |
 |---|---|---|---|---|---|---|
-| T11 | Auth.js with GitHub OAuth, `ADMIN_EMAILS` allowlist, `/admin` protected in proxy + server checks; admin shell layout | CC | T3 | T10, T7, T8 | Non-allowlisted GitHub user gets 403; all `/api/admin/*` routes check session server-side | todo |
+| T11 | Auth.js with GitHub OAuth, `ADMIN_EMAILS` allowlist, `/admin` protected in proxy + server checks; admin shell layout | CC | T3 | T10, T7, T8 | Non-allowlisted GitHub user gets 403; all `/api/admin/*` routes check session server-side | review |
 | T12 | Admin CRUD for places, canonical (TR) text and sources; review screen showing draft + its source links side by side; publish/unpublish with server-side guard (≥ 1 source) | CC | T11 | T10, T14 | Publishing a place with 0 sources fails at the API level; every status change is timestamped | todo |
 | T13 | Machine translation pipeline: on canonical publish (or edit), translate to all other locales via provider-agnostic `Translator` interface, auto-publish with `origin = MACHINE_TRANSLATED`; re-translate when canonical text hash changes | CC | T12 | T14, T16 | Publishing TR creates/updates EN within one request/job; EN never published while TR is unpublished; stale detection via `sourceTextHash` | todo |
 | T14 | Tests for the publish guard, status transitions and translation trigger (unit + API) | CX | T12 | T13 | Tests cover: no-source publish rejected, unpublish cascades to translations, non-admin rejected | todo |
