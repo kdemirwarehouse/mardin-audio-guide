@@ -12,7 +12,8 @@
     "postinstall": "prisma generate",
     "db:validate": "prisma validate",
     "import": "tsx scripts/import-places.ts",
-    "db:seed": "npm run import -- --seed"
+    "db:seed": "npm run import -- --seed",
+    "qr": "tsx --tsconfig scripts/tsconfig.qr.json scripts/qr.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
