@@ -32,7 +32,7 @@ function fakeDb(options: FakeOptions = {}) {
       updateMany: vi.fn(async () => ({ count: otherPublished.length })),
     },
     placeSource: { count: vi.fn(async () => sourceCount) },
-    contentStatusEvent: { createMany: vi.fn(async (_args: { data: { translationId: string }[] }) => ({ count: 0 })) },
+    contentStatusEvent: { createMany: vi.fn<(args: { data: { translationId: string }[] }) => Promise<{ count: number }>>(async () => ({ count: 0 })) },
   };
   const db = {
     $transaction: vi.fn(async (work: (t: typeof tx) => unknown) => work(tx)),
