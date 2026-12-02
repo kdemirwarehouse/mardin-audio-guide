@@ -104,11 +104,28 @@ model PlaceTranslation {
   reviewedBy  String?
   reviewedAt  DateTime?
 
+  statusEvents ContentStatusEvent[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@unique([placeId, locale])
   @@index([locale, status])
+}
+
+/// One row per status change of a translation (T12, ADR-017): who moved it from where to where, and when.
+/// `publishedAt` / `reviewedAt` on the translation only describe the latest publication; this keeps the full history.
+model ContentStatusEvent {
+  id            String           @id @default(cuid())
+  translationId String
+  translation   PlaceTranslation @relation(fields: [translationId], references: [id], onDelete: Cascade)
+  fromStatus    ContentStatus
+  toStatus      ContentStatus
+  /// Admin email (from ADMIN_EMAILS) that made the change.
+  changedBy     String
+  createdAt     DateTime         @default(now())
+
+  @@index([translationId, createdAt])
 }
 
 /// A reference that backs the historical content. Reusable across places (ADR-004).
