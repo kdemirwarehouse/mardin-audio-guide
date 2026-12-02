@@ -35,7 +35,7 @@ Every task's acceptance criterion implicitly includes the Definition of Done in 
 | T7 | Home (list of places) + place detail page: text, period, sources list, "Machine-translated" badge, Google Maps directions link | AG | T3 (DTOs), T4 | T6, T8, T9 | Pages render from the data layer in both locales; unpublished slugs → 404; SSG/ISR | todo |
 | T8 | Map page: Leaflet + OSM, markers for published places, popup links to place pages; client-only, lazy-loaded | AG | T4 | T6, T7, T9 | Map works on mobile; no API key; attribution shown | todo |
 | T9 | Language-neutral QR route `/p/[slug]` → redirect to `/{locale}/places/{slug}` via cookie / `Accept-Language`; `getDirectionsUrl()` helper; sitemap + `hreflang` metadata | CC | T3 | T6, T7, T8 | `/p/x` redirects correctly for tr/en headers; unknown slug → 404 | done |
-| T10 | QR generator: admin-only page + CLI script producing print-ready SVG/PNG (with place name + short URL) for one or all places | CX | T9 | T11, T12 | Generated QR scans to `/p/{slug}` on a phone; SVG prints at 5×5 cm | review |
+| T10 | QR generator: admin-only page + CLI script producing print-ready SVG/PNG (with place name + short URL) for one or all places | CX | T9 | T11, T12 | Generated QR scans to `/p/{slug}` on a phone; SVG prints at 5×5 cm | done |
 
 ## Phase 3 — Admin & content workflow
 

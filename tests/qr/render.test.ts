@@ -15,8 +15,8 @@ function decode(buffer: Buffer): string | undefined {
 }
 
 describe("place QR labels", () => {
-  it("decodes the locale-neutral URL from the generated PNG and rasterized SVG", () => {
-    const { url, svg, png } = renderPlaceQr(input);
+  it("decodes the locale-neutral URL from the generated PNG and rasterized SVG", async () => {
+    const { url, svg, png } = await renderPlaceQr(input);
     expect(url).toBe(expectedUrl);
     expect(svg).toContain('width="50mm" height="50mm"');
     expect(svg).toContain("Örnek Yapı &amp; &lt;TODO&gt;");
@@ -27,8 +27,8 @@ describe("place QR labels", () => {
     expect(decode(printPreview)).toBe(expectedUrl);
   });
 
-  it("renders both lines below the QR in the PNG", () => {
-    const { png } = renderPlaceQr(input);
+  it("renders both lines below the QR in the PNG", async () => {
+    const { png } = await renderPlaceQr(input);
     const { data, width, height } = PNG.sync.read(png);
     expect([width, height]).toEqual([600, 600]);
     for (const [top, bottom] of [[490, 530], [535, 565]]) {

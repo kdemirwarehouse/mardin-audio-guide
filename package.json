@@ -20,11 +20,13 @@
     "@prisma/adapter-neon": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "@resvg/resvg-js": "2.6",
+    "fflate": "^0.8.2",
     "next": "16.4.6",
     "next-auth": "5.0.0-beta.32",
     "qrcode": "1.5",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "sharp": "^0.35.5",
     "zod": "^4.6.7"
   },
   "devDependencies": {

@@ -1,5 +1,5 @@
-import { Resvg } from "@resvg/resvg-js";
 import QRCode from "qrcode";
+import sharp from "sharp";
 
 export interface PlaceQrInput {
   slug: string;
@@ -37,8 +37,8 @@ function textLabel(text: string, baseline: number, maxSize: number, weight: numb
   return `<text x="300" y="${baseline}" font-size="${fontSize}" font-weight="${weight}">${escaped}</text>`;
 }
 
-/** Full 50 × 50 mm label as vector SVG and 600 × 600 PNG. Run in Node.js. */
-export function renderPlaceQr({ slug, title, siteUrl }: PlaceQrInput): { url: string; svg: string; png: Buffer } {
+/** Full 50 × 50 mm vector label. */
+export function renderPlaceQrSvg({ slug, title, siteUrl }: PlaceQrInput): { url: string; svg: string } {
   const address = getPlaceQrUrl(slug, siteUrl);
   const name = title.replace(/[\u0000-\u001f\u007f]+/gu, " ").replace(/\s+/gu, " ").trim();
   if (!name) throw new Error("The place needs a title for its QR label");
@@ -66,6 +66,14 @@ export function renderPlaceQr({ slug, title, siteUrl }: PlaceQrInput): { url: st
   </g>
 </svg>
 `;
-  const png = new Resvg(svg, { fitTo: { mode: "width", value: canvas } }).render().asPng();
-  return { url: address.href, svg, png };
+  return { url: address.href, svg };
+}
+
+/** Full 50 × 50 mm label as vector SVG and 600 × 600 PNG. Run in Node.js. */
+export async function renderPlaceQr(input: PlaceQrInput): Promise<{ url: string; svg: string; png: Buffer }> {
+  const label = renderPlaceQrSvg(input);
+  // Rasterize the 50 mm SVG at its target pixel size.
+  const density = Math.round(canvas * 25.4 / 50);
+  const png = await sharp(Buffer.from(label.svg), { density }).resize(canvas, canvas).png().toBuffer();
+  return { ...label, png };
 }
