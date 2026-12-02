@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
+import { translationProviderInfo } from "@/lib/translation";
 import { getAdmin } from "@/server/auth";
 import { signOutAdmin } from "../actions";
 
@@ -32,8 +34,36 @@ export default function AdminPanelLayout({ children }: LayoutProps<"/admin">) {
           <UserBar />
         </Suspense>
       </header>
+      <Suspense fallback={null}>
+        <TranslationModeBanner />
+      </Suspense>
       {children}
     </div>
+  );
+}
+
+/**
+ * Says out loud when translations are not real (ADR-018 §7): with no TRANSLATION_API_KEY the app uses the "[EN] ..."
+ * mock, and in production it translates nothing. `connection()` makes this read the environment at request time
+ * instead of freezing it into the prerendered shell at build time.
+ */
+async function TranslationModeBanner() {
+  await connection();
+  const { kind } = translationProviderInfo();
+  if (kind === "openai") return null;
+  if (kind === "unconfigured") {
+    return (
+      <p role="alert" className="border-b border-red-700/50 px-6 py-2 text-sm text-red-700 dark:text-red-400">
+        <strong>Çeviri anahtarı eksik.</strong> <code>TRANSLATION_API_KEY</code> tanımlı değil; canlı ortamda İngilizce
+        çeviri yapılmaz ve yayınlanmaz. Türkçe yayınlar etkilenmez.
+      </p>
+    );
+  }
+  return (
+    <p role="status" className="border-b border-amber-600/50 px-6 py-2 text-sm">
+      <strong>Çeviri deneme modunda (mock).</strong> <code>TRANSLATION_API_KEY</code> tanımlı değil; İngilizce metinler
+      gerçek çeviri değildir, başına <code>[EN]</code> eklenir. Canlı ortamda bu mod kapalıdır.
+    </p>
   );
 }
 

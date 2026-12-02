@@ -75,6 +75,11 @@ async function PlaceList({ searchParams }: { searchParams: PageProps<"/admin/pla
                   <td className="py-2 pr-4">{CATEGORY_LABELS[place.category]}</td>
                   <td className="py-2 pr-4">
                     <StatusBadge status={place.status} />
+                    {place.translationFailed && (
+                      <span className="ml-2 inline-block rounded border border-red-700/60 px-2 py-0.5 text-xs font-medium text-red-700 dark:text-red-400">
+                        çeviri hatası
+                      </span>
+                    )}
                   </td>
                   <td className="py-2 pr-4">{place.sourceCount === 0 ? <span className="text-amber-700 dark:text-amber-400">yok</span> : place.sourceCount}</td>
                   <td className="py-2 pr-4">{formatDateTime(place.updatedAt)}</td>

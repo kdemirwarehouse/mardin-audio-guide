@@ -3,18 +3,20 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { allowedTargets, getPlaceForAdmin, type AdminPlaceDetail } from "@/server/admin";
 import { requireAdmin } from "@/server/auth";
+import { getTranslationsForAdmin, type AdminTranslationView } from "@/server/translation";
 import type { ContentStatus } from "@/generated/prisma/enums";
 import { ActionForm } from "../../../_components/form";
 import { NoDatabase, PageLoading, StatusBadge, linkClass } from "../../../_components/ui";
 import { adminDb } from "../../../_lib/db";
 import {
   CATEGORY_LABELS,
+  JOB_STATUS_LABELS,
   ORIGIN_LABELS,
   SOURCE_TYPE_LABELS,
   STATUS_LABELS,
   formatDateTime,
 } from "../../../_lib/labels";
-import { changeStatusAction } from "../../actions";
+import { changeStatusAction, retryTranslationAction } from "../../actions";
 
 export default function ReviewPage({ params }: PageProps<"/admin/places/[id]/review">) {
   return (
@@ -35,6 +37,7 @@ async function Review({ params }: { params: PageProps<"/admin/places/[id]/review
   const place = await getPlaceForAdmin(db, id);
   if (!place) notFound();
   const text = place.translation;
+  const translations = await getTranslationsForAdmin(db, place.id);
 
   return (
     <>
@@ -68,6 +71,7 @@ async function Review({ params }: { params: PageProps<"/admin/places/[id]/review
             <SourcesColumn place={place} />
           </div>
           <Actions place={place} status={text.status} />
+          <Translations placeId={place.id} canonicalPublished={text.status === "PUBLISHED"} views={translations} />
           <History place={place} />
         </>
       )}
@@ -220,6 +224,104 @@ function Actions({ place, status }: { place: AdminPlaceDetail; status: ContentSt
         })}
       </div>
     </section>
+  );
+}
+
+const LOCALE_TITLES: Record<string, string> = { en: "İngilizce (en)" };
+
+/** The machine translations, read-only: they are made from the published Turkish text and cannot be edited here (ADR-005, ADR-018). */
+function Translations({
+  placeId,
+  canonicalPublished,
+  views,
+}: {
+  placeId: string;
+  canonicalPublished: boolean;
+  views: AdminTranslationView[];
+}) {
+  if (views.length === 0) return null;
+  return (
+    <section aria-labelledby="translations-heading" className="mt-10 border-t pt-6">
+      <h2 id="translations-heading" className="text-lg font-semibold">
+        Çeviriler (salt okunur)
+      </h2>
+      <p className="mt-1 text-sm opacity-70">
+        Yalnızca yayındaki Türkçe metinden otomatik üretilir ve insan onayı beklemeden yayınlanır; sitede
+        &ldquo;makine çevirisi&rdquo; etiketiyle görünür.
+      </p>
+      {!canonicalPublished && (
+        <p className="mt-3 text-sm">Türkçe metin yayında olmadığı için çeviri üretilmez ve yayınlanmaz.</p>
+      )}
+      <div className="mt-4 grid gap-8">
+        {views.map((view) => (
+          <TranslationBlock key={view.locale} placeId={placeId} canonicalPublished={canonicalPublished} view={view} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function TranslationBlock({
+  placeId,
+  canonicalPublished,
+  view,
+}: {
+  placeId: string;
+  canonicalPublished: boolean;
+  view: AdminTranslationView;
+}) {
+  const { translation, job } = view;
+  const title = LOCALE_TITLES[view.locale] ?? view.locale;
+  return (
+    <article aria-label={title} className="rounded border px-4 py-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <h3 className="font-semibold">{title}</h3>
+        <StatusBadge status={translation?.status ?? null} />
+        {translation && <span className="text-xs opacity-70">{ORIGIN_LABELS[translation.origin]}</span>}
+      </div>
+
+      {job && (
+        <p
+          className={`mt-2 text-sm ${job.status === "FAILED" ? "text-red-700 dark:text-red-400" : ""}`}
+          role={job.status === "FAILED" ? "alert" : undefined}
+        >
+          Son deneme: {JOB_STATUS_LABELS[job.status]} · {formatDateTime(job.updatedAt)} · sağlayıcı: {job.provider} ·
+          deneme sayısı: {job.attempts}
+          {job.lastError ? ` · ${job.lastError}` : ""}
+        </p>
+      )}
+      {translation?.isStale && (
+        <p className="mt-2 text-sm text-amber-700 dark:text-amber-400">
+          Bu çeviri eski: Türkçe metin çeviriden sonra değişti.
+        </p>
+      )}
+
+      {translation ? (
+        <div lang={view.locale} className="mt-4">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+            <dt className="opacity-70">Dönem</dt>
+            <dd>{translation.period ?? "—"}</dd>
+          </dl>
+          <h4 className="mt-4 text-lg font-semibold">{translation.title}</h4>
+          {translation.summary && <p className="mt-2 italic opacity-80">{translation.summary}</p>}
+          <div className="mt-3 leading-relaxed whitespace-pre-wrap">{translation.body}</div>
+        </div>
+      ) : (
+        <p className="mt-3 text-sm opacity-70">Henüz çeviri yok.</p>
+      )}
+
+      {canonicalPublished && (
+        <ActionForm
+          action={retryTranslationAction}
+          submitLabel="Çeviriyi yeniden dene"
+          pendingLabel="Çevriliyor…"
+          variant="secondary"
+          className="mt-4 grid gap-2"
+        >
+          <input type="hidden" name="placeId" value={placeId} />
+        </ActionForm>
+      )}
+    </article>
   );
 }
 
