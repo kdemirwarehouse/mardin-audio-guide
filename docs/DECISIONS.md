@@ -182,3 +182,41 @@ Add new ADRs at the bottom; never rewrite an accepted one — supersede it.
     **not on per-PR preview deployments**. Previews can still show the public site.
   - Adding or removing an admin = editing `ADMIN_EMAILS` in Vercel; sessions of removed admins stop working on their next request.
   - Auth.js v5 is still a beta: upgrades are deliberate and go through a PR.
+
+## ADR-017 — Admin content workflow: one guarded service, explicit transitions, status history
+- **Status:** accepted (2026-12-02)
+- **Context:** T12 lets the admin create places, write the canonical (Turkish) text, manage sources and publish. AGENTS.md §8 says
+  unverified history is never public and the server — not the UI — enforces it. Both the admin screens (server actions) and an API route
+  must follow the same rules.
+- **Decision:**
+  1. **One service layer, `src/server/admin/`.** Server actions and `POST /api/admin/places/{id}/status` both call it; nothing else writes
+     `PlaceTranslation.status`. Services return `{ ok, code, message }` instead of throwing, and the caller maps that to a form message or an
+     HTTP status (400 / 404 / 409). *Why:* with one place for the rules, the UI and the API cannot disagree.
+  2. **Explicit transitions** (`transitions.ts`): DRAFT→IN_REVIEW, IN_REVIEW→DRAFT, IN_REVIEW→PUBLISHED, PUBLISHED→DRAFT, PUBLISHED→ARCHIVED,
+     ARCHIVED→DRAFT. There is **no DRAFT→PUBLISHED**. *Why:* the review screen (draft and sources side by side) cannot be skipped.
+  3. **The publish guard:** publishing requires ≥ 1 `PlaceSource` and a non-blank title and body; otherwise `NO_SOURCES` / `INCOMPLETE_TEXT`
+     (HTTP 409). The source count is read and the status written in one **Serializable** transaction. *Why:* a source being unlinked at the
+     same moment cannot slip past the check; the loser gets `CONFLICT` ("try again").
+  4. **A published place keeps ≥ 1 source:** unlinking its last source is refused (`LAST_SOURCE_OF_PUBLISHED`). *Why:* otherwise the admin
+     would still show "published" while the public data layer (ADR-014 §3) silently hides it.
+  5. **Status history table `ContentStatusEvent`** (from, to, admin email, time), one row per change. `publishedAt`, `reviewedBy`, `reviewedAt`
+     are set on publish and describe the latest publication. *Why:* the columns alone cannot answer "who unpublished this, and when?".
+     Prod needs `prisma migrate deploy` (T21).
+  6. **Unpublishing the canonical text** (→ DRAFT or ARCHIVED) moves the other locales' published translations to the same status and logs
+     each (ADR-005). *Why:* machine translations must not outlive the text they came from.
+  7. **Editing published text keeps it published** and re-stamps `reviewedBy` / `reviewedAt` with the person who saved (owner decision).
+     *Why:* fixing a typo must not take a building and its printed QR code offline; the stamp stays truthful about who last verified it.
+  8. **The slug is locked after the first publication** (`SLUG_LOCKED`). *Why:* printed QR codes point to `/p/{slug}` (ADR-008). Admin URLs use
+     the place id, so a slug can still change before that.
+  9. **Cache:** every admin write invalidates `places` and `place:{slug}` (ADR-013): `updateTag` in server actions (read-your-own-writes),
+     `revalidateTag(tag, { expire: 0 })` in the route handler, where `updateTag` is not allowed. A slug change and a source edit also
+     invalidate the old slug / every citing place. *Why:* admin writes are rare, and a missed invalidation shows wrong history for up to an hour.
+  10. **Auth:** every `(panel)` page and server action calls `requireAdmin()`, the API route uses `withAdmin()`. Tests scan for both
+      (`guard-coverage.test.ts`, `api-guard-coverage.test.ts`). `withAdmin` was split into `createWithAdmin(getAdmin)` so it can be tested with
+      a fake session. *Why:* a server action is a public POST endpoint; forgetting the check must fail CI.
+  11. Services use relative imports and take the database as a parameter, so Vitest tests them with a fake transaction without an alias config.
+      The admin UI is plain Tailwind, independent of the T4 design system. Sources cannot be deleted (other places may cite them; FK is `Restrict`).
+- **Alternatives rejected:** publishing straight from DRAFT (skips the review step); a single `statusChangedAt` column (loses history);
+  setting the status in each action/route (two copies of the rule); a Markdown editor for the story (new dependency, T7 renders Markdown).
+- **Consequences:** `npm run import` (Codex) resets an existing slug to DRAFT; re-importing a published place would unpublish it.
+  Worth a follow-up with Codex. `/admin/qr` is linked in the menu but built by Codex (T10b); it 404s until that PR is merged.
