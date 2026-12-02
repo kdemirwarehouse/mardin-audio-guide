@@ -220,3 +220,58 @@ Add new ADRs at the bottom; never rewrite an accepted one — supersede it.
   setting the status in each action/route (two copies of the rule); a Markdown editor for the story (new dependency, T7 renders Markdown).
 - **Consequences:** `npm run import` (Codex) resets an existing slug to DRAFT; re-importing a published place would unpublish it.
   Worth a follow-up with Codex. `/admin/qr` is linked in the menu but built by Codex (T10b); it 404s until that PR is merged.
+
+## ADR-018 — Machine translation: provider interface, job table, translate-only prompt, failures never block Turkish
+- **Status:** accepted (2026-12-02). Implements ADR-005; extends ADR-017 §1 (see §10 below).
+- **Context:** ADR-005 says English is produced by AI from the *published* Turkish text and goes live without human review. That makes
+  the translation step the only place where unreviewed text reaches visitors, so it must (a) never invent history, (b) never outlive or
+  outrun the Turkish text, and (c) never be able to break a Turkish publication.
+- **Decision:**
+  1. **A `TranslationJob` table** (one row per place + locale: status `PENDING | DONE | FAILED`, `sourceTextHash`, `provider`, `attempts`,
+     `lastError`, `triggeredBy`). *Why:* when the first translation fails there is no English row yet (title and body are required), so the
+     state of the attempt needs its own home instead of a fake empty translation.
+  2. **Synchronous, after the Turkish change is committed** (`src/server/translation/sync.ts`, called by the publish action, the save action,
+     the retry action and the status API route; 60 s provider timeout). `syncMachineTranslations` never throws: provider and database errors
+     become a `failed` outcome and a `FAILED` job. *Why:* no queue to run, the admin sees the result when the button returns, and because
+     Turkish is already committed a translation error physically cannot undo it.
+  3. **Reuse by hash.** `sourceTextHash = sha256([title, summary, body, period])`. If the English row is machine-made from the same hash,
+     its job is `DONE` and the provider id is unchanged, no provider call is made; the stored text is only published again.
+     *Why:* unpublish → publish and saving without a text change must cost nothing. Changing provider (mock → OpenAI) changes the id and
+     translates again, so mock text never survives a real key.
+  4. **Write only if Turkish is still published and unchanged.** The result is written in a Serializable transaction that re-reads the Turkish
+     text first; otherwise it is discarded (job `FAILED`, "result discarded"). *Why:* a translation takes seconds; the admin may unpublish or
+     edit meanwhile, and English must never be public while Turkish is not (ADR-005).
+  5. **A person's English text is never overwritten:** `origin = HUMAN` rows are skipped (outcome `skipped-human`). *Why:* ADR-005 promises that
+     an admin override sticks. (No UI edits English yet; this keeps the promise ready.)
+  6. **Provider interface** `Translator { kind, id, translate(text, {from, to}) }` in `src/lib/translation/`. First real implementation: OpenAI Chat Completions over
+     plain `fetch` with a strict JSON schema (`title`, `summary`, `body`, `period`); model from `TRANSLATION_MODEL`, default `gpt-5-mini`.
+     *Why:* one HTTP call does not justify a new dependency, and a JSON schema keeps the four fields from being mixed up. Output is validated:
+     empty title/body, non-JSON, a refusal, or text for a field that was empty in the source are rejected as `BAD_OUTPUT`.
+  7. **Mock and production safety.** No `TRANSLATION_API_KEY` outside production → mock (`"[EN] …"`), and the admin panel shows a banner on every page.
+     No key when `VERCEL_ENV=production` → an `unconfigured` provider that fails every call, so nothing is published and the banner turns red.
+     *Why:* "[EN] <Turkish text>" must never reach a real visitor; a forgotten key should be loud, not silently wrong.
+  8. **The key never leaves the provider file.** It is only put in the `Authorization` header. Errors are `TranslationError`s with messages we write
+     (plus a ≤ 200-character excerpt of the provider message with the key masked); nothing else is stored in the job, logged or shown. Unexpected errors
+     are logged by name/code only. The admin gets `{ kind, model }`, never the key. *Why:* job errors are stored in the database and shown on screen.
+  9. **The prompt is translate-only** (`src/lib/translation/prompt.ts`, each rule pinned by a test): only translate; add no information, explanation or
+     commentary; remove or summarize nothing; do not change names, dates, years, numbers or places; preserve historical and architectural terms
+     (medrese, han, kümbet, mihrab…); keep the Markdown structure; `null` stays `null`; if unclear, translate literally instead of guessing.
+     *Why:* the text is published unreviewed, so the model's only job is to change the language, not the facts (AGENTS.md §8).
+  10. **Who writes `status`:** ADR-017 §1 said only `status.ts` does. Now `status.ts` writes the canonical text's status and `sync.ts` writes machine
+      translations' status (publish, republish). Every English status change is logged in `ContentStatusEvent` with the admin who triggered it;
+      `reviewedBy` stays empty for machine text. Unpublishing Turkish still takes English down inside `status.ts` (ADR-017 §6).
+      *Why:* the history keeps answering "who made this public, and when?".
+  11. **Cache:** every action that can change English calls `invalidateAfterAction` / `invalidateAfterRoute` for `places` and `place:{slug}` *after* sync
+      (ADR-013), so the English page and the QR route (ADR-015) see the new text at once.
+  12. **Admin:** the review screen shows each machine translation read-only (status, "machine translation" origin, last attempt with provider and error,
+      "stale" when Turkish changed since), plus a "Retry translation" button; the dashboard counts places with a failed translation and the place list flags them.
+  13. **Visitor-facing data:** `PlaceSummaryDTO.isMachineTranslated` (ADR-014) is the field T7 uses for the "Machine-translated" badge; the data layer is unchanged.
+- **Alternatives rejected:** running after the response with `after()` or a queue (the admin would see a stale "pending" state, and a queue is
+  infrastructure we do not need yet); a status column on the English row (cannot exist before the first success); the OpenAI SDK (extra dependency for one call);
+  letting the mock run in production (publishes fake English); unpublishing English as soon as Turkish is edited (a typo fix would take the English page offline).
+- **Consequences:**
+  - While a failed re-translation is pending, the old English text stays public although Turkish changed; the review screen shows "stale" and the failure, and the retry
+    button fixes it. A hard guarantee would mean taking English offline on every edit, which we judged worse.
+  - A publish or save that has to translate waits for the provider (typically seconds, up to the 60 s timeout). Production hosting must allow functions that long (Vercel `maxDuration`, owner setting).
+  - Production needs `prisma migrate deploy` for the new table (T21) and `TRANSLATION_API_KEY` in Vercel (human task). The default model name was not verified against OpenAI's current model list; `TRANSLATION_MODEL` overrides it.
+  - T24 (more locales) only needs the locale added to `src/lib/i18n/config.ts`: `syncMachineTranslations` loops over every non-canonical locale (language names for the prompt come from `languageName`).
