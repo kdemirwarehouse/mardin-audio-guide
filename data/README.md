@@ -19,6 +19,9 @@ Her `data/places/*.json` dosyası tek bir yapıyı tanımlar. Dosyalar UTF-8 ve 
 `.env.local` içindeki `DATABASE_URL` hedef veritabanını belirler. Hedefte Prisma migration’ları uygulanmış olmalıdır.
 
 - `npm run import` aktarım klasöründeki JSON dosyalarını okur. İlk veritabanı yazımından önce bütün dosyaları doğrular. Hatalarda dosya adı gösterilir.
+- `npm run import -- --force` yayındaki (`PUBLISHED`) veya incelemedeki (`IN_REVIEW`) Türkçe metinleri de günceller ve `DRAFT` durumuna alır. Yayın ve onay bilgilerini temizler, durum geçişini `ContentStatusEvent` geçmişine `import-cli` adıyla kaydeder ve yayından veya incelemeden çıkarılan yapıların slug’larını uyarı olarak yazar. Yayından kaldırma, yayındaki çevirileri de taslağa alır.
 - `npm run db:seed` yalnızca sahte örneği yükler. Komutu geliştirme veritabanına karşı çalıştırın.
 
-Aynı slug tekrar aktarılırsa yapı ve Türkçe metin güncellenir, kaynağın mevcut bağlantısı yeniden kullanılır ve dosyadan çıkarılan kaynakların bağlantısı kaldırılır. Her yapı, metni ve kaynaklarıyla tek işlemde kaydedilir. Aktarım mevcut bir Türkçe kaydı da `DRAFT` durumuna alır ve yayın/onay bilgilerini temizler. İnceleme ve yayınlama yöneticiye aittir.
+Varsayılan aktarım, Türkçe metni `PUBLISHED` veya `IN_REVIEW` olan yapıların tümünü olduğu gibi bırakır ve özetin sonunda her birini `yayında/incelemede olduğu için atlandı: <slug>` biçiminde listeler.
+
+Yeni kayıtlar taslak olarak eklenir. Aktarılan mevcut kayıtlarda yapı ve Türkçe metin güncellenir, kaynakların mevcut bağlantıları yeniden kullanılır ve dosyadan çıkarılan kaynakların bağlantıları kaldırılır. Her yapı, metni, kaynakları ve varsa durum geçişiyle tek işlemde kaydedilir. İnceleme ve yayınlama yöneticiye aittir.

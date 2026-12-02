@@ -17,8 +17,9 @@ async function readPlace(filename: string) {
 async function main() {
   const args = process.argv.slice(2);
   const seed = args[0] === "--seed" && args.length === 1;
-  if (args.length > 0 && !seed) {
-    throw new Error("Usage: npm run import [-- --seed]");
+  const force = args[0] === "--force" && args.length === 1;
+  if (args.length > 0 && !seed && !force) {
+    throw new Error("Usage: npm run import [-- --seed | -- --force]");
   }
   if (seed && (process.env.NODE_ENV === "production" || process.env.VERCEL_ENV === "production")) {
     throw new Error("The example seed is for development only");
@@ -63,12 +64,20 @@ async function main() {
       throw new Error("Unable to initialize the database connection");
     }
   })();
+  const skipped: string[] = [];
   try {
     for (const { filename, place } of places) {
-      try {
-        await importPlace(db, place);
-      } catch {
+      const result = await importPlace(db, place, force).catch(() => {
         throw new Error(`${filename}: database write failed. Check the connection and applied migrations`);
+      });
+      if (result.outcome === "skipped") {
+        skipped.push(place.slug);
+        continue;
+      }
+      if (result.previousStatus === "PUBLISHED") {
+        console.warn(`UYARI: --force ile yayından kaldırıldı: ${place.slug} (PUBLISHED → DRAFT)`);
+      } else if (result.previousStatus === "IN_REVIEW") {
+        console.warn(`UYARI: --force ile incelemeden çıkarıldı: ${place.slug} (IN_REVIEW → DRAFT)`);
       }
       console.log(`Imported ${place.slug} as DRAFT (${filename})`);
     }
@@ -77,6 +86,9 @@ async function main() {
       console.error("Unable to close the database connection");
       process.exitCode = 1;
     });
+    for (const slug of skipped) {
+      console.log(`yayında/incelemede olduğu için atlandı: ${slug}`);
+    }
   }
 }
 
