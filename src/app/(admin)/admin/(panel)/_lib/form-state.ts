@@ -27,3 +27,9 @@ function stringValues(formData: FormData): Record<string, string> {
   for (const [key, value] of formData.entries()) if (typeof value === "string") values[key] = value;
   return values;
 }
+
+/** A text field from a submitted form ("" when absent). Ids come from hidden inputs and are validated by the services. */
+export function formString(formData: FormData, key: string): string {
+  const value = formData.get(key);
+  return typeof value === "string" ? value : "";
+}
