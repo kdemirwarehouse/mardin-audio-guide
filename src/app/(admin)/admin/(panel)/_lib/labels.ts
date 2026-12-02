@@ -1,6 +1,6 @@
 // Turkish labels for the admin UI (the admin is not localized, ADR-007). One place, so screens never show raw enum names.
 import { ContentStatus, PlaceCategory, SourceType } from "@/generated/prisma/enums";
-import type { ContentOrigin } from "@/generated/prisma/enums";
+import type { ContentOrigin, TranslationJobStatus } from "@/generated/prisma/enums";
 
 export const STATUS_LABELS: Record<ContentStatus, string> = {
   DRAFT: "Taslak",
@@ -20,6 +20,12 @@ export const ORIGIN_LABELS: Record<ContentOrigin, string> = {
   HUMAN: "Elle yazıldı",
   AI_RESEARCHED: "Yapay zekâ taslağı (doğrulanmalı)",
   MACHINE_TRANSLATED: "Makine çevirisi",
+};
+
+export const JOB_STATUS_LABELS: Record<TranslationJobStatus, string> = {
+  PENDING: "Sürüyor / yarım kaldı",
+  DONE: "Tamamlandı",
+  FAILED: "Hata",
 };
 
 export const CATEGORY_LABELS: Record<PlaceCategory, string> = {
