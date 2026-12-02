@@ -5,6 +5,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import {
+  changeCanonicalStatus,
   createPlace,
   createSource,
   invalidateAfterAction,
@@ -12,12 +13,14 @@ import {
   parseLinkForm,
   parsePlaceForm,
   parseSourceForm,
+  parseStatusBody,
   unlinkSource,
   updatePlace,
 } from "@/server/admin";
 import { requireAdmin } from "@/server/auth";
 import { adminDb } from "../_lib/db";
 import { NO_DATABASE_STATE, failureState, formString, successState, type FormState } from "../_lib/form-state";
+import { STATUS_LABELS } from "../_lib/labels";
 
 export async function createPlaceAction(_previous: FormState | null, formData: FormData): Promise<FormState> {
   await requireAdmin();
@@ -113,4 +116,29 @@ export async function createAndLinkSourceAction(_previous: FormState | null, for
   invalidateAfterAction([linked.value.slug]);
   refresh();
   return successState("Kaynak oluşturuldu ve bağlandı.");
+}
+
+/**
+ * Moves the canonical text to a new status: send to review, publish, unpublish, archive, back to draft.
+ * The rules (including "no source, no publication") are enforced by changeCanonicalStatus, not here.
+ */
+export async function changeStatusAction(_previous: FormState | null, formData: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  const db = adminDb();
+  if (!db) return NO_DATABASE_STATE;
+
+  const target = parseStatusBody({ status: formString(formData, "to") });
+  if (!target.ok) return failureState(target);
+
+  const changed = await changeCanonicalStatus(db, {
+    placeId: formString(formData, "placeId"),
+    to: target.value,
+    admin,
+  });
+  if (!changed.ok) return failureState(changed);
+
+  // Publishing and unpublishing must show on the public site (and the QR route) immediately.
+  invalidateAfterAction([changed.value.slug]);
+  refresh();
+  return successState(`Durum değişti: ${STATUS_LABELS[changed.value.from]} → ${STATUS_LABELS[changed.value.to]}.`);
 }
