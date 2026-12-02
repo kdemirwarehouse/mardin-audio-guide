@@ -1,9 +1,11 @@
 import { createHash } from "node:crypto";
 
-import type { PrismaClient } from "../../src/generated/prisma/client";
+import type { Prisma, PrismaClient } from "../../src/generated/prisma/client";
+import { ContentStatus } from "../../src/generated/prisma/enums";
+import { changeCanonicalStatus } from "@/server/admin";
 import { type PlaceInput, sourceFields } from "./schema";
 
-export async function importPlace(db: Pick<PrismaClient, "$transaction">, input: PlaceInput): Promise<void> {
+export async function importPlace(db: Pick<PrismaClient, "$transaction">, input: PlaceInput, force = false) {
   const { slug, category, latitude, longitude, origin, tr, sources } = input;
   const placeFields = { category, latitude, longitude, canonicalLocale: "tr" };
   const draft = {
@@ -22,7 +24,16 @@ export async function importPlace(db: Pick<PrismaClient, "$transaction">, input:
     return { source: { id, ...fields }, locator: source.locator ?? null };
   }).sort((first, second) => first.source.id.localeCompare(second.source.id));
 
-  await db.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
+    const existing = await tx.place.findUnique({
+      where: { slug },
+      select: { translations: { where: { locale: "tr" }, select: { status: true } } },
+    });
+    const previousStatus = existing?.translations[0]?.status;
+    if (!force && (previousStatus === ContentStatus.PUBLISHED || previousStatus === ContentStatus.IN_REVIEW)) {
+      return { outcome: "skipped" } as const;
+    }
+
     const place = await tx.place.upsert({
       where: { slug },
       create: { slug, ...placeFields },
@@ -30,6 +41,20 @@ export async function importPlace(db: Pick<PrismaClient, "$transaction">, input:
       select: { id: true },
     });
     const placeId = place.id;
+
+    if (previousStatus && previousStatus !== ContentStatus.DRAFT) {
+      // The status service opens an interactive transaction. Run its callback in the
+      // import transaction so the transition, history and content commit together.
+      const transactionDb = {
+        $transaction: <T>(work: (client: Prisma.TransactionClient) => Promise<T>) => work(tx),
+      } as PrismaClient;
+      const change = await changeCanonicalStatus(transactionDb, {
+        placeId,
+        to: ContentStatus.DRAFT,
+        admin: { email: "import-cli" },
+      });
+      if (!change.ok) throw new Error(change.message);
+    }
 
     await tx.placeTranslation.upsert({
       where: { placeId_locale: { placeId, locale: "tr" } },
@@ -52,5 +77,6 @@ export async function importPlace(db: Pick<PrismaClient, "$transaction">, input:
         update: { locator },
       });
     }
-  });
+    return { outcome: "imported", previousStatus } as const;
+  }, { isolationLevel: "Serializable" });
 }
