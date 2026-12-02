@@ -1,26 +1,208 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/*
+ * Mardin Audio Guide — Design Tokens (DESIGN.md)
+ * Daylight (default) & After sunset (warm umber dark mode, never blue).
+ */
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+:root,
+[data-theme="light"] {
+  --bg: #f7f3ea;
+  --surface: #e9decd;
+  --ink: #382b23;
+  --ink-muted: #5e4e43;
+  --primary: #984c35;
+  --primary-hover: #833f2b;
+  --on-primary: #f7f3ea;
+  --secondary: #5c6443;
+  --border: #ddd2c0;
+  --border-strong: #8d7b6d;
+  --placeholder-from: #e5d8c5;
+  --placeholder-to: #d8c8b1;
+  color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  :root:not([data-theme="light"]) {
+    --bg: #261e19;
+    --surface: #352b24;
+    --ink: #f3e9d9;
+    --ink-muted: #c7b8a5;
+    --primary: #d9987c;
+    --primary-hover: #e3a990;
+    --on-primary: #261e19;
+    --secondary: #b7be91;
+    --border: #493b32;
+    --border-strong: #877465;
+    --placeholder-from: #46382f;
+    --placeholder-to: #2d231d;
+    color-scheme: dark;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+[data-theme="dark"] {
+  --bg: #261e19;
+  --surface: #352b24;
+  --ink: #f3e9d9;
+  --ink-muted: #c7b8a5;
+  --primary: #d9987c;
+  --primary-hover: #e3a990;
+  --on-primary: #261e19;
+  --secondary: #b7be91;
+  --border: #493b32;
+  --border-strong: #877465;
+  --placeholder-from: #46382f;
+  --placeholder-to: #2d231d;
+  color-scheme: dark;
+}
+
+@theme inline {
+  /* Semantic palette */
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-secondary: var(--secondary);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+
+  /* Compatibility aliases */
+  --color-background: var(--bg);
+  --color-foreground: var(--ink);
+
+  /* Named reference tokens */
+  --color-limestone: #f7f3ea;
+  --color-sandstone: #e9decd;
+  --color-stone-brown: #382b23;
+  --color-terracotta: #984c35;
+  --color-muted-olive: #5c6443;
+  --color-umber: #261e19;
+  --color-dark-stone: #352b24;
+  --color-pale-limestone: #f3e9d9;
+  --color-clay-glow: #d9987c;
+  --color-sage-olive: #b7be91;
+
+  /* Typography */
+  --font-serif: var(--font-lora), ui-serif, Georgia, Cambria, "Times New Roman", serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  /* Corner radii (4 / 6 / 8 px) */
+  --radius-tag: 4px;
+  --radius-control: 6px;
+  --radius-card: 8px;
+}
+
+@layer base {
+  body {
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.625rem;
+  }
+
+  /* WCAG AA keyboard focus: 2 px olive outline with 2 px offset */
+  :where(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 2px solid var(--secondary);
+    outline-offset: 2px;
+  }
+}
+
+/* Editorial typography scale from DESIGN.md */
+.text-display-h1 {
+  font-family: var(--font-serif);
+  font-size: 2rem;
+  line-height: 2.5rem;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+.text-display-h2 {
+  font-family: var(--font-serif);
+  font-size: 1.625rem;
+  line-height: 2.125rem;
+  font-weight: 400;
+  letter-spacing: -0.005em;
+}
+
+.text-display-h3 {
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-weight: 400;
+}
+
+.text-body {
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.625rem;
+}
+
+.text-caption {
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  line-height: 1.125rem;
+}
+
+/* Hide scrollbars cleanly for horizontal single-row mobile filter strips */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Styled range scrubber for visual audio player */
+.audio-scrubber {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.audio-scrubber::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 9999px;
+  background: transparent;
+}
+
+.audio-scrubber::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background-color: var(--primary);
+  margin-top: -4.5px;
+  border: none;
+}
+
+.audio-scrubber::-moz-range-track {
+  height: 3px;
+  border-radius: 9999px;
+  background: transparent;
+}
+
+.audio-scrubber::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background-color: var(--primary);
+  border: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
