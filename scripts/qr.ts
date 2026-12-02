@@ -54,7 +54,7 @@ async function main() {
   const directory = "qr-output";
   await mkdir(directory, { recursive: true });
   for (const place of places) {
-    const { svg, png } = renderPlaceQr({ slug: place.slug, title: place.title, siteUrl });
+    const { svg, png } = await renderPlaceQr({ slug: place.slug, title: place.title, siteUrl });
     const basename = join(directory, place.slug);
     await writeFile(`${basename}.svg`, svg);
     await writeFile(`${basename}.png`, png);
