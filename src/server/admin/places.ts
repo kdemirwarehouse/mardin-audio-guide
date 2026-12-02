@@ -1,6 +1,6 @@
 // Reading and writing places and their canonical (Turkish) text for the admin (T12, ADR-017).
 // Status is NOT written here (only status.ts does that) - with one exception: a new place starts as DRAFT.
-import { ContentOrigin, ContentStatus, type PlaceCategory } from "../../generated/prisma/enums";
+import { ContentOrigin, ContentStatus, type PlaceCategory, type SourceType } from "../../generated/prisma/enums";
 import { fail, ok, type AdminResult } from "./result";
 import { isUniqueViolation, serializable, type Db } from "./tx";
 import type { PlaceInput } from "./validation";
@@ -29,7 +29,7 @@ export interface AdminLinkedSource {
   note: string | null;
   source: {
     id: string;
-    type: string;
+    type: SourceType;
     title: string;
     author: string | null;
     publisher: string | null;
