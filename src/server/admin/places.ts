@@ -19,6 +19,8 @@ export interface AdminPlaceListItem {
   status: ContentStatus | null;
   origin: ContentOrigin | null;
   sourceCount: number;
+  /** True when the last machine translation of this place failed (T13): the admin should retry it. */
+  translationFailed: boolean;
   /** ISO 8601 */
   updatedAt: string;
 }
@@ -84,6 +86,7 @@ export async function listPlaces(db: Db, filter: { status?: ContentStatus } = {}
     include: {
       translations: { select: { locale: true, title: true, status: true, origin: true } },
       _count: { select: { sources: true } },
+      translationJobs: { where: { status: "FAILED" }, select: { id: true } },
     },
     orderBy: { updatedAt: "desc" },
   });
@@ -98,6 +101,8 @@ export async function listPlaces(db: Db, filter: { status?: ContentStatus } = {}
       status: canonical?.status ?? null,
       origin: canonical?.origin ?? null,
       sourceCount: place._count.sources,
+      // Only meaningful while the Turkish text is published: otherwise there is nothing to retry.
+      translationFailed: canonical?.status === ContentStatus.PUBLISHED && place.translationJobs.length > 0,
       updatedAt: place.updatedAt.toISOString(),
     };
   });
