@@ -1,10 +1,8 @@
 import { strToU8, zipSync, type Zippable } from "fflate";
-import { isQrSlug, renderPlaceQr } from "@/features/qr";
+import { isQrSlug, renderPlaceQr, renderPlaceQrSvg } from "@/features/qr";
 import { defaultLocale } from "@/lib/i18n/config";
 import { withAdmin } from "@/server/auth";
 import { getPlaceBySlug, getPublishedPlaces } from "@/server/places";
-
-export const runtime = "nodejs";
 
 const noStore = { "Cache-Control": "private, no-store" };
 
@@ -34,7 +32,7 @@ export const GET = withAdmin(async (request) => {
 
     const files: Zippable = {};
     for (const place of places) {
-      const { svg, png } = renderPlaceQr({ slug: place.slug, title: place.title });
+      const { svg, png } = await renderPlaceQr({ slug: place.slug, title: place.title });
       files[`${place.slug}.svg`] = strToU8(svg);
       files[`${place.slug}.png`] = [png, { level: 0 }];
     }
@@ -49,7 +47,10 @@ export const GET = withAdmin(async (request) => {
   const place = await getPlaceBySlug(slug, defaultLocale);
   if (!place) return errorResponse("not_found", 404);
 
-  const { svg, png } = renderPlaceQr({ slug: place.slug, title: place.title });
-  if (format === "png") return fileResponse(new Uint8Array(png), "image/png", `${slug}.png`);
+  if (format === "png") {
+    const { png } = await renderPlaceQr(place);
+    return fileResponse(new Uint8Array(png), "image/png", `${slug}.png`);
+  }
+  const { svg } = renderPlaceQrSvg(place);
   return fileResponse(svg, "image/svg+xml", format === "svg" ? `${slug}.svg` : undefined);
 });
