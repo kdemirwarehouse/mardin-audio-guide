@@ -1,0 +1,171 @@
+import { describe, expect, test, vi } from "vitest";
+import { getTranslator, hashCanonicalText, TranslationError, translationProviderInfo } from "./index";
+import { createMockTranslator } from "./mock";
+import { createOpenAiTranslator } from "./openai";
+import { buildSystemPrompt, buildUserPayload } from "./prompt";
+
+const text = {
+  title: "Ulu Cami",
+  summary: "Mardin'in eski camisi",
+  body: "Cami **1176** yılında yapıldı.",
+  period: "12. yüzyıl",
+};
+const KEY = "sk-test-secret-key-123456";
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+}
+const completion = (content: unknown) => jsonResponse({ choices: [{ message: { content: JSON.stringify(content) } }] });
+const translated = { title: "Great Mosque", summary: "Old mosque of Mardin", body: "Built in **1176**.", period: "12th century" };
+
+describe("mock translator", () => {
+  test("prefixes every field with [EN] and keeps null as null", async () => {
+    const result = await createMockTranslator().translate({ ...text, summary: null }, { from: "tr", to: "en" });
+    expect(result).toEqual({
+      title: "[EN] Ulu Cami",
+      summary: null,
+      body: "[EN] Cami **1176** yılında yapıldı.",
+      period: "[EN] 12. yüzyıl",
+    });
+  });
+});
+
+describe("getTranslator", () => {
+  test("a key selects OpenAI, with the configured model", () => {
+    expect(getTranslator({ TRANSLATION_API_KEY: KEY, TRANSLATION_MODEL: "my-model" }).id).toBe("openai:my-model");
+  });
+  test("no key outside production -> mock", () => {
+    expect(getTranslator({}).kind).toBe("mock");
+    expect(getTranslator({ VERCEL_ENV: "preview" }).kind).toBe("mock");
+    expect(getTranslator({ TRANSLATION_API_KEY: "   " }).kind).toBe("mock");
+  });
+  test("no key in production -> unconfigured: every call fails, nothing is translated", async () => {
+    const translator = getTranslator({ VERCEL_ENV: "production" });
+    expect(translator.kind).toBe("unconfigured");
+    await expect(translator.translate(text, { from: "tr", to: "en" })).rejects.toMatchObject({ code: "NOT_CONFIGURED" });
+  });
+  test("provider info never contains the key", () => {
+    const info = translationProviderInfo({ TRANSLATION_API_KEY: KEY });
+    expect(info).toEqual({ kind: "openai", model: "gpt-5-mini" });
+    expect(JSON.stringify(info)).not.toContain(KEY);
+    expect(translationProviderInfo({})).toEqual({ kind: "mock", model: null });
+  });
+});
+
+describe("hashCanonicalText", () => {
+  test("is stable, and changes when any field changes", () => {
+    expect(hashCanonicalText(text)).toBe(hashCanonicalText({ ...text }));
+    for (const key of ["title", "summary", "body", "period"] as const) {
+      expect(hashCanonicalText({ ...text, [key]: "değişti" })).not.toBe(hashCanonicalText(text));
+    }
+  });
+  test("field boundaries and null vs empty are distinguished", () => {
+    expect(hashCanonicalText({ ...text, title: "ab", summary: "c" })).not.toBe(hashCanonicalText({ ...text, title: "a", summary: "bc" }));
+    expect(hashCanonicalText({ ...text, summary: null })).not.toBe(hashCanonicalText({ ...text, summary: "" }));
+  });
+});
+
+describe("translation prompt (ADR-018 §9: the rules must stay in the prompt)", () => {
+  const prompt = buildSystemPrompt("tr", "en");
+  test.each([
+    ["only translate, add nothing", /ONLY translate/],
+    ["do not add information", /Do NOT add any information/],
+    ["do not remove or summarize", /Do NOT remove or summarize/],
+    ["names and dates unchanged", /Do NOT change names, dates, years, numbers/],
+    ["preserve historical and architectural terms", /Preserve historical and architectural terms/],
+    ["keep Markdown", /Markdown structure/],
+    ["null stays null", /null must stay null/],
+    ["JSON only", /JSON only/],
+  ])("%s", (_name, pattern) => {
+    expect(prompt).toMatch(pattern);
+  });
+  test("names the languages", () => {
+    expect(prompt).toContain("from Turkish into English");
+  });
+  test("the user payload carries the four fields as JSON", () => {
+    expect(JSON.parse(buildUserPayload(text))).toEqual(text);
+  });
+});
+
+describe("OpenAI translator", () => {
+  test("sends the key only in the Authorization header, with the prompt and a strict JSON schema", async () => {
+    const fetchImpl = vi.fn(async () => completion(translated));
+    const translator = createOpenAiTranslator({ apiKey: KEY, model: "m1", fetchImpl });
+    const result = await translator.translate(text, { from: "tr", to: "en" });
+
+    expect(result).toEqual(translated);
+    const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("https://api.openai.com/v1/chat/completions");
+    expect((init.headers as Record<string, string>).Authorization).toBe(`Bearer ${KEY}`);
+    expect(String(init.body)).not.toContain(KEY);
+    const body = JSON.parse(String(init.body));
+    expect(body.model).toBe("m1");
+    expect(body.messages[0].content).toContain("ONLY translate");
+    expect(JSON.parse(body.messages[1].content)).toEqual(text);
+    expect(body.response_format.json_schema.strict).toBe(true);
+  });
+
+  test("an HTTP error becomes a TranslationError without the key, even if the provider echoes it", async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse({ error: { message: `Incorrect API key provided: ${KEY}.` } }, 401));
+    const error = await createOpenAiTranslator({ apiKey: KEY, fetchImpl })
+      .translate(text, { from: "tr", to: "en" })
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(TranslationError);
+    expect(error).toMatchObject({ code: "HTTP" });
+    expect((error as Error).message).toContain("HTTP 401");
+    expect((error as Error).message).not.toContain(KEY);
+  });
+
+  test("a server error (500) is an HTTP error", async () => {
+    const fetchImpl = vi.fn(async () => new Response("<html>oops</html>", { status: 500 }));
+    await expect(createOpenAiTranslator({ apiKey: KEY, fetchImpl }).translate(text, { from: "tr", to: "en" })).rejects.toMatchObject({
+      code: "HTTP",
+      message: expect.stringContaining("HTTP 500"),
+    });
+  });
+
+  test("a request that never answers times out", async () => {
+    const fetchImpl = vi.fn(
+      (_url: unknown, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+        }),
+    ) as unknown as typeof fetch;
+    await expect(
+      createOpenAiTranslator({ apiKey: KEY, timeoutMs: 20, fetchImpl }).translate(text, { from: "tr", to: "en" }),
+    ).rejects.toMatchObject({ code: "TIMEOUT" });
+  });
+
+  test("a network failure never exposes the underlying error", async () => {
+    const fetchImpl = vi.fn(async () => {
+      throw new TypeError(`fetch failed for key ${KEY}`);
+    });
+    const error = await createOpenAiTranslator({ apiKey: KEY, fetchImpl }).translate(text, { from: "tr", to: "en" }).catch((e: unknown) => e);
+    expect(error).toMatchObject({ code: "NETWORK" });
+    expect((error as Error).message).not.toContain(KEY);
+  });
+
+  test.each([
+    ["not JSON", jsonResponse({ choices: [{ message: { content: "Sure! Here you go" } }] })],
+    ["an empty title", completion({ ...translated, title: "" })],
+    ["an empty body", completion({ ...translated, body: " " })],
+    ["a refusal", jsonResponse({ choices: [{ message: { content: null, refusal: "no" } }] })],
+    ["no choices", jsonResponse({ choices: [] })],
+    ["an emptied summary the source had", completion({ ...translated, summary: null })],
+  ])("bad output (%s) -> BAD_OUTPUT", async (_name, response) => {
+    const fetchImpl = vi.fn(async () => response);
+    await expect(createOpenAiTranslator({ apiKey: KEY, fetchImpl }).translate(text, { from: "tr", to: "en" })).rejects.toMatchObject({
+      code: "BAD_OUTPUT",
+    });
+  });
+
+  test("an empty source field stays empty (the model may not invent text for it)", async () => {
+    const fetchImpl = vi.fn(async () => completion({ ...translated, summary: "Invented summary", period: null }));
+    const result = await createOpenAiTranslator({ apiKey: KEY, fetchImpl }).translate(
+      { ...text, summary: null, period: null },
+      { from: "tr", to: "en" },
+    );
+    expect(result.summary).toBeNull();
+    expect(result.period).toBeNull();
+  });
+});

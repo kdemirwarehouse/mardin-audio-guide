@@ -26,6 +26,13 @@ enum ContentOrigin {
   MACHINE_TRANSLATED // AI translation of the published canonical text — shown with a label
 }
 
+/// State of one machine-translation attempt for a (place, locale) pair (T13, ADR-018).
+enum TranslationJobStatus {
+  PENDING // a translation is being produced right now
+  DONE // the machine translation is written and published
+  FAILED // provider error / timeout / not configured; the admin can retry
+}
+
 enum SourceType {
   BOOK
   ARTICLE
@@ -64,8 +71,9 @@ model Place {
   /// Locale of the human-verified text that machine translations are generated from.
   canonicalLocale String        @default("tr")
 
-  translations PlaceTranslation[]
-  sources      PlaceSource[]
+  translations    PlaceTranslation[]
+  sources         PlaceSource[]
+  translationJobs TranslationJob[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -126,6 +134,32 @@ model ContentStatusEvent {
   createdAt     DateTime         @default(now())
 
   @@index([translationId, createdAt])
+}
+
+/// Bookkeeping for machine translation (T13, ADR-018). A failed FIRST translation has no PlaceTranslation row to hold
+/// its state (title/body are required), so the state lives here. One row per (place, locale), overwritten on each run.
+model TranslationJob {
+  id      String @id @default(cuid())
+  placeId String
+  place   Place  @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  /// Target locale, e.g. "en".
+  locale  String
+
+  status TranslationJobStatus @default(PENDING)
+  /// Hash of the canonical text this run translates (see src/lib/translation/hash.ts).
+  sourceTextHash String
+  /// Provider id that ran it, e.g. "openai:gpt-5-mini" or "mock". Never contains a key.
+  provider String
+  attempts Int      @default(0)
+  /// Short, key-free message of the last failure. Null unless FAILED.
+  lastError String?
+  /// Admin email that triggered the run.
+  triggeredBy String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([placeId, locale])
 }
 
 /// A reference that backs the historical content. Reusable across places (ADR-004).

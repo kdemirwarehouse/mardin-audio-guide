@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { listPlaces } from "@/server/admin";
 import { requireAdmin } from "@/server/auth";
+import { countFailedTranslations } from "@/server/translation";
 import { NoDatabase, PageLoading, linkClass } from "./_components/ui";
 import { adminDb } from "./_lib/db";
 import { STATUS_LABELS, STATUS_ORDER } from "./_lib/labels";
@@ -34,6 +35,7 @@ async function Counts() {
   const db = adminDb();
   if (!db) return null;
   const places = await listPlaces(db);
+  const failedTranslations = await countFailedTranslations(db);
   const counts = new Map<string, number>();
   for (const place of places) counts.set(place.status ?? "NONE", (counts.get(place.status ?? "NONE") ?? 0) + 1);
   const withoutSources = places.filter((place) => place.sourceCount === 0 && place.status !== "ARCHIVED").length;
@@ -57,6 +59,11 @@ async function Counts() {
           <Link href="/admin/places" className={linkClass}>
             Listeye git
           </Link>
+        </p>
+      )}
+      {failedTranslations > 0 && (
+        <p role="alert" className="mt-4 text-sm text-red-700 dark:text-red-400">
+          {failedTranslations} yapının İngilizce çevirisi başarısız oldu; yapının inceleme ekranından yeniden deneyin.
         </p>
       )}
       <p className="mt-8 flex gap-6 text-sm">
