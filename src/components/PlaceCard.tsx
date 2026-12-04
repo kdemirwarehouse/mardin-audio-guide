@@ -202,6 +202,7 @@ export function PlaceCard({
     return (
       <Link
         href={href}
+        prefetch={true}
         className="group block h-full rounded-[8px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary"
       >
         {inner}
