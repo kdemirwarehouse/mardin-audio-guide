@@ -124,14 +124,14 @@ export function PlaceCard({
   const inner = (
     <article
       className={[
-        "overflow-hidden rounded-[8px] bg-surface border border-border/70 transition-colors",
+        "flex flex-col overflow-hidden rounded-[8px] bg-surface border border-border/70 transition-colors",
         href ? "group-hover:border-border-strong" : "",
         className,
       ]
         .filter(Boolean)
         .join(" ")}
     >
-      <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-border/60">
+      <div className="relative aspect-[16/10] w-full shrink-0 overflow-hidden border-b border-border/60">
         {coverImageUrl ? (
           /* eslint-disable-next-line @next/next/no-img-element */
           <img
@@ -151,7 +151,7 @@ export function PlaceCard({
         )}
       </div>
 
-      <div className="p-6">
+      <div className="flex flex-1 flex-col p-6">
         {variant === "editorial" && (
           <p className="text-caption uppercase tracking-[0.08em] text-secondary font-medium">
             {categoryText.toLocaleUpperCase(locale)} / {regionLabel}
@@ -160,7 +160,8 @@ export function PlaceCard({
 
         <h3
           className={[
-            "text-display-h3 text-ink",
+            "text-display-h3 text-ink transition-colors",
+            href ? "group-hover:text-primary" : "",
             variant === "editorial" ? "mt-2" : "",
           ]
             .filter(Boolean)
@@ -201,7 +202,7 @@ export function PlaceCard({
     return (
       <Link
         href={href}
-        className="group block rounded-[8px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary"
+        className="group block h-full rounded-[8px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary"
       >
         {inner}
       </Link>
