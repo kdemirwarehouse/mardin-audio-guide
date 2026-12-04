@@ -52,6 +52,8 @@ export interface CategoryFilterBarProps {
   defaultSelected?: CategoryFilterValue;
   onSelect?: (value: CategoryFilterValue) => void;
   ariaLabel?: string;
+  /** Keep single-row horizontal scroll on mobile, allow wrapping on desktop viewports. */
+  wrapOnDesktop?: boolean;
   className?: string;
 }
 
@@ -65,6 +67,7 @@ export function CategoryFilterBar({
   defaultSelected = "ALL",
   onSelect,
   ariaLabel,
+  wrapOnDesktop = false,
   className = "",
 }: CategoryFilterBarProps) {
   const [internalSelected, setInternalSelected] = useState<CategoryFilterValue>(defaultSelected);
@@ -85,6 +88,7 @@ export function CategoryFilterBar({
       aria-label={ariaLabel ?? (locale === "tr" ? "Yapı kategorileri" : "Building categories")}
       className={[
         "flex w-full max-w-full min-w-0 flex-nowrap items-center gap-2 overflow-x-auto no-scrollbar pb-1",
+        wrapOnDesktop ? "md:flex-wrap md:overflow-visible" : "",
         className,
       ]
         .filter(Boolean)
