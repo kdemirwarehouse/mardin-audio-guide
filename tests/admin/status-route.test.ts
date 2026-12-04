@@ -71,6 +71,7 @@ describe("invalid status transitions", () => {
     [IN_REVIEW, IN_REVIEW],
     [PUBLISHED, IN_REVIEW],
     [PUBLISHED, PUBLISHED],
+    [ARCHIVED, PUBLISHED],
   ] as const)("%s to %s returns 409 without side effects", async (from, to) => {
     const { store } = setup(from);
 
