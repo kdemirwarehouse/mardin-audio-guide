@@ -52,3 +52,6 @@ Thumbs.db
 
 # generated QR labels
 /qr-output/
+
+# local TTS audio files (dev storage when BLOB_READ_WRITE_TOKEN is empty)
+/.local-audio/

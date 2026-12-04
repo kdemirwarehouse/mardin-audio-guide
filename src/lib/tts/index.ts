@@ -50,3 +50,13 @@ export {
   type UploadedFile,
 } from "./types";
 export { cleanVoiceNote, createManualUploadProvider, MAX_AUDIO_BYTES, validateMp3Upload } from "./upload";
+export {
+  audioStorageKind,
+  createBlobAudioStorage,
+  createLocalAudioStorage,
+  createUnconfiguredAudioStorage,
+  getAudioStorage,
+  LOCAL_AUDIO_URL_PREFIX,
+  type AudioStorage,
+  type AudioStorageKind,
+} from "./storage";
