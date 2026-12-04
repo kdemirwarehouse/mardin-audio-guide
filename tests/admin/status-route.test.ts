@@ -175,7 +175,7 @@ test("a provider error is reported while the Turkish publication remains success
 });
 
 describe("taking Turkish out of publication", () => {
-  test.each([DRAFT])("moving to %s also moves English and records both events", async (to) => {
+  test.each([DRAFT, ARCHIVED])("moving to %s also moves English and records both events", async (to) => {
     const { store } = setup(PUBLISHED, { englishPublished: true });
 
     const response = await postStatus(to);
