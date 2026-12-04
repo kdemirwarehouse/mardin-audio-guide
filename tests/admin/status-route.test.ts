@@ -123,3 +123,32 @@ test("a publish request with zero sources returns 409 NO_SOURCES", async () => {
   expect(getTranslator).not.toHaveBeenCalled();
   expect(revalidateTag).not.toHaveBeenCalled();
 });
+
+test("publishing Turkish through the API publishes English and records both events", async () => {
+  const { store, translate } = setup(IN_REVIEW);
+
+  const response = await postStatus(PUBLISHED);
+
+  expect(response.status).toBe(200);
+  expect(await response.json()).toMatchObject({
+    place: { id: placeId, slug },
+    from: IN_REVIEW,
+    to: PUBLISHED,
+    translations: [{ locale: "en", kind: "translated" }],
+  });
+  expect(translate).toHaveBeenCalledExactlyOnceWith(turkishText, { from: "tr", to: "en" });
+  const english = store.translations.find((row) => row.locale === "en");
+  expect(english).toMatchObject({
+    placeId,
+    status: PUBLISHED,
+    origin: "MACHINE_TRANSLATED",
+    title: `[EN] ${turkishText.title}`,
+    body: `[EN] ${turkishText.body}`,
+  });
+  expect(store.translations).toContainEqual(expect.objectContaining({ id: turkishId, status: PUBLISHED }));
+  expect(store.events).toMatchObject([
+    statusEvent(turkishId, IN_REVIEW, PUBLISHED),
+    statusEvent(english!.id, DRAFT, PUBLISHED),
+  ]);
+  expect(revalidateTag.mock.calls).toEqual([["places", { expire: 0 }], [`place:${slug}`, { expire: 0 }]]);
+});
