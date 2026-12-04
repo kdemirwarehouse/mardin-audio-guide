@@ -66,6 +66,7 @@ describe("invalid status transitions", () => {
   test.each([
     [DRAFT, PUBLISHED],
     [DRAFT, ARCHIVED],
+    [DRAFT, DRAFT],
   ] as const)("%s to %s returns 409 without side effects", async (from, to) => {
     const { store } = setup(from);
 
