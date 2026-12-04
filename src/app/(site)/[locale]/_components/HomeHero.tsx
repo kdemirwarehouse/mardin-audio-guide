@@ -24,7 +24,7 @@ export function HomeHero({ locale }: HomeHeroProps) {
 
       <p className="mt-2 text-body text-ink-muted">{home.heroSubtitle}</p>
 
-      <div className="mt-5 aspect-[16/9] w-full overflow-hidden rounded-[8px] border border-border/70 sm:aspect-[21/9]">
+      <div className="mt-4 aspect-[16/9] w-full overflow-hidden rounded-[8px] border border-border/70 sm:aspect-[3/1] sm:max-h-[240px]">
         <PlaceImagePlaceholder label={home.heroVisualLabel} />
       </div>
     </section>

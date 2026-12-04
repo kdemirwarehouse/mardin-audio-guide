@@ -44,7 +44,7 @@ export function PlaceHero({
   return (
     <div
       className={[
-        "relative aspect-[16/10] w-full overflow-hidden border-b border-border/70 sm:mt-6 sm:rounded-[8px] sm:border",
+        "relative aspect-[16/10] w-full overflow-hidden border-b border-border/70 sm:mt-6 sm:aspect-[16/8.5] sm:max-h-[300px] sm:rounded-[8px] sm:border",
         className,
       ]
         .filter(Boolean)
