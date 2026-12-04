@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { allowedTargets, getPlaceForAdmin, type AdminPlaceDetail } from "@/server/admin";
 import { requireAdmin } from "@/server/auth";
+import { audioStorageKind, ttsProviderInfo } from "@/lib/tts";
 import { getTranslationsForAdmin, type AdminTranslationView } from "@/server/translation";
+import { getAudioForAdmin } from "@/server/tts";
 import type { ContentStatus } from "@/generated/prisma/enums";
 import { ActionForm } from "../../../_components/form";
 import { NoDatabase, PageLoading, StatusBadge, linkClass } from "../../../_components/ui";
@@ -17,6 +19,7 @@ import {
   formatDateTime,
 } from "../../../_lib/labels";
 import { changeStatusAction, retryTranslationAction } from "../../actions";
+import { AudioPanel } from "./AudioPanel";
 
 export default function ReviewPage({ params }: PageProps<"/admin/places/[id]/review">) {
   return (
@@ -38,6 +41,7 @@ async function Review({ params }: { params: PageProps<"/admin/places/[id]/review
   if (!place) notFound();
   const text = place.translation;
   const translations = await getTranslationsForAdmin(db, place.id);
+  const audio = await getAudioForAdmin(db, place.id);
 
   return (
     <>
@@ -72,6 +76,7 @@ async function Review({ params }: { params: PageProps<"/admin/places/[id]/review
           </div>
           <Actions place={place} status={text.status} />
           <Translations placeId={place.id} canonicalPublished={text.status === "PUBLISHED"} views={translations} />
+          <AudioPanel placeId={place.id} views={audio} provider={ttsProviderInfo()} storage={audioStorageKind()} />
           <History place={place} />
         </>
       )}

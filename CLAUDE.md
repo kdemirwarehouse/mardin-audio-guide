@@ -11,3 +11,4 @@
 - The publish guard (≥ 1 source, admin only) lives server-side in `src/server/`; never rely on UI checks.
 - The user is learning: when proposing a decision, add a one-sentence "why".
 - Ask before destructive DB operations (migrate reset, dropping columns) or anything touching production.
+- Commits are always made under the repo owner's identity; no `Co-Authored-By` line and no "Generated with" note. In a cloud session, set `git config user.name` and `user.email` to the repo owner's values before committing. Why: the owner does not want Claude to appear in the repo's contributor list.

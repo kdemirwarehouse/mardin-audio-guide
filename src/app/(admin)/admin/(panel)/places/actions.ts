@@ -17,9 +17,19 @@ import {
   unlinkSource,
   updatePlace,
 } from "@/server/admin";
+import { isLocale } from "@/lib/i18n/config";
 import { getTranslator } from "@/lib/translation";
+import {
+  createManualUploadProvider,
+  getAudioStorage,
+  getTtsProvider,
+  MAX_AUDIO_BYTES,
+  type UploadedFile,
+} from "@/lib/tts";
 import { requireAdmin } from "@/server/auth";
 import { describeSync, syncMachineTranslations } from "@/server/translation";
+import { generateAudio, removeAudio, uploadAudio, type AudioChange } from "@/server/tts";
+import type { AdminResult } from "@/server/admin";
 import { ContentStatus } from "@/generated/prisma/enums";
 import { adminDb } from "../_lib/db";
 import { NO_DATABASE_STATE, failureState, formString, successState, type FormState } from "../_lib/form-state";
@@ -181,4 +191,74 @@ export async function retryTranslationAction(_previous: FormState | null, formDa
   refresh();
   const note = describeSync(result);
   return { ok: note.ok, message: note.message || "Çeviri güncel." };
+}
+
+// ---- Audio (T15a, ADR-019) -------------------------------------------------------------------------------------
+// The same three rules as everywhere in this file: requireAdmin() first, the service decides, the cache is invalidated after.
+
+const AUDIO_DONE: Record<AudioChange["outcome"], string> = {
+  generated: "Deneme sesi (sessiz) üretildi. Gerçek anlatım için MP3 yükleyin.",
+  unchanged: "Ses zaten güncel; yeni bir şey yapılmadı.",
+  uploaded: "MP3 yüklendi.",
+  removed: "Ses kaldırıldı.",
+};
+
+function audioState(result: AdminResult<AudioChange>, formData: FormData): FormState {
+  if (!result.ok) return failureState(result, formData);
+  invalidateAfterAction([result.value.slug]);
+  refresh();
+  return successState(AUDIO_DONE[result.value.outcome]);
+}
+
+function audioTarget(formData: FormData): { placeId: string; locale: string } | null {
+  const locale = formString(formData, "locale");
+  return isLocale(locale) ? { placeId: formString(formData, "placeId"), locale } : null;
+}
+
+const BAD_LOCALE: FormState = { ok: false, message: "Geçersiz dil." };
+
+/** "Generate sound" with the configured generating provider (the silent mock for now; real providers come in T15b). */
+export async function generateAudioAction(_previous: FormState | null, formData: FormData): Promise<FormState> {
+  await requireAdmin();
+  const db = adminDb();
+  if (!db) return NO_DATABASE_STATE;
+  const target = audioTarget(formData);
+  if (!target) return BAD_LOCALE;
+
+  return audioState(await generateAudio(db, getTtsProvider(), getAudioStorage(), target), formData);
+}
+
+/** "Upload MP3": the file is made outside the app (e.g. Colab). Type, size and bytes are checked by the service, not by the form. */
+export async function uploadAudioAction(_previous: FormState | null, formData: FormData): Promise<FormState> {
+  await requireAdmin();
+  const db = adminDb();
+  if (!db) return NO_DATABASE_STATE;
+  const target = audioTarget(formData);
+  if (!target) return BAD_LOCALE;
+
+  const picked = formData.get("file");
+  if (!(picked instanceof File) || picked.size === 0) {
+    return { ok: false, message: "Bir MP3 dosyası seçin.", fieldErrors: { file: "Bir MP3 dosyası seçin." } };
+  }
+  // A file over the limit is never read into memory: the validator rejects it on its size alone.
+  const bytes = picked.size > MAX_AUDIO_BYTES ? new Uint8Array() : new Uint8Array(await picked.arrayBuffer());
+  const file: UploadedFile = { name: picked.name, type: picked.type, size: picked.size, bytes };
+
+  const result = await uploadAudio(db, createManualUploadProvider(), getAudioStorage(), {
+    ...target,
+    file,
+    expectedTextHash: formString(formData, "textHash"),
+    note: formString(formData, "note"),
+  });
+  return audioState(result, formData);
+}
+
+export async function removeAudioAction(_previous: FormState | null, formData: FormData): Promise<FormState> {
+  await requireAdmin();
+  const db = adminDb();
+  if (!db) return NO_DATABASE_STATE;
+  const target = audioTarget(formData);
+  if (!target) return BAD_LOCALE;
+
+  return audioState(await removeAudio(db, getAudioStorage(), target), formData);
 }

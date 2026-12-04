@@ -57,7 +57,7 @@ export interface PlaceDetailDTO extends PlaceSummaryDTO {
   body: string;
   builtYearFrom: number | null;
   builtYearTo: number | null;
-  /** Null until TTS audio exists for this translation (T15). */
+  /** Null until TTS audio exists for this translation (T15) and while the audio is out of date for the text (ADR-019). */
   audio: PlaceAudioDTO | null;
   /** Always at least one entry: places without sources are never returned. */
   sources: SourceDTO[];

@@ -97,7 +97,17 @@ export function createFakeDb(initial: Partial<FakeStore> = {}) {
 
   const tx = {
     place: delegate(store.places, "place"),
-    placeTranslation: delegate(store.translations, "tr", { summary: null, period: null, sourceTextHash: null, origin: "HUMAN", status: "DRAFT" }),
+    placeTranslation: delegate(store.translations, "tr", {
+      summary: null,
+      period: null,
+      sourceTextHash: null,
+      origin: "HUMAN",
+      status: "DRAFT",
+      audioUrl: null,
+      audioTextHash: null,
+      audioDurationMs: null,
+      audioVoice: null,
+    }),
     translationJob: delegate(store.jobs, "job", { attempts: 0, lastError: null }),
     contentStatusEvent: {
       createMany: async ({ data }: { data: Record<string, unknown>[] }) => {
@@ -129,6 +139,10 @@ export function seedPlace(status: "DRAFT" | "IN_REVIEW" | "PUBLISHED" = "IN_REVI
     period: "12. yüzyıl",
     status,
     origin: "HUMAN",
+    audioUrl: null,
+    audioTextHash: null,
+    audioDurationMs: null,
+    audioVoice: null,
   };
   return { places: [place], translations: [turkish], sourceCounts: { p1: 1 } } satisfies Partial<FakeStore>;
 }
