@@ -43,7 +43,7 @@ description and let the owner do it. Owners may hand over a path by updating thi
 
 | Owner | Paths |
 |---|---|
-| **Claude Code** | `prisma/schema.prisma`, `prisma/migrations/`, `prisma.config.ts`, `src/app/api/`, `src/app/(admin)/`, `src/app/p/` (QR redirect), `src/app/sitemap.ts`, `src/server/`, `src/lib/` (db, auth, i18n config, tts, translation, maps), `src/proxy.ts`, `next.config.ts`, `vercel.json`, `docs/DECISIONS.md`, `CLAUDE.md`, plus `*.test.ts` files placed next to code in these paths |
+| **Claude Code** | `prisma/schema.prisma`, `prisma/migrations/`, `prisma.config.ts`, `src/app/api/`, `src/app/(admin)/`, `src/app/p/` (QR redirect), `src/app/sitemap.ts`, `src/server/`, `src/lib/` (db, auth, i18n config, tts, translation, maps), `src/proxy.ts`, `next.config.ts`, `vercel.json`, `docs/DECISIONS.md`, `CLAUDE.md`, `.claude/settings.json`, plus `*.test.ts` files placed next to code in these paths |
 | **Codex** | `scripts/`, `prisma/seed/`, `data/` (content import files), `src/features/qr/`, `tests/`, `e2e/`, `.github/`, test configs (`vitest.config.*`, `playwright.config.*`) |
 | **Antigravity** | `DESIGN.md`, `docs/design/`, `src/components/`, `src/app/(site)/` pages and layouts (except the locale guard in `src/app/(site)/[locale]/layout.tsx`, which is shared), `src/features/map/`, `src/features/audio-player/`, `src/app/globals.css`, `public/` |
 | **Human (Cabir)** | Not files — external settings: the Vercel project (env vars, domains, integrations, deployments), the Neon console, Vercel Blob stores, GitHub OAuth apps and repo settings. Tasks: `H1`, `H2`, `T21` in `docs/ROADMAP.md` (how-to notes at its end) |
@@ -99,7 +99,8 @@ cp .env.example .env.local           # each worktree needs its own env file (nev
 A task is done only when **all** of these hold:
 1. `npm run lint`, `npm run typecheck` and `npm run build` pass with no errors (and `npm run test` once tests exist).
 2. The ROADMAP acceptance criterion for the task is met.
-3. Changes are committed with Conventional Commit messages and pushed; a PR is open.
+3. Changes are committed with Conventional Commit messages and pushed; a PR is open and its CI result
+   is reported. The agent stops there (see §10).
 4. No files outside your ownership were changed (or the PR explains why).
 5. New env vars are added to `.env.example` (empty value) and documented.
 
@@ -120,6 +121,22 @@ A task is done only when **all** of these hold:
 - Real values live in `.env.local` (per worktree) and in Vercel project settings.
 - Don't print secrets in logs, PR descriptions, test snapshots or screenshots.
 - If a secret is committed by mistake, stop and tell the user — it must be rotated, not just deleted.
+
+## 10. Forbidden commands
+
+**A task ends when the PR is opened and its CI result is reported; merging a PR is the human's job only.**
+
+These apply to every agent (Claude Code, Codex, Antigravity):
+
+- `gh pr merge`, and merging a PR any other way (GitHub web UI, `gh api …/pulls/{n}/merge`, enabling auto-merge).
+- `git push origin main` (any push to `main`) and committing directly on `main`.
+- `git push --force` / `--force-with-lease`: only on your own task branch, and only after a rebase.
+  Never on `main` or on another agent's branch.
+- `git push origin --delete <branch>` (deleting remote branches) and `git reset --hard`.
+- `npx prisma migrate reset` — only with the human's explicit approval given for the current task.
+
+Claude Code enforces this list technically through `permissions.deny` in `.claude/settings.json`.
+Codex and Antigravity enforce it through their own user settings (see the human's setup notes).
 
 <!-- BEGIN:nextjs-agent-rules -->
 
