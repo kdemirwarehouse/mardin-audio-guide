@@ -66,7 +66,7 @@ Add new ADRs at the bottom; never rewrite an accepted one — supersede it.
 - **Status:** accepted (2026-11-27)
 - **Decision:** A provider-agnostic `TtsProvider` interface. Audio is generated when a translation is published, uploaded to
   Vercel Blob, and `audioUrl` + `audioTextHash` are stored on `PlaceTranslation`. Regenerate only when the text hash changes.
-  The provider is chosen in T15 by comparing Turkish voice quality.
+  The provider is chosen in T15 by comparing Turkish voice quality (deferred to T15b, see ADR-019).
 - **Consequences:** No per-request TTS cost or latency; audio is CDN-cached and PWA-cacheable. Provider can be swapped later.
 
 ## ADR-010 — Admin auth: Auth.js + GitHub OAuth + email allowlist
@@ -275,3 +275,53 @@ Add new ADRs at the bottom; never rewrite an accepted one — supersede it.
   - A publish or save that has to translate waits for the provider (typically seconds, up to the 60 s timeout). Production hosting must allow functions that long (Vercel `maxDuration`, owner setting).
   - Production needs `prisma migrate deploy` for the new table (T21) and `TRANSLATION_API_KEY` in Vercel (human task). The default model name was not verified against OpenAI's current model list; `TRANSLATION_MODEL` overrides it.
   - T24 (more locales) only needs the locale added to `src/lib/i18n/config.ts`: `syncMachineTranslations` loops over every non-canonical locale (language names for the prompt come from `languageName`).
+
+## ADR-019 — Audio foundation: provider interface, mock + manual upload, hash-based freshness, provider choice deferred
+- **Status:** accepted (2026-12-04). Implements the storage part of ADR-009; defers its "choose the provider in T15" step to T15b.
+- **Context:** ADR-009 wants audio made once per text and kept in Vercel Blob. T15 also asked us to compare TTS providers on Turkish quality,
+  but that is a listening test and a cost decision that belongs to the owner, and the Blob store (H2) may not exist yet. We still want the
+  whole pipeline (storage, database, admin screen, player data) built and testable now.
+- **Decision:**
+  1. **Split T15.** T15a (this ADR) builds everything except a real API provider; T15b adds one. *Why:* the foundation does not depend on the
+     provider choice, and the owner can already produce audio by hand while that choice is made.
+  2. **Provider choice is deferred, not made.** Turkish voice quality has to be judged by ear, price and limits change often, and the owner may
+     prefer a self-hosted model (VoxCPM2 in Colab). *Why:* a wrong guess here would be baked into the code and into stored audio.
+  3. **One `TtsProvider` contract in `src/lib/tts/` with two modes:** `generate` (text in, MP3 out: the mock now, API providers in T15b) and `manual`
+     (a person made the MP3 elsewhere; the provider only validates it). `getTtsProvider(env)` is the only place that picks one. *Why:* T15b becomes one new
+     file plus one line, and nothing in the admin or the database has to change.
+  4. **Mock = about one second of silence, no key.** Outside production it is the default; in production (`VERCEL_ENV=production`) an empty or `mock`
+     `TTS_PROVIDER` gives an `unconfigured` provider that fails every call, and so does any unknown value (never a silent fallback to the mock).
+     *Why:* same rule as ADR-018 §7: a test recording must never reach a real visitor, and a forgotten setting should be loud.
+  5. **Upload checks:** MP3 only (claimed type or `.mp3`, **and** an ID3 tag / MPEG Layer III frame header in the bytes), 1 byte to **4 MB**. *Why 4 MB:* Vercel
+     Functions refuse request bodies above 4.5 MB and the form adds a little overhead; `serverActions.bodySizeLimit` is raised to 5 MB so Next.js does not
+     refuse it first (default 1 MB). *Why check bytes:* the browser-reported type is only the client's claim. A longer story needs a lower bitrate; uploading
+     straight from the browser to Blob is the follow-up if that ever hurts.
+  6. **Freshness by hash.** `audioTextHash = sha256(speech script)`, where the script is title + summary + body with Markdown removed (the period is not read).
+     Audio is *current* while that hash equals the hash of the translation's present text. Turkish edits make Turkish audio stale at once; English becomes stale
+     when its re-translation (ADR-018) changes its text, and stays current when the text is reused. *Why a separate hash from `sourceTextHash`:* audio depends
+     only on what is read aloud, so a typo-only Markdown edit or a changed period does not throw a recording away.
+  7. **Stale audio is hidden from visitors** (`toPublicAudio` in `src/server/places/`), not just flagged in the admin. *Why:* an old recording could keep reading out
+     a claim the admin removed, which breaks AGENTS.md §8; a page without audio is better than one with wrong audio.
+  8. **Storage:** `BLOB_READ_WRITE_TOKEN` set -> Vercel Blob (public, random suffix); no token on Vercel -> `unconfigured` (writing would be silently lost, the
+     function disk is not persistent); no token elsewhere -> git-ignored `.local-audio/`, served by `GET /api/tts-local/{file}` (404 unless local storage is active,
+     file names must match `^[a-z0-9-]+\.mp3$`). *Why a random suffix:* the CDN caches a URL for a long time, so a new recording must get a new URL. *Why public:*
+     visitors stream it directly, and the file contains nothing but already-public text.
+  9. **Write order.** Upload the file first, then update the row in a Serializable transaction that re-reads the text and compares its hash with the one the admin
+     saw (the upload form sends it in a hidden field). On a mismatch nothing is saved and the new file is deleted; the old file is deleted only after the row points
+     at the new one, and a failed delete is logged by name and ignored. *Why:* the database is the source of truth; a half-finished action must never leave a
+     visitor-facing link to a missing file, and audio must belong to the exact text the admin was looking at.
+  10. **Once per text.** "Generate" does nothing (no provider call) when the stored audio is current, and the button is only shown when there is no audio or it is stale.
+      Uploading always replaces. *Why:* ADR-009's "no per-request cost" and the T15 criterion that unchanged text makes zero TTS calls.
+  11. **Deprecated models are refused:** `tts-1`, `tts-1-hd`, `gpt-4o-mini-tts` (and dated snapshots) fail `assertUsableTtsModel`. *Why:* they are being retired, and a
+      test pins the list so T15b cannot pick one by accident.
+  12. **Admin:** every action starts with `requireAdmin()` (checked by `guard-coverage.test.ts`). The review screen shows, per language, the audio state, a preview
+      player, the speech script (to copy into an external tool), generate / upload / remove, and warns when the storage is not configured. Services return `AdminResult`
+      (new code `AUDIO_FAILED`), take `db` as a parameter and are tested with the fake database like ADR-017/018.
+- **Alternatives rejected:** picking a provider now (see 2); generating audio automatically on publish (needs a provider, and a failure would slow every publish, so it
+  waits for T15b); storing audio in the database (large rows, no CDN); one shared hash with `sourceTextHash` (see 6); only flagging stale audio in the admin (see 7).
+- **Consequences:**
+  - No migration: the `audio*` columns already exist (ADR-009).
+  - Production needs the Blob store and token (H2); until then audio cannot be saved there and the admin says so. The store must allow public access.
+  - Re-translation by hand is not needed for audio: English audio is made separately per language, by upload or (T15b) by a provider.
+  - T15b still has to decide the provider, its voices for `tr` / `en`, cost limits, and when generation runs (on publish, or on a button).
+  - `T16` reads `PlaceDetailDTO.audio`, which is now `null` for stale audio.
