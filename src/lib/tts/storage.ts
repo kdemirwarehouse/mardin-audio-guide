@@ -28,6 +28,8 @@ function safeKey(key: string): string {
   return key.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "audio";
 }
 
+// The local folder is development-only and its path is dynamic, so its fs calls are excluded from Next's file tracing
+// (`turbopackIgnore`): otherwise the build would bundle the whole project into the server output.
 export function createLocalAudioStorage(dir: string = path.join(process.cwd(), LOCAL_AUDIO_DIR)): AudioStorage {
   return {
     kind: "local",
@@ -35,14 +37,14 @@ export function createLocalAudioStorage(dir: string = path.join(process.cwd(), L
       // A random part makes every upload a new URL, so a browser never shows an old recording after a replacement.
       const file = `${safeKey(key)}-${randomUUID().slice(0, 8)}.mp3`;
       await mkdir(dir, { recursive: true });
-      await writeFile(path.join(dir, file), bytes);
+      await writeFile(path.join(/*turbopackIgnore: true*/ dir, file), bytes);
       return { url: `${LOCAL_AUDIO_URL_PREFIX}${file}` };
     },
     async remove(url) {
       if (!url.startsWith(LOCAL_AUDIO_URL_PREFIX)) return;
       const file = url.slice(LOCAL_AUDIO_URL_PREFIX.length);
       if (!LOCAL_FILE_PATTERN.test(file)) return;
-      await unlink(path.join(dir, file)).catch((error: unknown) => {
+      await unlink(path.join(/*turbopackIgnore: true*/ dir, file)).catch((error: unknown) => {
         if ((error as { code?: string }).code !== "ENOENT") throw error;
       });
     },
@@ -52,7 +54,7 @@ export function createLocalAudioStorage(dir: string = path.join(process.cwd(), L
 /** Reads a local file for the dev route; null for a bad name or a missing file. */
 export async function readLocalAudio(file: string, dir: string = path.join(process.cwd(), LOCAL_AUDIO_DIR)): Promise<Buffer | null> {
   if (!LOCAL_FILE_PATTERN.test(file)) return null;
-  return readFile(path.join(dir, file)).catch(() => null);
+  return readFile(path.join(/*turbopackIgnore: true*/ dir, file)).catch(() => null);
 }
 
 interface BlobApi {
