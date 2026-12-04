@@ -94,6 +94,7 @@ export function PlaceDetailView({ place, locale }: PlaceDetailViewProps) {
           sources={place.sources}
           locale={locale}
           heading={copy.place.sourcesHeading}
+          className="mt-2"
         />
 
         {directionsUrl && (

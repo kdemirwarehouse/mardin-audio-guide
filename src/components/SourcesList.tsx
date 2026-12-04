@@ -62,7 +62,10 @@ export function SourcesList({ sources, locale, heading, className = "" }: Source
       aria-labelledby="place-sources-heading"
       className={["border-t border-border pt-6", className].filter(Boolean).join(" ")}
     >
-      <h2 id="place-sources-heading" className="text-display-h2 text-ink">
+      <h2
+        id="place-sources-heading"
+        className="font-serif text-[22px] leading-[30px] font-normal text-ink"
+      >
         {resolvedHeading}
       </h2>
 
