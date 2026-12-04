@@ -195,6 +195,7 @@ describe("taking Turkish out of publication", () => {
 describe("status route authorization", () => {
   test.each([
     { session: null, code: 401, error: "unauthenticated" },
+    { session: { user: { email: "visitor@example.com" } }, code: 403, error: "forbidden" },
   ])("returns $code for every status target when $error", async ({ session, code, error }) => {
     auth.mockResolvedValue(session);
 
