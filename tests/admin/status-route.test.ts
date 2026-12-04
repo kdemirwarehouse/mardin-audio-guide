@@ -191,3 +191,22 @@ describe("taking Turkish out of publication", () => {
     expect(revalidateTag).toHaveBeenCalledWith(`place:${slug}`, { expire: 0 });
   });
 });
+
+describe("status route authorization", () => {
+  test.each([
+    { session: null, code: 401, error: "unauthenticated" },
+  ])("returns $code for every status target when $error", async ({ session, code, error }) => {
+    auth.mockResolvedValue(session);
+
+    for (const target of Object.values(ContentStatus)) {
+      const response = await postStatus(target);
+
+      expect(response.status, `status target ${target}`).toBe(code);
+      expect(await response.json()).toEqual({ error });
+      expect(response.headers.get("cache-control")).toBe("private, no-store");
+    }
+    expect(getDb).not.toHaveBeenCalled();
+    expect(getTranslator).not.toHaveBeenCalled();
+    expect(revalidateTag).not.toHaveBeenCalled();
+  });
+});
