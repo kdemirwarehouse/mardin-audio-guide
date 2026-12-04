@@ -109,3 +109,17 @@ describe("status transitions outside publication", () => {
     expect(getTranslator).not.toHaveBeenCalled();
   });
 });
+
+test("a publish request with zero sources returns 409 NO_SOURCES", async () => {
+  const { store } = setup(IN_REVIEW, { sourceCount: 0 });
+
+  const response = await postStatus(PUBLISHED);
+
+  expect(response.status).toBe(409);
+  expect(await response.json()).toMatchObject({ error: "NO_SOURCES" });
+  expect(store.translations).toMatchObject([{ id: turkishId, status: IN_REVIEW }]);
+  expect(store.events).toEqual([]);
+  expect(store.jobs).toEqual([]);
+  expect(getTranslator).not.toHaveBeenCalled();
+  expect(revalidateTag).not.toHaveBeenCalled();
+});
