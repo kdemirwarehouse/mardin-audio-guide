@@ -3,7 +3,7 @@
 > **Stone, light & listening.**  
 > Warm. Calm. Cultural. Made for unhurried discovery.
 
-Visual reference: [`docs/design/01-style-sheet.png`](docs/design/01-style-sheet.png) (foundations & components) and [`docs/design/02-home.png`](docs/design/02-home.png) (home screen direction).  
+Visual reference: [`docs/design/01-style-sheet.png`](docs/design/01-style-sheet.png) (foundations & components), [`docs/design/02-home.png`](docs/design/02-home.png) (home screen direction), and [`docs/design/03-place.png`](docs/design/03-place.png) (place detail screen direction).  
 Tokens are implemented in [`src/app/globals.css`](src/app/globals.css) using Tailwind CSS v4 (`@theme inline`) and follow the system color preference (`prefers-color-scheme: dark`), with explicit `[data-theme="light"]` / `[data-theme="dark"]` scoping for dual-theme previews.
 
 ---
@@ -128,13 +128,16 @@ A **4 px** rhythm, with generous pauses.
 
 | Component | Purpose & key rules |
 |---|---|
-| `Button` | `primary` (52 px tall, one main action per view), `secondary` (outlined, ≥ 48 px, no competing emphasis), `mapLink` (outlined external link with directions arrow icon for Google Maps). |
-| `CategoryTag` & `CategoryFilterBar` | `CategoryTag` uses olive text on `surface` with `4 px` radius to describe a building's category. `CategoryFilterBar` renders a single-row horizontally scrollable strip on mobile (`flex-nowrap overflow-x-auto`) with 44 px tall chips matching all `PlaceCategory` enum values from `prisma/schema.prisma`. |
+| `Button` | `primary` (52 px tall, one main action per view), `secondary` (outlined, ≥ 48 px, no competing emphasis), `mapLink` (outlined external link with directions arrow icon for Google Maps; `whitespace-nowrap` with compact padding so TR & EN labels fit on a single line at 390 px). |
+| `CategoryTag` & `CategoryFilterBar` | `CategoryTag` uses olive text on `surface` (`default`), floating `overlay` over card media, or `solid` (`bg-secondary text-bg`) on place detail headers with `4 px` radius. `CategoryFilterBar` renders a single-row horizontally scrollable strip on mobile (`flex-nowrap overflow-x-auto`) with 44 px tall chips matching all `PlaceCategory` enum values from `prisma/schema.prisma`, with optional desktop wrapping. |
 | `Badge` | Translation disclosure bar/pill (`"AI ile çevrildi / Machine-translated"`, `4 px` radius on `surface`). Always visible on machine-translated content regardless of active locale (AGENTS.md §8). |
 | `LanguageSwitcher` | Segmented `TR` / `EN` control on `surface` with a high-contrast filled active segment (`ink` fill, `bg` text). Each segment is ≥ 44 × 44 px. Updates `NEXT_LOCALE` cookie and navigates between locale routes independently of audio state. |
-| `PlaceCard` | `8 px` radius on `surface`, `24 px` content padding, image frame (neutral stone placeholder when no `coverImageUrl`), category label, Lora H3 title, period line, optional machine-translated badge, and audio availability/duration row with headphones icon. |
-| `AudioPlayer` | Visual-only component in T4 (playback logic arrives in T16). `8 px` radius on `surface`, `24 px` padding, status overline (`ŞİMDİ ÇALIYOR` / `DİNLEMEYE DEVAM ET`), Lora title, progress track + elapsed/total time, 44 × 44 px circular play/pause button paired with explicit verb (`Oynat` / `Duraklat`), and speed button (`1x`). |
-| `SiteShell` & `BottomNav` | Mobile-first page shell with top Mardin brand lockup + `LanguageSwitcher` and a 3-item bottom navigation bar (**Keşfet / Explore**, **Harita / Map**, **Hakkında / About**), each ≥ 44 px tall with surface active highlight. |
+| `PlaceCard` | `8 px` radius on `surface`, `24 px` content padding, image frame (neutral stone placeholder when no `coverImageUrl`), category label, Lora H3 title, period line, optional machine-translated badge, and optional audio availability/duration row with headphones icon. |
+| `AudioPlayer` | Visual-only component in T4/T7 (playback logic arrives in T16; hidden on place pages when `place.audio` is `null`). `8 px` radius on `surface`, status overline (`ŞİMDİ ÇALIYOR` / `DİNLEMEYE DEVAM ET`), progress track + elapsed/total time, 44 × 44 px circular play/pause button paired with explicit verb (`Oynat` / `Duraklat`), speed button (`1x`), and `compact` mode for place detail headers. |
+| `PlaceHero` | Place detail hero media frame (`docs/design/03-place.png`) with neutral stone placeholder fallback, 44 × 44 px circular back link, and overlaid `LanguageSwitcher`. |
+| `MarkdownContent` | Safe, zero-dependency Markdown renderer for place stories (paragraphs, shifted headings, lists, blockquotes, inline emphasis, safe links) maintaining the 16 px reading floor. |
+| `SourcesList` | Numbered, linked citation list (`Kaynaklar` / `Sources`) with sandstone number badges, metadata line (`author · publisher · year · locator`), and external link icons with ≥ 44 px touch targets. |
+| `SiteShell` & `BottomNav` | Mobile-first page shell (`narrow`, `reading`, or `wide` container widths; optional `hideHeader` for place detail pages) with top Mardin brand lockup + `LanguageSwitcher` and a 3-item bottom navigation bar (**Keşfet / Explore**, **Harita / Map**, **Hakkında / About**), each ≥ 44 px tall with surface active highlight. |
 | `EmptyState` | Calm `surface` card (`8 px` radius) with two built-in variants: `no-places` (*"Yapılar yakında burada olacak"*) and `empty-category` (*"Bu kategoride henüz yapı yok"*), plus optional reset action. |
 
 ---
