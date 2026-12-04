@@ -11,6 +11,7 @@ const adminEmail = "admin@example.com";
 const placeId = "p1";
 const slug = "test-place";
 const turkishId = "t-tr";
+const englishId = "t-en";
 const turkishText = { title: "TODO title", summary: null, body: "Lorem ipsum", period: null };
 
 const { auth, getDb, getTranslator, revalidateTag } = vi.hoisted(() => ({
@@ -31,11 +32,12 @@ vi.mock("next/cache", async (importOriginal) => ({
   revalidateTag,
 }));
 
-function setup(from: ContentStatus, { sourceCount = 1 } = {}) {
+function setup(from: ContentStatus, { sourceCount = 1, englishPublished = false } = {}) {
   const turkish = { id: turkishId, placeId, locale: "tr", status: from, ...turkishText };
+  const english = { id: englishId, placeId, locale: "en", status: PUBLISHED, origin: "MACHINE_TRANSLATED" };
   const { db, store } = createFakeDb({
     places: [{ id: placeId, slug, canonicalLocale: "tr" }],
-    translations: [turkish],
+    translations: englishPublished ? [turkish, english] : [turkish],
     sourceCounts: { [placeId]: sourceCount },
   });
   const provider = createMockTranslator();
@@ -170,4 +172,22 @@ test("a provider error is reported while the Turkish publication remains success
   expect(store.events).toMatchObject([statusEvent(turkishId, IN_REVIEW, PUBLISHED)]);
   expect(store.jobs).toMatchObject([{ placeId, locale: "en", status: "FAILED", lastError: message }]);
   expect(revalidateTag).toHaveBeenCalledWith(`place:${slug}`, { expire: 0 });
+});
+
+describe("taking Turkish out of publication", () => {
+  test.each([DRAFT])("moving to %s also moves English and records both events", async (to) => {
+    const { store } = setup(PUBLISHED, { englishPublished: true });
+
+    const response = await postStatus(to);
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ from: PUBLISHED, to, translations: [] });
+    expect(store.translations).toMatchObject([{ id: turkishId, status: to }, { id: englishId, status: to }]);
+    expect(store.events).toMatchObject([
+      statusEvent(turkishId, PUBLISHED, to),
+      statusEvent(englishId, PUBLISHED, to),
+    ]);
+    expect(getTranslator).not.toHaveBeenCalled();
+    expect(revalidateTag).toHaveBeenCalledWith(`place:${slug}`, { expire: 0 });
+  });
 });
