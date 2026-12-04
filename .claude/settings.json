@@ -17,5 +17,9 @@
       "Bash(prisma migrate reset:*)",
       "Bash(npm exec prisma migrate reset:*)"
     ]
+  },
+  "attribution": {
+    "commit": "",
+    "pr": ""
   }
 }
