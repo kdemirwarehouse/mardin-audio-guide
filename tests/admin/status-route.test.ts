@@ -62,6 +62,10 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllEnvs());
 
+function statusEvent(translationId: string, fromStatus: ContentStatus, toStatus: ContentStatus) {
+  return { translationId, fromStatus, toStatus, changedBy: adminEmail, createdAt: expect.any(Date) };
+}
+
 describe("invalid status transitions", () => {
   test.each([
     [DRAFT, PUBLISHED],
@@ -85,5 +89,21 @@ describe("invalid status transitions", () => {
     expect(store.events).toEqual([]);
     expect(getTranslator).not.toHaveBeenCalled();
     expect(revalidateTag).not.toHaveBeenCalled();
+  });
+});
+
+describe("status transitions outside publication", () => {
+  test.each([
+    [DRAFT, IN_REVIEW],
+  ] as const)("%s to %s updates Turkish and records one event", async (from, to) => {
+    const { store } = setup(from, { sourceCount: 0 });
+
+    const response = await postStatus(to);
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ place: { id: placeId, slug }, from, to, translations: [] });
+    expect(store.translations).toMatchObject([{ id: turkishId, status: to }]);
+    expect(store.events).toMatchObject([statusEvent(turkishId, from, to)]);
+    expect(getTranslator).not.toHaveBeenCalled();
   });
 });
