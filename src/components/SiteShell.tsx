@@ -4,10 +4,24 @@ import type { Locale } from "@/lib/i18n/config";
 import { BottomNav, type NavTab } from "./BottomNav";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 
+export type SiteShellContainerSize = "narrow" | "reading" | "wide";
+
+const CONTAINER_CLASSES: Record<SiteShellContainerSize, string> = {
+  narrow: "max-w-xl",
+  reading: "max-w-2xl",
+  wide: "max-w-4xl",
+};
+
 export interface SiteShellProps {
   locale: Locale;
   activeTab?: NavTab;
   children: ReactNode;
+  /** Controls the max content width (`narrow` = 576px, `reading` = 672px, `wide` = 896px). */
+  containerSize?: SiteShellContainerSize;
+  /** Hides the top brand header (used on place detail pages where hero carries back + language switcher). */
+  hideHeader?: boolean;
+  /** Removes horizontal padding on `<main>` so a full-bleed hero can sit edge-to-edge on mobile. */
+  flushMain?: boolean;
   /**
    * When true, renders with static header/bottom nav inside a framed container (used in `_styleguide`).
    */
@@ -21,12 +35,16 @@ export function SiteShell({
   locale,
   activeTab = "discover",
   children,
+  containerSize = "narrow",
+  hideHeader = false,
+  flushMain = false,
   previewMode = false,
   onPreviewLocaleChange,
   onPreviewTabSelect,
   className = "",
 }: SiteShellProps) {
   const subtitle = locale === "tr" ? "Sesli Rehber" : "Audio Guide";
+  const maxWidthClass = CONTAINER_CLASSES[containerSize];
 
   const brandContent = (
     <span className="flex flex-col">
@@ -47,31 +65,42 @@ export function SiteShell({
         .filter(Boolean)
         .join(" ")}
     >
-      <header className="w-full bg-bg">
-        <div className="mx-auto flex max-w-xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
-          {previewMode ? (
-            <div className="min-h-[44px] flex items-center">{brandContent}</div>
-          ) : (
-            <Link
-              href={`/${locale}`}
-              className="min-h-[44px] inline-flex items-center rounded-[4px] py-0.5"
-            >
-              {brandContent}
-            </Link>
-          )}
+      {!hideHeader && (
+        <header className="w-full bg-bg">
+          <div
+            className={[
+              "mx-auto flex items-center justify-between gap-4 px-4 py-4 sm:px-6",
+              maxWidthClass,
+            ].join(" ")}
+          >
+            {previewMode ? (
+              <div className="min-h-[44px] flex items-center">{brandContent}</div>
+            ) : (
+              <Link
+                href={`/${locale}`}
+                className="min-h-[44px] inline-flex items-center rounded-[4px] py-0.5"
+              >
+                {brandContent}
+              </Link>
+            )}
 
-          <LanguageSwitcher
-            locale={locale}
-            onSelect={previewMode ? onPreviewLocaleChange : undefined}
-          />
-        </div>
-      </header>
+            <LanguageSwitcher
+              locale={locale}
+              onSelect={previewMode ? onPreviewLocaleChange : undefined}
+            />
+          </div>
+        </header>
+      )}
 
       <main
         className={[
-          "mx-auto w-full max-w-xl flex-1 px-4 sm:px-6",
-          previewMode ? "pb-6" : "pb-24",
-        ].join(" ")}
+          "mx-auto w-full flex-1",
+          maxWidthClass,
+          flushMain ? "" : "px-4 sm:px-6",
+          previewMode ? "pb-6" : "pb-28",
+        ]
+          .filter(Boolean)
+          .join(" ")}
       >
         {children}
       </main>
