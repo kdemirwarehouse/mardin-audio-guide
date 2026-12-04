@@ -70,7 +70,7 @@ export function SourcesList({ sources, locale, heading, className = "" }: Source
         {sources.map((source, index) => {
           const number = index + 1;
           const meta = formatSourceMeta(source);
-          const hasLink = isSafeExternalUrl(source.url);
+          const safeUrl = isSafeExternalUrl(source.url) ? source.url.trim() : null;
 
           const body = (
             <>
@@ -97,7 +97,7 @@ export function SourcesList({ sources, locale, heading, className = "" }: Source
                 )}
               </span>
 
-              {hasLink && (
+              {safeUrl && (
                 <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center">
                   <ExternalLinkIcon />
                 </span>
@@ -107,9 +107,9 @@ export function SourcesList({ sources, locale, heading, className = "" }: Source
 
           return (
             <li key={`${source.title}-${index}`}>
-              {hasLink ? (
+              {safeUrl ? (
                 <a
-                  href={source.url}
+                  href={safeUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={`${number}. ${source.title} (${openExternalLabel})`}
