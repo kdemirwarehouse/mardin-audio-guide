@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { POST } from "@/app/api/admin/places/[id]/status/route";
 import { ContentStatus } from "@/generated/prisma/enums";
-import { createMockTranslator } from "@/lib/translation";
+import { createMockTranslator, TranslationError } from "@/lib/translation";
 import type { SessionLike } from "@/server/auth/check";
 import { createFakeDb } from "@/server/translation/fake-db";
 
@@ -151,4 +151,23 @@ test("publishing Turkish through the API publishes English and records both even
     statusEvent(english!.id, DRAFT, PUBLISHED),
   ]);
   expect(revalidateTag.mock.calls).toEqual([["places", { expire: 0 }], [`place:${slug}`, { expire: 0 }]]);
+});
+
+test("a provider error is reported while the Turkish publication remains successful", async () => {
+  const { store, translate } = setup(IN_REVIEW);
+  const message = "Test translation failure";
+  translate.mockRejectedValueOnce(new TranslationError("HTTP", message));
+
+  const response = await postStatus(PUBLISHED);
+
+  expect(response.status).toBe(200);
+  expect(await response.json()).toMatchObject({
+    from: IN_REVIEW,
+    to: PUBLISHED,
+    translations: [{ locale: "en", kind: "failed", message }],
+  });
+  expect(store.translations).toMatchObject([{ id: turkishId, status: PUBLISHED }]);
+  expect(store.events).toMatchObject([statusEvent(turkishId, IN_REVIEW, PUBLISHED)]);
+  expect(store.jobs).toMatchObject([{ placeId, locale: "en", status: "FAILED", lastError: message }]);
+  expect(revalidateTag).toHaveBeenCalledWith(`place:${slug}`, { expire: 0 });
 });
