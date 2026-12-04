@@ -7,7 +7,11 @@ export interface AudioPlayerProps {
   title: string;
   subtitle?: string;
   locale: Locale;
-  /** Initial visual state for T4 preview (real audio playback arrives in T16). */
+  /** Compact place-detail presentation: omits repeated H3 heading and displays a right-aligned meta label. */
+  compact?: boolean;
+  /** Optional right-aligned label in compact header (defaults to "Sesli anlatım" / "Audio guide"). */
+  statusMeta?: string;
+  /** Initial visual state for T4/T7 preview (real audio playback arrives in T16). */
   initialPlaying?: boolean;
   /** Elapsed time in seconds (visual preview). */
   initialElapsedSeconds?: number;
@@ -52,6 +56,8 @@ export function AudioPlayer({
   title,
   subtitle,
   locale,
+  compact = false,
+  statusMeta,
   initialPlaying = false,
   initialElapsedSeconds = 84,
   durationSeconds = 240,
@@ -73,6 +79,7 @@ export function AudioPlayer({
       ? {
           playingOverline: "ŞİMDİ ÇALIYOR",
           pausedOverline: "DİNLEMEYE DEVAM ET",
+          defaultMeta: "Sesli anlatım",
           playVerb: "Oynat",
           pauseVerb: "Duraklat",
           scrubberLabel: "Sesli anlatım konumu",
@@ -82,6 +89,7 @@ export function AudioPlayer({
       : {
           playingOverline: "NOW PLAYING",
           pausedOverline: "CONTINUE LISTENING",
+          defaultMeta: "Audio guide",
           playVerb: "Play",
           pauseVerb: "Pause",
           scrubberLabel: "Audio narration position",
@@ -93,22 +101,28 @@ export function AudioPlayer({
     <section
       aria-label={copy.regionLabel}
       className={[
-        "rounded-[8px] bg-surface border border-border/70 p-6",
+        "rounded-[8px] bg-surface border border-border/70",
+        compact ? "p-5" : "p-6",
         className,
       ]
         .filter(Boolean)
         .join(" ")}
     >
-      <p className="text-caption uppercase tracking-[0.08em] text-ink-muted font-medium">
-        {isPlaying ? copy.playingOverline : copy.pausedOverline}
-      </p>
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="text-caption uppercase tracking-[0.08em] text-ink-muted font-medium">
+          {isPlaying ? copy.playingOverline : copy.pausedOverline}
+        </p>
+        {compact && (
+          <span className="text-caption text-ink-muted">{statusMeta ?? copy.defaultMeta}</span>
+        )}
+      </div>
 
-      <h3 className="text-display-h3 text-ink mt-2">{title}</h3>
+      {!compact && <h3 className="text-display-h3 text-ink mt-2">{title}</h3>}
 
-      {subtitle && <p className="mt-1 text-sm leading-5 text-ink-muted">{subtitle}</p>}
+      {!compact && subtitle && <p className="mt-1 text-sm leading-5 text-ink-muted">{subtitle}</p>}
 
       {/* Scrubber track + accessible 44 px touch area */}
-      <div className="mt-5">
+      <div className={compact ? "mt-3" : "mt-5"}>
         <div className="relative flex items-center min-h-[32px]">
           <div className="pointer-events-none relative h-[3px] w-full rounded-full bg-border-strong/45">
             <div
