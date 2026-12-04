@@ -14,10 +14,10 @@ const NOTE_MAX = 80;
 
 /** Throws a TtsError with a Turkish message the admin can act on. Checks size, claimed type / extension, then the bytes. */
 export function validateMp3Upload(file: UploadedFile): void {
-  if (file.size <= 0 || file.bytes.length === 0) throw new TtsError("EMPTY_FILE", "Dosya boş.");
   if (file.size > MAX_AUDIO_BYTES || file.bytes.length > MAX_AUDIO_BYTES) {
     throw new TtsError("TOO_LARGE", "Dosya çok büyük: en fazla 4 MB yüklenebilir. Daha düşük bit hızıyla yeniden dışa aktarın.");
   }
+  if (file.size <= 0 || file.bytes.length === 0) throw new TtsError("EMPTY_FILE", "Dosya boş.");
   const type = file.type.trim().toLowerCase();
   const typeOk = ACCEPTED_TYPES.has(type) || (type === "" && /\.mp3$/i.test(file.name));
   if (!typeOk) throw new TtsError("INVALID_FILE", "Yalnızca MP3 (audio/mpeg) dosyası yüklenebilir.");

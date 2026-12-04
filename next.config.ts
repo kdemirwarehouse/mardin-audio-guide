@@ -4,6 +4,9 @@ const nextConfig: NextConfig = {
   experimental: {
     // Two root layouts (site + admin) need a global 404 page (ADR-007).
     globalNotFound: true,
+    // The audio upload (T15a) sends an MP3 of up to 4 MB through a Server Action; the default limit is 1 MB.
+    // 5 MB = the 4 MB file limit (src/lib/tts/upload.ts) plus room for the multipart overhead.
+    serverActions: { bodySizeLimit: "5mb" },
   },
   cacheComponents: true,
   partialPrefetching: true,

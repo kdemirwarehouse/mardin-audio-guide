@@ -79,6 +79,10 @@ describe("manual upload validation (type and size)", () => {
     expect(codeOf(() => validateMp3Upload({ name: "a.mp3", type: "audio/mpeg", size: exact.length, bytes: exact }))).toBeUndefined();
   });
 
+  test("a file over the limit is rejected on its reported size alone (the caller never has to read it)", () => {
+    expect(codeOf(() => validateMp3Upload({ name: "a.mp3", type: "audio/mpeg", size: MAX_AUDIO_BYTES + 1, bytes: new Uint8Array() }))).toBe("TOO_LARGE");
+  });
+
   test.each([
     ["a WAV by type", { type: "audio/wav", name: "a.wav" }],
     ["a PDF by type", { type: "application/pdf", name: "a.pdf" }],

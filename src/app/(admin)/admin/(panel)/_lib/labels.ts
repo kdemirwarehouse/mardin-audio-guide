@@ -28,6 +28,14 @@ export const JOB_STATUS_LABELS: Record<TranslationJobStatus, string> = {
   FAILED: "Hata",
 };
 
+export const AUDIO_LOCALE_TITLES: Record<string, string> = { tr: "Türkçe (tr)", en: "İngilizce (en)" };
+
+export function formatDuration(ms: number | null): string | null {
+  if (ms === null) return null;
+  const seconds = Math.max(0, Math.round(ms / 1000));
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
 export const CATEGORY_LABELS: Record<PlaceCategory, string> = {
   MOSQUE: "Cami",
   CHURCH: "Kilise",
