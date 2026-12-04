@@ -95,6 +95,7 @@ describe("invalid status transitions", () => {
 describe("status transitions outside publication", () => {
   test.each([
     [DRAFT, IN_REVIEW],
+    [IN_REVIEW, DRAFT],
   ] as const)("%s to %s updates Turkish and records one event", async (from, to) => {
     const { store } = setup(from, { sourceCount: 0 });
 
