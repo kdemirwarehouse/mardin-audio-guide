@@ -24,15 +24,15 @@ export type ButtonProps = ActionButtonProps | LinkButtonProps;
 function DirectionsArrowIcon() {
   return (
     <svg
-      width="18"
-      height="18"
+      width="16"
+      height="16"
       viewBox="0 0 20 20"
       fill="none"
       aria-hidden="true"
       className="shrink-0"
     >
       <path
-        d="M5.5 15V9.5C5.5 8.11929 6.61929 7 8 7H14.5M14.5 7L11 3.5M14.5 7L11 10.5"
+        d="M5.5 14.5L14.5 5.5M14.5 5.5H7.5M14.5 5.5V12.5"
         stroke="currentColor"
         strokeWidth="1.6"
         strokeLinecap="round"
@@ -44,18 +44,18 @@ function DirectionsArrowIcon() {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    "min-h-[52px] rounded-[6px] bg-primary text-on-primary hover:bg-primary-hover font-medium text-base px-5",
+    "min-h-[52px] rounded-[6px] bg-primary text-on-primary hover:bg-primary-hover font-medium text-base px-5 gap-2.5",
   secondary:
-    "min-h-[48px] rounded-[6px] border border-border-strong bg-transparent text-ink hover:bg-surface/60 font-medium text-base px-5",
+    "min-h-[48px] rounded-[6px] border border-border-strong bg-transparent text-ink hover:bg-surface/60 font-medium text-base px-5 gap-2.5",
   mapLink:
-    "min-h-[48px] rounded-[6px] border border-border-strong bg-transparent text-ink hover:bg-surface/60 font-medium text-[15px] px-4 text-center",
+    "min-h-[48px] rounded-[6px] border border-border-strong bg-transparent text-ink hover:bg-surface/60 font-medium text-[14px] sm:text-[15px] leading-5 px-3 sm:px-4 gap-2 whitespace-nowrap text-center",
 };
 
 export function Button(props: ButtonProps) {
   const { variant = "primary", fullWidth = false, className = "", children } = props;
 
   const baseClasses = [
-    "inline-flex items-center justify-center gap-2.5 transition-colors cursor-pointer select-none",
+    "inline-flex items-center justify-center transition-colors cursor-pointer select-none",
     "disabled:opacity-50 disabled:cursor-not-allowed",
     fullWidth ? "w-full" : "",
     VARIANT_CLASSES[variant],
