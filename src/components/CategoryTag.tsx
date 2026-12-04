@@ -8,8 +8,12 @@ import { PLACE_CATEGORIES, getCategoryLabel, type CategoryFilterValue } from "./
 export interface CategoryTagProps {
   category: PlaceCategory;
   locale: Locale;
-  /** `default` = olive text on sandstone (01-style-sheet.png); `overlay` = floating chip over card image (02-home.png). */
-  tone?: "default" | "overlay";
+  /**
+   * `default` = olive text on sandstone (01-style-sheet.png);
+   * `overlay` = floating chip over card image (02-home.png);
+   * `solid` = olive surface with limestone text (03-place.png).
+   */
+  tone?: "default" | "overlay" | "solid";
   className?: string;
 }
 
@@ -21,7 +25,9 @@ export function CategoryTag({ category, locale, tone = "default", className = ""
   const toneClasses =
     tone === "overlay"
       ? "bg-surface/95 text-secondary backdrop-blur-[2px] border border-border/70 px-3 py-1"
-      : "bg-surface text-secondary px-3 py-1.5";
+      : tone === "solid"
+        ? "bg-secondary text-bg px-3 py-1"
+        : "bg-surface text-secondary px-3 py-1.5";
 
   return (
     <span
