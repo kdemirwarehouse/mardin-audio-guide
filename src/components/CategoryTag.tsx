@@ -8,8 +8,12 @@ import { PLACE_CATEGORIES, getCategoryLabel, type CategoryFilterValue } from "./
 export interface CategoryTagProps {
   category: PlaceCategory;
   locale: Locale;
-  /** `default` = olive text on sandstone (01-style-sheet.png); `overlay` = floating chip over card image (02-home.png). */
-  tone?: "default" | "overlay";
+  /**
+   * `default` = olive text on sandstone (01-style-sheet.png);
+   * `overlay` = floating chip over card image (02-home.png);
+   * `solid` = olive surface with limestone text (03-place.png).
+   */
+  tone?: "default" | "overlay" | "solid";
   className?: string;
 }
 
@@ -21,7 +25,9 @@ export function CategoryTag({ category, locale, tone = "default", className = ""
   const toneClasses =
     tone === "overlay"
       ? "bg-surface/95 text-secondary backdrop-blur-[2px] border border-border/70 px-3 py-1"
-      : "bg-surface text-secondary px-3 py-1.5";
+      : tone === "solid"
+        ? "bg-secondary text-bg px-3 py-1"
+        : "bg-surface text-secondary px-3 py-1.5";
 
   return (
     <span
@@ -46,6 +52,8 @@ export interface CategoryFilterBarProps {
   defaultSelected?: CategoryFilterValue;
   onSelect?: (value: CategoryFilterValue) => void;
   ariaLabel?: string;
+  /** Keep single-row horizontal scroll on mobile, allow wrapping on desktop viewports. */
+  wrapOnDesktop?: boolean;
   className?: string;
 }
 
@@ -59,6 +67,7 @@ export function CategoryFilterBar({
   defaultSelected = "ALL",
   onSelect,
   ariaLabel,
+  wrapOnDesktop = false,
   className = "",
 }: CategoryFilterBarProps) {
   const [internalSelected, setInternalSelected] = useState<CategoryFilterValue>(defaultSelected);
@@ -79,6 +88,7 @@ export function CategoryFilterBar({
       aria-label={ariaLabel ?? (locale === "tr" ? "Yapı kategorileri" : "Building categories")}
       className={[
         "flex w-full max-w-full min-w-0 flex-nowrap items-center gap-2 overflow-x-auto no-scrollbar pb-1",
+        wrapOnDesktop ? "md:flex-wrap md:overflow-visible" : "",
         className,
       ]
         .filter(Boolean)
