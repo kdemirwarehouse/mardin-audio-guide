@@ -1,0 +1,80 @@
+import { NextRequest } from "next/server";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { POST } from "@/app/api/admin/places/[id]/status/route";
+import { ContentStatus } from "@/generated/prisma/enums";
+import { createMockTranslator } from "@/lib/translation";
+import type { SessionLike } from "@/server/auth/check";
+import { createFakeDb } from "@/server/translation/fake-db";
+
+const { DRAFT, IN_REVIEW, PUBLISHED, ARCHIVED } = ContentStatus;
+const adminEmail = "admin@example.com";
+const placeId = "p1";
+const slug = "test-place";
+const turkishId = "t-tr";
+const turkishText = { title: "TODO title", summary: null, body: "Lorem ipsum", period: null };
+
+const { auth, getDb, getTranslator, revalidateTag } = vi.hoisted(() => ({
+  auth: vi.fn<() => Promise<SessionLike>>(),
+  getDb: vi.fn(),
+  getTranslator: vi.fn(),
+  revalidateTag: vi.fn(),
+}));
+
+vi.mock("@/lib/auth", () => ({ auth }));
+vi.mock("@/lib/db", () => ({ getDb }));
+vi.mock("@/lib/translation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/translation")>()),
+  getTranslator,
+}));
+vi.mock("next/cache", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/cache")>()),
+  revalidateTag,
+}));
+
+function setup(from: ContentStatus, { sourceCount = 1 } = {}) {
+  const turkish = { id: turkishId, placeId, locale: "tr", status: from, ...turkishText };
+  const { db, store } = createFakeDb({
+    places: [{ id: placeId, slug, canonicalLocale: "tr" }],
+    translations: [turkish],
+    sourceCounts: { [placeId]: sourceCount },
+  });
+  const provider = createMockTranslator();
+  const translate = vi.fn(provider.translate);
+  getDb.mockReturnValue(db);
+  getTranslator.mockReturnValue({ ...provider, translate });
+  return { store, translate };
+}
+
+function postStatus(status: ContentStatus) {
+  const request = new NextRequest(`http://localhost/api/admin/places/${placeId}/status`, {
+    method: "POST",
+    body: JSON.stringify({ status }),
+    headers: { "Content-Type": "application/json" },
+  });
+  return POST(request, { params: Promise.resolve({ id: placeId }) });
+}
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.stubEnv("ADMIN_EMAILS", adminEmail);
+  auth.mockResolvedValue({ user: { email: adminEmail } });
+});
+
+afterEach(() => vi.unstubAllEnvs());
+
+describe("invalid status transitions", () => {
+  test.each([
+    [DRAFT, PUBLISHED],
+  ] as const)("%s to %s returns 409 without side effects", async (from, to) => {
+    const { store } = setup(from);
+
+    const response = await postStatus(to);
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ error: "INVALID_TRANSITION" });
+    expect(store.translations).toMatchObject([{ id: turkishId, status: from }]);
+    expect(store.events).toEqual([]);
+    expect(getTranslator).not.toHaveBeenCalled();
+    expect(revalidateTag).not.toHaveBeenCalled();
+  });
+});
