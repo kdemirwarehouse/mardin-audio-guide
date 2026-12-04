@@ -4,6 +4,7 @@ import { getDb, isDatabaseConfigured } from "@/lib/db";
 import type { Locale } from "@/lib/i18n/config";
 import { ContentOrigin, ContentStatus } from "@/generated/prisma/enums";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
+import { toPublicAudio } from "./audio";
 import type { PlaceDetailDTO, PlaceSummaryDTO, SourceDTO } from "./types";
 
 let warnedNoDatabase = false;
@@ -95,7 +96,7 @@ export function toDetail(row: PlaceTranslationRow, locale: Locale): PlaceDetailD
     body: row.body,
     builtYearFrom: row.place.builtYearFrom,
     builtYearTo: row.place.builtYearTo,
-    audio: row.audioUrl ? { url: row.audioUrl, durationMs: row.audioDurationMs } : null,
+    audio: toPublicAudio(row),
     sources,
     publishedAt: (row.publishedAt ?? row.updatedAt).toISOString(),
   };
