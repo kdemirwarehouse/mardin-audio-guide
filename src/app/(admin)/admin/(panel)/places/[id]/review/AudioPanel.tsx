@@ -1,4 +1,4 @@
-// Audio per language on the review screen (T15a, ADR-019): status, preview, generate (mock), upload, remove.
+// Audio per language on the review screen (T15a/T15b, ADR-019, ADR-020): status, preview, generate, upload, remove.
 // A server component: the forms are ActionForms bound to the server actions, which check the admin themselves.
 import type { AudioStorageKind, TtsProviderInfo } from "@/lib/tts";
 import type { AdminAudioView } from "@/server/tts";
@@ -39,8 +39,17 @@ export function AudioPanel({
           Geliştirme modu: ses dosyaları yerel <code>.local-audio/</code> klasörüne yazılır (Vercel Blob kullanılmıyor).
         </p>
       )}
-      {!provider.canGenerate && (
-        <p className="mt-3 text-sm">Bu ortamda otomatik ses üretimi kapalı; MP3&apos;ü dışarıda hazırlayıp yükleyin.</p>
+      {provider.kind === "unconfigured" ? (
+        // Misconfigured on purpose-set TTS_PROVIDER = red alert; simply not set (e.g. production) = a plain note (ADR-020 §5).
+        <p
+          role={provider.requested ? "alert" : undefined}
+          className={`mt-3 rounded border px-4 py-3 text-sm ${provider.requested ? "border-red-700/50 text-red-700 dark:text-red-400" : "border-current/30"}`}
+        >
+          <strong>Ses sağlayıcısı yapılandırılmamış.</strong> {provider.problem} Otomatik ses üretilemez; MP3&apos;ü dışarıda hazırlayıp
+          yükleyebilirsiniz.
+        </p>
+      ) : (
+        <p className="mt-3 text-xs opacity-70">Ses sağlayıcısı: {provider.label}</p>
       )}
       <div className="mt-4 grid gap-8">
         {views.map((view) => (

@@ -25,6 +25,8 @@ export interface GeneratingTtsProvider {
   readonly kind: TtsProviderKind;
   /** Stable id, e.g. "mock". Never contains a key. */
   readonly id: string;
+  /** Only on "unconfigured": why it cannot generate, in words an admin can act on. Never contains a key. */
+  readonly problem?: string;
   generate(text: string, options: GenerateOptions): Promise<TtsAudio>;
 }
 
