@@ -308,7 +308,7 @@ Add new ADRs at the bottom; never rewrite an accepted one — supersede it.
      visitors stream it directly, and the file contains nothing but already-public text.
   9. **Write order.** Upload the file first, then update the row in a Serializable transaction that re-reads the text and compares its hash with the one the admin
      saw (the upload form sends it in a hidden field). On a mismatch nothing is saved and the new file is deleted; the old file is deleted only after the row points
-     at the new one, and a failed delete is logged by name and ignored. *Why:* the database is the source of truth; a half-finished action must never leave a
+     at the new one, and a failed delete is logged and ignored (amended by ADR-020 §8: the log line carries the error name and a redacted message, not the name alone). *Why:* the database is the source of truth; a half-finished action must never leave a
      visitor-facing link to a missing file, and audio must belong to the exact text the admin was looking at.
   10. **Once per text.** "Generate" does nothing (no provider call) when the stored audio is current, and the button is only shown when there is no audio or it is stale.
       Uploading always replaces. *Why:* ADR-009's "no per-request cost" and the T15 criterion that unchanged text makes zero TTS calls.
