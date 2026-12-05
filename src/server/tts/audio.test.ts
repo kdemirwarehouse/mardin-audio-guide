@@ -303,11 +303,29 @@ describe("remove", () => {
     storage.remove = async () => {
       throw new Error("blob unavailable, token tok-secret");
     };
+    vi.stubEnv("BLOB_READ_WRITE_TOKEN", "tok-secret");
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
     const removed = await removeAudio(env.db, storage, tr);
     expect(removed).toMatchObject({ ok: true, value: { outcome: "removed" } });
     expect(turkish(env.store).audioUrl).toBeNull();
     expect(JSON.stringify(spy.mock.calls)).not.toContain("tok-secret");
+    expect(spy.mock.calls[0]?.[0]).toBe("[tts] could not delete an audio file: Error: blob unavailable, token [redacted]");
+    spy.mockRestore();
+    vi.unstubAllEnvs();
+  });
+
+  test("a failing storage write logs the error name and a redacted message (a broken token is findable)", async () => {
+    const env = createFakeDb(seedPlace());
+    const storage = memoryStorage();
+    storage.put = async () => {
+      const error = new Error("Vercel Blob: Access denied at https://vercel.com/api/blob/?pathname=tts/x.mp3 with vercel_blob_rw_AbCd1234_xyz");
+      error.name = "BlobAccessError";
+      throw error;
+    };
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const result = await generateAudio(env.db, createMockTtsProvider(), storage, tr);
+    expect(result).toMatchObject({ ok: false, code: "AUDIO_FAILED" });
+    expect(spy.mock.calls[0]?.[0]).toBe("[tts] storage put failed: BlobAccessError: Vercel Blob: Access denied at [redacted] with [redacted]");
     spy.mockRestore();
   });
 

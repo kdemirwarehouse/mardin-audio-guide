@@ -7,6 +7,7 @@ export function createUnconfiguredTtsProvider(reason: string): GeneratingTtsProv
     mode: "generate",
     kind: "unconfigured",
     id: "unconfigured",
+    problem: reason,
     async generate() {
       throw new TtsError("NOT_CONFIGURED", reason);
     },

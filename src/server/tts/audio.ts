@@ -5,6 +5,7 @@
 // Turkish text changes, its audio is stale at once; English becomes stale when its re-translation changes its text.
 // Relative imports and a `db` parameter on purpose, like src/server/admin: Vitest runs this against a fake database.
 import { buildSpeechScript, hashSpeechText, TtsError } from "../../lib/tts";
+import { describeError } from "../../lib/tts/redact";
 import type { AudioStorage } from "../../lib/tts/storage";
 import type { GeneratingTtsProvider, ManualTtsProvider, UploadedFile, TtsAudio } from "../../lib/tts/types";
 import { fail, ok, type AdminResult } from "../admin/result";
@@ -52,8 +53,9 @@ function messageOf(error: unknown): string {
 }
 
 function logUnexpected(what: string, error: unknown): void {
-  // Name only: never the message or stack, which could carry connection details or a token.
-  console.error(`[tts] ${what}: ${error instanceof Error ? error.name : "unknown"}`);
+  // Name + message, with URLs, tokens and connection strings masked (ADR-020 §8). Never the stack. Name alone ("Error")
+  // made a broken BLOB_READ_WRITE_TOKEN hard to find.
+  console.error(`[tts] ${what}: ${describeError(error)}`);
 }
 
 /** Deleting a file is housekeeping: a failure must never turn a finished change into an error. */

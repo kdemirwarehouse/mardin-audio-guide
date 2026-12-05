@@ -308,7 +308,7 @@ Add new ADRs at the bottom; never rewrite an accepted one — supersede it.
      visitors stream it directly, and the file contains nothing but already-public text.
   9. **Write order.** Upload the file first, then update the row in a Serializable transaction that re-reads the text and compares its hash with the one the admin
      saw (the upload form sends it in a hidden field). On a mismatch nothing is saved and the new file is deleted; the old file is deleted only after the row points
-     at the new one, and a failed delete is logged by name and ignored. *Why:* the database is the source of truth; a half-finished action must never leave a
+     at the new one, and a failed delete is logged and ignored (amended by ADR-020 §8: the log line carries the error name and a redacted message, not the name alone). *Why:* the database is the source of truth; a half-finished action must never leave a
      visitor-facing link to a missing file, and audio must belong to the exact text the admin was looking at.
   10. **Once per text.** "Generate" does nothing (no provider call) when the stored audio is current, and the button is only shown when there is no audio or it is stale.
       Uploading always replaces. *Why:* ADR-009's "no per-request cost" and the T15 criterion that unchanged text makes zero TTS calls.
@@ -325,3 +325,46 @@ Add new ADRs at the bottom; never rewrite an accepted one — supersede it.
   - Re-translation by hand is not needed for audio: English audio is made separately per language, by upload or (T15b) by a provider.
   - T15b still has to decide the provider, its voices for `tr` / `en`, cost limits, and when generation runs (on publish, or on a button).
   - `T16` reads `PlaceDetailDTO.audio`, which is now `null` for stale audio.
+
+## ADR-020 — T15b: a comparison set for Turkish voices, an OpenAI provider, and no provider decision yet
+- **Status:** accepted (2026-12-05). Builds on ADR-019 (it still defers the provider choice) and amends its §9 (what is logged on a failure).
+- **Context:** ADR-019 left "which provider?" to the owner, because Turkish voice quality has to be judged by ear. T15b gives the owner what is needed to
+  judge: a self-hosted option (VoxCPM2 in Colab), one API option wired into the app (OpenAI), the same placeholder text for every candidate, and an empty
+  scoring sheet (`docs/tts/comparison.md`). Facts below were read from the official pages on 2026-12-05 (sources in `docs/tts/README.md`).
+- **Decision:**
+  1. **The OpenAI provider uses `gpt-audio-1.5` through Chat Completions, asking for MP3** (`modalities: ["text","audio"]`, `audio: {voice, format: "mp3"}`).
+     *Why:* the TTS guide says `tts-1`, `tts-1-hd` and `gpt-4o-mini-tts` shut down on 2027-01-06 and points to `gpt-realtime-2.1-mini`, but that model is WebRTC/WebSocket
+     only and returns PCM, which would need a socket and an encoder (a new dependency) inside a server action. `gpt-audio-1.5` is not on the deprecation list and returns
+     MP3 over plain HTTP, like the translation provider (ADR-018). The three deprecated models stay refused (ADR-019 §11), now also checked when the provider is built.
+  2. **The model must read the text verbatim, and we check it.** The system message says everything the user sends is only to be read; the response `transcript` is compared
+     with the source (word recall ≥ 75 %, not much longer); otherwise the audio is rejected (`BAD_OUTPUT`) and never stored. A missing transcript is also a rejection.
+     *Why:* gpt-audio is a chat model that may answer or paraphrase a sentence; audio that says something the verified text does not say would break AGENTS.md §8.
+  3. **Long text is cut into pieces of ≤ 1 500 characters** (paragraphs kept whole, then sentences, then words), read one after another, and the MP3 files are joined (later
+     ID3 tags removed). It stops at the first failed piece. *Why:* shorter calls drift less and fail smaller, and nothing is paid for the rest after a failure.
+  4. **A separate `TTS_API_KEY`; no fallback to `TRANSLATION_API_KEY`.** *Why:* speech output is priced far above translation (audio output $64 per 1M tokens), so switching on
+     translation must never silently start paying for audio, and a separate key can have its own spending limit and be revoked alone. (Pasting the same value in both is allowed.)
+  5. **Configuration mistakes are loud.** `TTS_PROVIDER=openai` without a key, with a deprecated `TTS_MODEL`, or an unknown name gives the `unconfigured` provider with a reason.
+     The review screen then says "Ses sağlayıcısı yapılandırılmamış" with that reason (red alert if `TTS_PROVIDER` was set on purpose, a plain note if it is simply unset, e.g. production),
+     and the admin shell shows a banner only for the on-purpose case. `TTS_MODEL` / `TTS_VOICE` are optional (defaults `gpt-audio-1.5`, `marin`). Provider info still has no key field.
+     *Why:* a wrong setting must never fall back to the mock or fail silently (same rule as ADR-018 §7 and ADR-019 §4), and changing a voice should not need a code change.
+  6. **`npm run tts:samples` lives in `src/lib/tts/samples/`** and reads three placeholder paragraphs about an imaginary "Örnek Yapı" (no real date, name or event; a test pins this).
+     It runs the mock always and OpenAI only when `TTS_API_KEY` is set, writes to the git-ignored `tts-samples/`, and records bytes, generation time and errors in `manifest.json`.
+     *Why there:* it is TTS library code and `scripts/` belongs to another agent (AGENTS.md §4); *why placeholders:* AGENTS.md §8 forbids inventing history, and every candidate must read the same text.
+  7. **`docs/tts/` is owned by Claude Code** (one line added to the ownership table). *Why:* a new folder should not be ownerless.
+  8. **Failure logs carry the error name and a redacted message** (`describeError` in `src/lib/tts/redact.ts`), not the name alone (amends ADR-019 §9). The redactor removes URLs
+     (so connection strings), `Bearer` tokens, `sk-…` and `vercel_blob_rw_…` keys, `host:port`, any 32+ character opaque string and the exact values of the secret env variables, then
+     shortens to 300 characters; the stack is never logged. *Why:* "storage put failed: Error" made a broken `BLOB_READ_WRITE_TOKEN` hard to find, and the redactor keeps the message useful without the secret.
+  9. **VoxCPM2 runs in Colab; the notebook is checked, not run.** It asks for a T4 GPU, loads the model with `optimize=False, load_denoiser=False`, clones one reference voice for both
+     TR and EN, reads paragraph by paragraph (the library turns line breaks into spaces), and writes MP3 under 3.8 MB. The reference-voice step stops unless the user sets `IZIN_VAR = True`
+     (own voice or permission). *Why optional cloning with a gate:* cloning someone's voice without consent is the main misuse the project's README forbids.
+     **Open point:** the weights are configured as `bfloat16` and nothing in the sources shows that a T4 runs them well; the notebook prints `torch.cuda.is_bf16_supported(...)` first and the README lists fallbacks.
+     Nobody has run the notebook yet (no GPU or ffmpeg where it was written); only its structure is tested.
+- **Alternatives rejected:** `gpt-realtime-2.1-mini` (see 1); reusing `TRANSLATION_API_KEY` (see 4); picking the provider now (the owner decides by ear); the `/v1/audio/speech` endpoint
+  (the replacement model does not support it and the old models are being shut down); committing generated audio or the reference voice to git (large, and a voice recording is personal data);
+  a general-purpose "audio library" dependency to join MP3 files (about forty lines are enough).
+- **Consequences:**
+  - The provider decision is still open: the owner fills `docs/tts/comparison.md`, then adds the result under this ADR and, if needed, opens a follow-up task (production settings, a Google/Azure provider).
+  - Real narration costs money. The only automatic trigger is the admin's "Ses üret" button (ADR-019 §10 keeps it once-per-text); `tts:samples` spends about 930 characters of speech per run.
+  - A long text means several sequential API calls in one server action (up to 90 s each). Whether that fits the function duration of the Vercel plan has not been checked and must be before real use; if it does not, generation moves to a background job.
+  - Production still has automatic audio off unless `TTS_PROVIDER` and `TTS_API_KEY` are added to the Vercel project (a human step, T21); until then audio is uploaded by hand.
+  - The word-recall check can reject a correct reading when a number or an abbreviation is spoken very differently; the admin sees "uyuşmuyor" and can retry or upload by hand.

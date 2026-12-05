@@ -50,7 +50,7 @@ Every task's acceptance criterion implicitly includes the Definition of Done in 
 
 | ID | Task | Owner | Depends on | Parallel with | Acceptance criterion | Status |
 |---|---|---|---|---|---|---|
-| H2 | Create Vercel Blob store; put `BLOB_READ_WRITE_TOKEN` into `../mag-claude/.env.local` | HU | — | T13, T16 | Token present locally; store visible in the Vercel dashboard | todo |
+| H2 | Create Vercel Blob store; put `BLOB_READ_WRITE_TOKEN` into `../mag-claude/.env.local` | HU | — | T13, T16 | Token present locally; store visible in the Vercel dashboard | done |
 | T15 | TTS pipeline: provider-agnostic `TtsProvider` interface; compare ≥ 2 providers on Turkish quality (ADR); generate MP3 once per published translation, upload to Vercel Blob, store `audioUrl` + `audioTextHash`; regenerate only when text changes; admin "regenerate audio" button | CC | T13, H2 | T16 | Re-publishing unchanged text makes zero TTS calls; audio plays from Blob URL | doing |
 | T16 | Audio player component (play/pause, scrub, speed, remembers position, accessible) on place page | AG | T7 | T15 | Works with a static sample MP3; keyboard + screen-reader usable | todo |
 

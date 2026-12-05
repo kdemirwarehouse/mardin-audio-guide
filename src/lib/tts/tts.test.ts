@@ -127,18 +127,52 @@ describe("getTtsProvider", () => {
   });
 
   test("an unknown provider name is refused, never silently mocked", async () => {
-    const provider = getTtsProvider({ TTS_PROVIDER: "openai", TTS_API_KEY: "sk-secret-123456" });
+    const provider = getTtsProvider({ TTS_PROVIDER: "elevenlabs", TTS_API_KEY: "sk-secret-123456" });
     expect(provider.kind).toBe("unconfigured");
     const error = await provider.generate("x", { locale: "tr" }).catch((e: unknown) => e);
     expect(error).toMatchObject({ code: "NOT_CONFIGURED" });
     expect((error as Error).message).not.toContain("sk-secret");
   });
 
-  test("provider info has no key", () => {
-    const info = ttsProviderInfo({ TTS_PROVIDER: "mock", TTS_API_KEY: "sk-secret-123456" });
-    expect(info).toEqual({ kind: "mock", canGenerate: true });
-    expect(JSON.stringify(info)).not.toContain("sk-secret");
-    expect(ttsProviderInfo({ VERCEL_ENV: "production" }).canGenerate).toBe(false);
+  test("openai with a key -> the OpenAI provider, model and voice from the environment", () => {
+    const provider = getTtsProvider({ TTS_PROVIDER: " OpenAI ", TTS_API_KEY: "sk-secret-123456" });
+    expect(provider).toMatchObject({ kind: "openai", id: "openai:gpt-audio-1.5" });
+    expect(getTtsProvider({ TTS_PROVIDER: "openai", TTS_API_KEY: "sk-x", TTS_MODEL: "gpt-audio-9" }).id).toBe("openai:gpt-audio-9");
+    // Real narration is allowed in production once it is switched on on purpose.
+    expect(getTtsProvider({ TTS_PROVIDER: "openai", TTS_API_KEY: "sk-x", VERCEL_ENV: "production" }).kind).toBe("openai");
+  });
+
+  test("openai without TTS_API_KEY -> unconfigured and says why; TRANSLATION_API_KEY is NOT reused", async () => {
+    const provider = getTtsProvider({ TTS_PROVIDER: "openai", TRANSLATION_API_KEY: "sk-translation-123456" });
+    expect(provider.kind).toBe("unconfigured");
+    expect(provider.problem).toContain("TTS_API_KEY");
+    await expect(provider.generate("x", { locale: "tr" })).rejects.toMatchObject({ code: "NOT_CONFIGURED" });
+    expect(getTtsProvider({ TTS_PROVIDER: "openai", TTS_API_KEY: "   " }).kind).toBe("unconfigured");
+  });
+
+  test("openai with a deprecated model -> unconfigured, never a call to a model that is being shut down", () => {
+    for (const TTS_MODEL of ["tts-1", "tts-1-hd", "gpt-4o-mini-tts"]) {
+      const provider = getTtsProvider({ TTS_PROVIDER: "openai", TTS_API_KEY: "sk-x", TTS_MODEL });
+      expect(provider.kind).toBe("unconfigured");
+      expect(provider.problem).toContain(TTS_MODEL);
+    }
+  });
+
+  test("provider info has no key and tells the admin what is wrong", () => {
+    const mock = ttsProviderInfo({ TTS_PROVIDER: "mock", TTS_API_KEY: "sk-secret-123456" });
+    expect(mock).toEqual({ kind: "mock", canGenerate: true, label: "Mock (sessiz deneme)", problem: null, requested: true });
+    expect(JSON.stringify(mock)).not.toContain("sk-secret");
+
+    const openai = ttsProviderInfo({ TTS_PROVIDER: "openai", TTS_API_KEY: "sk-secret-123456", TTS_VOICE: "cedar" });
+    expect(openai).toMatchObject({ kind: "openai", canGenerate: true, label: "OpenAI gpt-audio-1.5 · cedar", problem: null });
+    expect(JSON.stringify(openai)).not.toContain("sk-secret");
+
+    const missingKey = ttsProviderInfo({ TTS_PROVIDER: "openai" });
+    expect(missingKey).toMatchObject({ kind: "unconfigured", canGenerate: false, requested: true });
+    expect(missingKey.problem).toContain("TTS_API_KEY");
+
+    // Production with nothing set is a normal, quiet state: unconfigured but not "requested".
+    expect(ttsProviderInfo({ VERCEL_ENV: "production" })).toMatchObject({ kind: "unconfigured", canGenerate: false, requested: false });
   });
 });
 

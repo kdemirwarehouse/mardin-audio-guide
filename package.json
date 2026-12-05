@@ -13,7 +13,8 @@
     "db:validate": "prisma validate",
     "import": "tsx scripts/import-places.ts",
     "db:seed": "npm run import -- --seed",
-    "qr": "tsx --tsconfig scripts/tsconfig.qr.json scripts/qr.ts"
+    "qr": "tsx --tsconfig scripts/tsconfig.qr.json scripts/qr.ts",
+    "tts:samples": "tsx src/lib/tts/samples/cli.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
