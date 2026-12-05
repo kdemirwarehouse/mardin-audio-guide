@@ -7,7 +7,7 @@ Amaç: Türkçe sesli anlatım için hangi sağlayıcının kullanılacağına *
 | Dosya / komut | Ne işe yarar |
 |---|---|
 | `docs/tts/voxcpm2-colab.ipynb` | VoxCPM2'yi Google Colab T4 GPU'sunda çalıştırır; aynı referans sesle TR ve EN MP3 üretir |
-| `npm run tts:samples` | Aynı 3 yer tutucu paragrafı yapılandırılmış her sağlayıcıyla (mock, OpenAI) okutup `tts-samples/` altına yazar |
+| `npm run tts:samples` | Aynı 3 yer tutucu paragrafı, **Türkçe ve İngilizce**, yapılandırılmış her sağlayıcıyla (mock, OpenAI) okutup `tts-samples/` altına yazar |
 | `docs/tts/comparison.md` | Dinledikten sonra dolduracağınız değerlendirme tablosu |
 | `src/lib/tts/openai.ts` | Uygulamadaki OpenAI sağlayıcısı (`TTS_PROVIDER=openai`) |
 
@@ -24,7 +24,7 @@ Amaç: Türkçe sesli anlatım için hangi sağlayıcının kullanılacağına *
 2. **Çalışma zamanı → Çalışma zamanı türünü değiştir → T4 GPU.**
 3. Hücreleri sırayla çalıştırın: GPU kontrolü → kurulum (`pip install voxcpm`) → model yükleme → referans ses → metinler → üretim.
 4. **Metin:** admin panelinde yapı → *İncele* → *Sesli anlatım* → **Seslendirme metni** açılır bölümünden TR ve EN metni kopyalayıp
-   deftere (`TR_METIN`, `EN_METIN`) yapıştırın. Varsayılan metinler `tts:samples` ile aynı yer tutucu paragraflardır.
+   deftere (`TR_METIN`, `EN_METIN`) yapıştırın. Varsayılan `TR_METIN` ve `EN_METIN`, `tts:samples` ile aynı yer tutucu paragraflardır (EN, TR'nin birebir çevirisi).
 5. **Referans ses:** kendi sesiniz, sessiz bir ortamda, tek konuşmacı (süre için resmî bir öneri yok; bizim önerimiz ~10–30 sn). Defter onu mono 16 kHz WAV'a çevirir ve en fazla
    30 sn'sini alır. Aynı referans hem TR hem EN üretimde kullanılır.
 6. İki MP3 iner (`voxcpm2-tr.mp3`, `voxcpm2-en.mp3`). Defter en fazla 96 kb/s mono kullanır ve dosyayı **~3,8 MB**'ın altında tutar
@@ -35,13 +35,16 @@ Amaç: Türkçe sesli anlatım için hangi sağlayıcının kullanılacağına *
 
 - Türkçe, VoxCPM2'nin 30 dilinden biridir. Çıktı 48 kHz'dir; defter örnekleme hızını sabit yazmaz, `model.tts_model.sample_rate` ile okur.
 - `generate()` metindeki satır sonlarını boşluğa çevirir; bu yüzden defter paragrafları tek tek üretip 0,4 sn sessizlikle birleştirir.
+- **Tekrarlanabilirlik:** `generate()` içine `seed=` verilmez. Colab'daki güncel `voxcpm` sürümü bunu reddeder
+  (`VoxCPM._generate() got an unexpected keyword argument 'seed'`). Defter bunun yerine her üretimden önce `torch.manual_seed(SEED)` ve
+  `np.random.seed(SEED)` çağırır (`SEED = 42`). Bu, aynı GPU ve sürümde benzer sonuç vermeyi hedefler; bit düzeyinde aynı çıktı garanti edilmez.
 - Model kartı "çok uzun veya çok ifadeli girdide ara sıra kararsızlık" olabileceğini söyler; defter 800 karakterden uzun paragraf için uyarır.
 - `optimize=False` ve `load_denoiser=False` kullanılır: `optimize=True` ilk yüklemede `torch.compile` ısınması yapar (T4'te yavaş, ek hata noktası); gürültü giderici gerekmez.
 - Lisans: kod ve model ağırlıkları **Apache-2.0** (ticari kullanım serbest); kötüye kullanım yasağı yukarıdaki uyarıdadır.
 
 ### Doğrulanamayanlar (dürüst not)
 
-- **Defteri Colab'da çalıştırmadım.** Bu ortamda GPU, ffmpeg ve Colab yok. Defterin sözdizimi ve yapısı (JSON, hücreler, güvenlik
+- **Defteri Colab'da çalıştırmadım.** Bu ortamda GPU, ffmpeg ve Colab yok. `seed=` hatasını sizin Colab çalıştırmanız ortaya çıkardı; düzeltmeyi de ben denemedim. Defterin sözdizimi ve yapısı (JSON, hücreler, güvenlik
   kutusu, 4 MB payı) `npm run test` ile denetleniyor; üretim ve MP3 dışa aktarma kısmının gerçek çalışması **ilk denemede sizin
   tarafınızda** doğrulanacak. Bir hata görürseniz hata metnini bana iletin.
 - **T4 ve bfloat16:** modelin ağırlıkları `bfloat16` olarak ayarlı (`config.json`) ve kod CUDA'da dtype'ı değiştirmez. T4 (Turing)
@@ -71,10 +74,16 @@ npm run tts:samples
 ```
 
 - `.env.local` okunur. **Mock** her zaman çalışır (sessiz MP3, yalnızca borunun çalıştığını gösterir). **OpenAI** yalnızca
-  `TTS_API_KEY` tanımlıysa çalışır, yoksa "Atlandı: yapılandırılmamış" yazar. 3 paragraf ≈ 930 karakterdir (küçük maliyet).
-- Çıktı: `tts-samples/<zaman>/<sağlayıcı>/paragraf-N.mp3` ve `manifest.json` (bayt, üretim süresi ms, hata). Klasör `.gitignore`'dadır.
-- VoxCPM2'nin çıktısı bu komuttan değil defterden gelir; aynı paragraflar defterin varsayılan `TR_METIN`'idir.
-- Kör dinleme için dosyaları `A.mp3`, `B.mp3`, `C.mp3` diye yeniden adlandırıp kimin hangisi olduğunu bir kenara yazın (bkz. `comparison.md`).
+  `TTS_API_KEY` tanımlıysa çalışır, yoksa "Atlandı: yapılandırılmamış" yazar.
+- Her sağlayıcı için **önce 3 Türkçe, sonra 3 İngilizce** paragraf okunur (`locale` doğru geçirilir): TR ≈ 930, EN ≈ 1 050 karakter,
+  toplam ≈ 1 980 karakter. Önceki sürüme göre OpenAI maliyeti yaklaşık iki katıdır (yine küçük).
+- Çıktı: `tts-samples/<zaman>/<sağlayıcı>/tr-paragraf-N.mp3` ve `en-paragraf-N.mp3`; ayrıca `manifest.json`. Klasör `.gitignore`'dadır.
+- `manifest.json`: her sonuçta `locale` (`tr` / `en`), `paragraph`, `file`, bayt, üretim süresi (ms), ses ve hata alanı bulunur;
+  `paragraphs[].characters` her dil için ayrı karakter sayısını (`{ "tr": …, "en": … }`) verir.
+- İngilizce metinler Türkçelerin çevirisidir: aynı `id`, aynı içerik, aynı sayılar, soru, ünlem, `TODO` ve `Lorem ipsum`; yeni bilgi yoktur
+  (AGENTS.md §8). Metinler `src/lib/tts/samples/paragraphs.ts` içinde tek yerdedir; defter ve testler oradan okur.
+- VoxCPM2'nin çıktısı bu komuttan değil defterden gelir; aynı paragraflar defterin varsayılan `TR_METIN` ve `EN_METIN`'idir.
+- Kör dinleme için dosyaları dil başına `A-…`, `B-…`, `C-…` diye yeniden adlandırıp kimin hangisi olduğunu bir kenara yazın (bkz. `comparison.md`).
 
 ## Kaynaklar (doğrulanma tarihi: 2026-12-05)
 

@@ -1,5 +1,5 @@
-// The ear-test runner (T15b, ADR-020 §6): reads the same placeholder paragraphs with every provider that is configured
-// and writes the MP3 files to a folder that git ignores. It decides nothing; the owner listens and fills
+// The ear-test runner (T15b, ADR-020 §6): reads the same placeholder paragraphs, in Turkish and in English, with every
+// provider that is configured and writes the MP3 files to a folder that git ignores. It decides nothing; the owner listens and fills
 // docs/tts/comparison.md. Relative imports on purpose: `tsx` runs this outside Next (no "@/" alias).
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -7,7 +7,7 @@ import { createMockTtsProvider } from "../mock";
 import { createOpenAiTtsProvider, DEFAULT_OPENAI_TTS_MODEL, DEFAULT_OPENAI_TTS_VOICE } from "../openai";
 import { describeError, knownSecrets } from "../redact";
 import type { GeneratingTtsProvider } from "../types";
-import { SAMPLE_PARAGRAPHS, type SampleParagraph } from "./paragraphs";
+import { SAMPLE_LOCALES, SAMPLE_PARAGRAPHS, type SampleLocale, type SampleParagraph } from "./paragraphs";
 
 type Env = Record<string, string | undefined>;
 
@@ -46,6 +46,7 @@ export function sampleProviders(env: Env): { providers: SampleProvider[]; skippe
 
 export interface SampleResult {
   provider: string;
+  locale: SampleLocale;
   paragraph: string;
   file: string | null;
   bytes: number | null;
@@ -57,8 +58,8 @@ export interface SampleResult {
 
 export interface SampleManifest {
   createdAt: string;
-  /** Characters per paragraph: cost depends on length, so it is recorded next to the file. */
-  paragraphs: { id: string; characters: number; tests: string }[];
+  /** Characters per paragraph and language: cost depends on length, so it is recorded next to the file. */
+  paragraphs: { id: string; characters: Record<SampleLocale, number>; tests: string }[];
   skipped: SkippedProvider[];
   results: SampleResult[];
 }
@@ -68,6 +69,8 @@ export interface RunOptions {
   /** Parent folder; defaults to "tts-samples" under the current directory. */
   outDir?: string;
   paragraphs?: readonly SampleParagraph[];
+  /** Languages to read; defaults to both. */
+  locales?: readonly SampleLocale[];
   /** Test seam: replaces the provider list. */
   providers?: { providers: SampleProvider[]; skipped: SkippedProvider[] };
   now?: () => Date;
@@ -75,7 +78,7 @@ export interface RunOptions {
 }
 
 export async function runSamples(options: RunOptions): Promise<{ dir: string; manifest: SampleManifest }> {
-  const { env, outDir = SAMPLES_DIR, paragraphs = SAMPLE_PARAGRAPHS, now = () => new Date(), log = () => {} } = options;
+  const { env, outDir = SAMPLES_DIR, paragraphs = SAMPLE_PARAGRAPHS, locales = SAMPLE_LOCALES, now = () => new Date(), log = () => {} } = options;
   const { providers, skipped } = options.providers ?? sampleProviders(env);
   const secrets = knownSecrets(env);
   const started = now();
@@ -84,26 +87,33 @@ export async function runSamples(options: RunOptions): Promise<{ dir: string; ma
   const results: SampleResult[] = [];
   for (const { name, provider } of providers) {
     await mkdir(path.join(dir, name), { recursive: true });
-    for (const paragraph of paragraphs) {
-      const t0 = performance.now();
-      try {
-        const audio = await provider.generate(paragraph.text, { locale: "tr" });
-        const file = path.join(name, `${paragraph.id}.mp3`);
-        await writeFile(path.join(dir, file), audio.bytes);
-        const generationMs = Math.round(performance.now() - t0);
-        results.push({ provider: name, paragraph: paragraph.id, file, bytes: audio.bytes.length, generationMs, voice: audio.voice, error: null });
-        log(`  ✓ ${name}/${paragraph.id}  ${(audio.bytes.length / 1024).toFixed(0)} KB  ${generationMs} ms`);
-      } catch (error) {
-        const message = describeError(error, secrets);
-        results.push({ provider: name, paragraph: paragraph.id, file: null, bytes: null, generationMs: null, voice: null, error: message });
-        log(`  ✗ ${name}/${paragraph.id}  ${message}`);
+    for (const locale of locales) {
+      for (const paragraph of paragraphs) {
+        const label = `${name}/${locale}-${paragraph.id}`;
+        const t0 = performance.now();
+        try {
+          const audio = await provider.generate(paragraph.text[locale], { locale });
+          const file = path.join(name, `${locale}-${paragraph.id}.mp3`);
+          await writeFile(path.join(dir, file), audio.bytes);
+          const generationMs = Math.round(performance.now() - t0);
+          results.push({ provider: name, locale, paragraph: paragraph.id, file, bytes: audio.bytes.length, generationMs, voice: audio.voice, error: null });
+          log(`  ✓ ${label}  ${(audio.bytes.length / 1024).toFixed(0)} KB  ${generationMs} ms`);
+        } catch (error) {
+          const message = describeError(error, secrets);
+          results.push({ provider: name, locale, paragraph: paragraph.id, file: null, bytes: null, generationMs: null, voice: null, error: message });
+          log(`  ✗ ${label}  ${message}`);
+        }
       }
     }
   }
 
   const manifest: SampleManifest = {
     createdAt: started.toISOString(),
-    paragraphs: paragraphs.map(({ id, text, tests }) => ({ id, characters: text.length, tests })),
+    paragraphs: paragraphs.map(({ id, text, tests }) => ({
+      id,
+      characters: Object.fromEntries(locales.map((locale) => [locale, text[locale].length])) as Record<SampleLocale, number>,
+      tests,
+    })),
     skipped,
     results,
   };

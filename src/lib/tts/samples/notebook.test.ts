@@ -52,9 +52,29 @@ describe("docs/tts/voxcpm2-colab.ipynb", () => {
     expect(markdown).toMatch(/izin/);
   });
 
-  test("reads the same Turkish placeholder paragraphs as `npm run tts:samples`", async () => {
+  test("reads the same Turkish and English placeholder paragraphs as `npm run tts:samples`", async () => {
     const { code } = await loadNotebook();
-    expect(code).toContain(`TR_METIN = """${SAMPLE_TEXT}"""`);
+    expect(code).toContain(`TR_METIN = """${SAMPLE_TEXT.tr}"""`);
+    expect(code).toContain(`EN_METIN = """${SAMPLE_TEXT.en}"""`);
+  });
+
+  test("does not pass seed= to generate(); it seeds torch and numpy once, before the generate loop", async () => {
+    const { code } = await loadNotebook();
+    // The current voxcpm raises "VoxCPM._generate() got an unexpected keyword argument 'seed'".
+    const withoutComments = code
+      .split("\n")
+      .map((line) => line.replace(/#.*$/, ""))
+      .join("\n");
+    expect(withoutComments).not.toMatch(/\bseed\s*=/);
+    const generate = withoutComments.indexOf("model.generate(");
+    expect(generate).toBeGreaterThan(-1);
+    const torchSeed = withoutComments.indexOf("torch.manual_seed(SEED)");
+    const numpySeed = withoutComments.indexOf("np.random.seed(SEED)");
+    expect(torchSeed).toBeGreaterThan(-1);
+    expect(numpySeed).toBeGreaterThan(-1);
+    expect(torchSeed).toBeLessThan(generate);
+    expect(numpySeed).toBeLessThan(generate);
+    expect(withoutComments).toMatch(/^import torch$/m);
   });
 
   test("keeps the MP3 under the admin's 4 MB limit", async () => {
