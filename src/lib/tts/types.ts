@@ -17,9 +17,9 @@ export interface GenerateOptions {
   signal?: AbortSignal;
 }
 
-export type TtsProviderKind = "mock" | "manual-upload" | "unconfigured";
+export type TtsProviderKind = "mock" | "openai" | "manual-upload" | "unconfigured";
 
-/** A provider that turns text into audio by itself (the mock now; API providers in T15b). */
+/** A provider that turns text into audio by itself (the mock, and OpenAI since T15b). */
 export interface GeneratingTtsProvider {
   readonly mode: "generate";
   readonly kind: TtsProviderKind;
@@ -52,7 +52,9 @@ export type TtsErrorCode =
   | "INVALID_FILE" // not an MP3
   | "TOO_LARGE"
   | "EMPTY_FILE"
-  | "DEPRECATED_MODEL";
+  | "DEPRECATED_MODEL"
+  | "PROVIDER_ERROR" // the API refused, timed out or could not be reached
+  | "BAD_OUTPUT"; // the API answered, but not with the audio we asked for
 
 /** The only error this module throws. Messages are written by us (Turkish, the admin UI language) and key-free. */
 export class TtsError extends Error {
