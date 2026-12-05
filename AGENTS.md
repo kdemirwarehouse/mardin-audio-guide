@@ -43,7 +43,7 @@ description and let the owner do it. Owners may hand over a path by updating thi
 
 | Owner | Paths |
 |---|---|
-| **Claude Code** | `prisma/schema.prisma`, `prisma/migrations/`, `prisma.config.ts`, `src/app/api/`, `src/app/(admin)/`, `src/app/p/` (QR redirect), `src/app/sitemap.ts`, `src/server/`, `src/lib/` (db, auth, i18n config, tts, translation, maps), `src/proxy.ts`, `next.config.ts`, `vercel.json`, `docs/DECISIONS.md`, `CLAUDE.md`, `.claude/settings.json`, plus `*.test.ts` files placed next to code in these paths |
+| **Claude Code** | `prisma/schema.prisma`, `prisma/migrations/`, `prisma.config.ts`, `src/app/api/`, `src/app/(admin)/`, `src/app/p/` (QR redirect), `src/app/sitemap.ts`, `src/server/`, `src/lib/` (db, auth, i18n config, tts, translation, maps), `src/proxy.ts`, `next.config.ts`, `vercel.json`, `docs/DECISIONS.md`, `docs/tts/`, `CLAUDE.md`, `.claude/settings.json`, plus `*.test.ts` files placed next to code in these paths |
 | **Codex** | `scripts/`, `prisma/seed/`, `data/` (content import files), `src/features/qr/`, `tests/`, `e2e/`, `.github/`, test configs (`vitest.config.*`, `playwright.config.*`) |
 | **Antigravity** | `DESIGN.md`, `docs/design/`, `src/components/`, `src/app/(site)/` pages and layouts (except the locale guard in `src/app/(site)/[locale]/layout.tsx`, which is shared), `src/features/map/`, `src/features/audio-player/`, `src/app/globals.css`, `public/` |
 | **Human (Cabir)** | Not files — external settings: the Vercel project (env vars, domains, integrations, deployments), the Neon console, Vercel Blob stores, GitHub OAuth apps and repo settings. Tasks: `H1`, `H2`, `T21` in `docs/ROADMAP.md` (how-to notes at its end) |
