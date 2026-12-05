@@ -44,7 +44,7 @@ Every task's acceptance criterion implicitly includes the Definition of Done in 
 | T11 | Auth.js with GitHub OAuth, `ADMIN_EMAILS` allowlist, `/admin` protected in proxy + server checks; admin shell layout | CC | T3 | T10, T7, T8 | Non-allowlisted GitHub user gets 403; all `/api/admin/*` routes check session server-side | done |
 | T12 | Admin CRUD for places, canonical (TR) text and sources; review screen showing draft + its source links side by side; publish/unpublish with server-side guard (≥ 1 source) | CC | T11 | T10, T14 | Publishing a place with 0 sources fails at the API level; every status change is timestamped | done |
 | T13 | Machine translation pipeline: on canonical publish (or edit), translate to all other locales via provider-agnostic `Translator` interface, auto-publish with `origin = MACHINE_TRANSLATED`; re-translate when canonical text hash changes | CC | T12 | T14, T16 | Publishing TR creates/updates EN within one request/job; EN never published while TR is unpublished; stale detection via `sourceTextHash` | done |
-| T14 | Tests for the publish guard, status transitions and translation trigger (unit + API) | CX | T12 | T13 | Tests cover: no-source publish rejected, unpublish cascades to translations, non-admin rejected | review |
+| T14 | Tests for the publish guard, status transitions and translation trigger (unit + API) | CX | T12 | T13 | Tests cover: no-source publish rejected, unpublish cascades to translations, non-admin rejected | done |
 
 ## Phase 4 — Audio
 
@@ -65,7 +65,7 @@ Every task's acceptance criterion implicitly includes the Definition of Done in 
 
 | ID | Task | Owner | Depends on | Parallel with | Acceptance criterion | Status |
 |---|---|---|---|---|---|---|
-| T19 | Playwright e2e: QR redirect → place page → audio plays; admin publish flow (mocked auth); runs in CI | CX | T12, T15 | T18, T20 | e2e suite green in CI | todo |
+| T19 | Playwright e2e: QR redirect → place page → audio plays; admin publish flow (mocked auth); runs in CI | CX | T12, T15 | T18, T20 | e2e suite green in CI | review |
 | T20 | Accessibility + performance pass (Lighthouse mobile ≥ 90, images optimised, fonts) | AG | T7, T16 | T19 | Report attached to PR | todo |
 
 ## Phase 7 — Launch on Vercel

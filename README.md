@@ -16,6 +16,31 @@ cp .env.example .env.local
 npm run dev
 ```
 
+## Browser tests
+
+Install PostgreSQL 16 locally and put `initdb`, `pg_ctl` and `createdb` on your PATH.
+Install the dependencies and Chromium once:
+
+```bash
+npm ci
+npx playwright install chromium
+```
+
+On Linux, use `npx playwright install --with-deps chromium` if Chromium's system libraries are missing.
+Run the complete browser suite with:
+
+```bash
+npm run test:e2e
+```
+
+The runner starts a temporary loopback Postgres instance, applies the Prisma migrations,
+seeds placeholder places and citations, builds Next.js, and runs Chromium against `next start`.
+It stops the server and removes the database when the run ends. The GitHub Actions E2E job
+uses a disposable Postgres service and runs the same command. The admin scenario uses a fresh
+local Auth.js session cookie. No Neon, GitHub OAuth or OpenAI credentials are needed.
+
+Open the local HTML report with `npx playwright show-report`.
+
 ## Database (Neon Postgres + Prisma)
 
 `.env.local` needs two Neon connection strings (never commit them; how to get them: `docs/ROADMAP.md`, task H1):
@@ -36,7 +61,7 @@ npm run db:validate                            # validate schema.prisma
 
 - Never run `prisma migrate reset` or drop columns without asking first — it erases data.
 - Code reads content only through `src/server/places` (`getPublishedPlaces`, `getPlaceBySlug`); it returns published content only.
-- `npm run build` works **without** a database (CI has none): the data layer returns no places and logs a warning.
+- `npm run build` works **without** a database (as in the Verify CI job): the data layer returns no places and logs a warning.
   On Vercel a missing `DATABASE_URL` fails the build on purpose. See ADR-013 in `docs/DECISIONS.md`.
 
 ## QR labels
