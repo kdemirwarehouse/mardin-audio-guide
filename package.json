@@ -9,6 +9,7 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
+    "test:e2e": "node scripts/e2e/run.mjs",
     "postinstall": "prisma generate",
     "db:validate": "prisma validate",
     "import": "tsx scripts/import-places.ts",
