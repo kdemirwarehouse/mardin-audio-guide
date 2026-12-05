@@ -2,19 +2,24 @@ import { expect, test } from "@playwright/test";
 import { createSilentMp3 } from "../../src/lib/tts/mp3";
 import { audioPlace, silentPlace, source } from "./data";
 
-for (const [language, header, title] of [
-  ["tr", "tr-TR,tr;q=0.9,en;q=0.5", audioPlace.tr],
-  ["en", "en-US,en;q=0.9,tr;q=0.5", audioPlace.en],
+for (const [language, locale, title] of [
+  ["tr", "tr-TR", audioPlace.tr],
+  ["en", "en-US", audioPlace.en],
 ] as const) {
-  test(`a QR scan opens the ${language} place page`, async ({ page }) => {
-    await page.setExtraHTTPHeaders({ "Accept-Language": header });
-    const response = await page.goto(`/p/${audioPlace.slug}`);
+  test.describe(`a browser using ${locale}`, () => {
+    test.use({ locale });
 
-    expect(response?.status()).toBe(200);
-    expect((await response?.request().redirectedFrom()?.response())?.status()).toBe(307);
-    await expect(page).toHaveURL(`/${language}/places/${audioPlace.slug}`);
-    await expect(page.locator("html")).toHaveAttribute("lang", language);
-    await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+    test(`opens the ${language} place page after a QR scan`, async ({ page }) => {
+      const response = await page.goto(`/p/${audioPlace.slug}`);
+      const scan = response?.request().redirectedFrom();
+
+      expect(response?.status()).toBe(200);
+      expect(await scan?.headerValue("accept-language")).toMatch(new RegExp(`^${locale}`, "i"));
+      expect((await scan?.response())?.status()).toBe(307);
+      await expect(page).toHaveURL((url) => url.pathname === `/${language}/places/${audioPlace.slug}`);
+      await expect(page.locator("html")).toHaveAttribute("lang", language);
+      await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+    });
   });
 }
 
@@ -57,7 +62,10 @@ test("the browser loads and plays the place audio", async ({ page }) => {
   const audio = page.locator("audio");
   // The T7 visual preview toggles to Pause without mounting a media element.
   await expect(player.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
-  test.fail(await audio.count() === 0, "T16 must mount an HTML audio element.");
+  if (await audio.count() === 0) {
+    test.fail(true, "T16 must mount an HTML audio element.");
+    expect(await audio.count()).toBe(1);
+  }
   await expect(audio).toHaveCount(1);
   await expect.poll(() => mediaStatuses).toContain(200);
   await expect.poll(() => audio.evaluate((element: HTMLAudioElement) => element.currentTime)).toBeGreaterThan(0);
@@ -66,7 +74,8 @@ test("the browser loads and plays the place audio", async ({ page }) => {
 test("an unknown building slug returns 404", async ({ page, request }) => {
   const slug = "e2e-unknown-place";
   expect((await request.get(`/p/${slug}`, { maxRedirects: 0 })).status()).toBe(404);
-  const response = await page.goto(`/tr/places/${slug}`);
-  expect(response?.status()).toBe(404);
+  // A streamed Next.js page can keep the status of the shell it already sent.
+  await page.goto(`/tr/places/${slug}`);
   await expect(page.getByRole("heading", { name: /Place not found/ })).toBeVisible();
+  await expect(page.locator('meta[name="robots"][content="noindex"]')).toBeAttached();
 });

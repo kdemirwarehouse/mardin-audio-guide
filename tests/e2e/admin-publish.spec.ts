@@ -32,7 +32,7 @@ test("an admin must link a source before publishing", async ({ page, context, re
 
   await page.getByRole("link", { name: "Metni ve kaynakları düzenle" }).click();
   await page.getByText("Mevcut bir kaynağı bağla", { exact: true }).click();
-  await page.getByLabel("Kaynak", { exact: true }).selectOption({ label: source.title });
+  await page.getByRole("combobox", { name: "Kaynak", exact: true }).selectOption({ label: source.title });
   await page.getByRole("button", { name: "Bağla", exact: true }).click();
   await expect(page.getByRole("link", { name: source.title, exact: true })).toBeVisible();
 
