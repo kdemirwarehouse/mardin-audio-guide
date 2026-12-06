@@ -16,6 +16,9 @@ import {
   updatePlaceAction,
 } from "../actions";
 
+// Saving the Turkish text can translate it (ADR-018, up to 60 s per call), so this page's Server Actions get the Hobby maximum (ADR-021).
+export const maxDuration = 300;
+
 export default function EditPlacePage({ params }: PageProps<"/admin/places/[id]">) {
   return (
     <main className="mx-auto max-w-3xl px-6 py-10">
