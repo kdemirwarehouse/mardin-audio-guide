@@ -7,7 +7,7 @@ export type MigrateDecision = { run: true } | { run: false; reason: string };
 
 /** Pure decision: should this build apply the migrations? Checks run from the widest "no" to the narrowest. */
 export function decideMigrate(env: Env): MigrateDecision {
-  if (env.VERCEL !== "1") return { run: false, reason: "not on Vercel (local or CI)" };
+  if (env.VERCEL !== "1") return { run: false, reason: "not on Vercel, so local or CI" };
   if (env.VERCEL_ENV !== "production") return { run: false, reason: "Vercel preview/development deployment, only production migrates" };
   if (!env.DIRECT_URL?.trim()) return { run: false, reason: "DIRECT_URL is not set, the production schema is NOT migrated" };
   return { run: true };
