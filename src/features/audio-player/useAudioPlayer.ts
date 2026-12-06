@@ -166,7 +166,7 @@ export function useAudioPlayer({
       audio.pause();
     }
     pendingRestoreTimeRef.current = restoredInitialTime > 0 ? restoredInitialTime : null;
-  }, [isRealAudio, trackKey, restoredInitialTime]);
+  }, [audioRef, isRealAudio, trackKey, restoredInitialTime]);
 
   const persistPosition = useCallback(
     (timeSeconds: number, force = false) => {
@@ -380,7 +380,7 @@ export function useAudioPlayer({
       audio.removeEventListener("ended", handleEnded);
       audio.removeEventListener("error", handleError);
     };
-  }, [isRealAudio, normalizedUrl, locale, placeSlug, applyPendingRestore, persistPosition]);
+  }, [audioRef, isRealAudio, normalizedUrl, locale, placeSlug, applyPendingRestore, persistPosition]);
 
   const play = useCallback(() => {
     if (!isRealAudio) {
@@ -442,7 +442,7 @@ export function useAudioPlayer({
       setStatus("error");
       setError(createAudioError("playback", locale));
     }
-  }, [isRealAudio, status, locale, applyPendingRestore]);
+  }, [audioRef, isRealAudio, status, locale, applyPendingRestore]);
 
   const pause = useCallback(() => {
     if (!isRealAudio) {
@@ -455,7 +455,7 @@ export function useAudioPlayer({
       return;
     }
     audio.pause();
-  }, [isRealAudio]);
+  }, [audioRef, isRealAudio]);
 
   const togglePlay = useCallback(() => {
     if (isPlaying) {
@@ -497,7 +497,7 @@ export function useAudioPlayer({
         playbackRate: playbackRateRef.current,
       });
     },
-    [isRealAudio, isPlaying, persistPosition],
+    [audioRef, isRealAudio, isPlaying, persistPosition],
   );
 
   const seekBy = useCallback(
@@ -556,7 +556,7 @@ export function useAudioPlayer({
         playbackRate: nextRate,
       });
     }
-  }, [isRealAudio, isPlaying, speedList, copy]);
+  }, [audioRef, isRealAudio, isPlaying, speedList, copy]);
 
   const retry = useCallback(() => {
     if (!isRealAudio) {
@@ -573,7 +573,7 @@ export function useAudioPlayer({
     setStatus("loading");
     audio.load();
     play();
-  }, [isRealAudio, play]);
+  }, [audioRef, isRealAudio, play]);
 
   // Register Media Session controls when real audio is active.
   useEffect(() => {
