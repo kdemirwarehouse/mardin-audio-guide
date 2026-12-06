@@ -3,7 +3,7 @@
 This is the checklist for **Cabir** (task `T21`). Agents never touch the Vercel, Neon or Blob dashboards or CLIs
 (`AGENTS.md` §4); everything below is done by hand. The repo side is already prepared (ADR-021):
 
-- the build runs `prisma migrate deploy` **only** on a Vercel *Production* build that has `DIRECT_URL`;
+- a Vercel *Production* build runs `prisma migrate deploy` and **fails if `DIRECT_URL` is missing**; local, CI and Preview builds skip the step and pass;
 - `vercel.json` pins functions to `fra1` (Frankfurt, next to Neon and Blob);
 - the slow admin pages allow up to 300 s (`maxDuration`);
 - `npm run check:env` lists which keys are present or missing, without printing values.
@@ -76,8 +76,8 @@ If you want to check your own `.env.local` against these rules first: `npm run c
 2. Expected lines, in this order:
    - `prisma migrate deploy: running (Vercel production)` followed by Prisma applying the migrations;
    - then the normal `next build` output.
-   If you see `prisma migrate deploy: skipped (DIRECT_URL is not set …)`, step 2.4 is missing: the site would run on an empty database. Add the variable and redeploy.
-3. If the migration fails, the build stops and the previous deployment keeps serving. Read the Prisma error in the log (it contains no secrets), fix it, redeploy.
+   If the build stops with `prisma migrate deploy: FAILED, DIRECT_URL is required for Vercel production builds, see docs/deploy.md`, step 2.4 is missing (or the value is blank). Add `DIRECT_URL` for **Production** and redeploy. The same message is expected on the automatic deploy that Vercel starts the moment you import the project, before any variable exists: just ignore that one.
+3. If the migration (or the `DIRECT_URL` check) fails, the build stops and the previous deployment keeps serving. Read the Prisma error in the log (it contains no secrets), fix it, redeploy.
 
 ## 7. Checklist after the first deploy
 
