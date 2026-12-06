@@ -51,7 +51,7 @@ Every task's acceptance criterion implicitly includes the Definition of Done in 
 | ID | Task | Owner | Depends on | Parallel with | Acceptance criterion | Status |
 |---|---|---|---|---|---|---|
 | H2 | Create Vercel Blob store; put `BLOB_READ_WRITE_TOKEN` into `../mag-claude/.env.local` | HU | — | T13, T16 | Token present locally; store visible in the Vercel dashboard | done |
-| T15 | TTS pipeline: provider-agnostic `TtsProvider` interface; compare ≥ 2 providers on Turkish quality (ADR); generate MP3 once per published translation, upload to Vercel Blob, store `audioUrl` + `audioTextHash`; regenerate only when text changes; admin "regenerate audio" button | CC | T13, H2 | T16 | Re-publishing unchanged text makes zero TTS calls; audio plays from Blob URL | doing |
+| T15 | TTS pipeline: provider-agnostic `TtsProvider` interface; compare ≥ 2 providers on Turkish quality (ADR); generate MP3 once per published translation, upload to Vercel Blob, store `audioUrl` + `audioTextHash`; regenerate only when text changes; admin "regenerate audio" button | CC | T13, H2 | T16 | Re-publishing unchanged text makes zero TTS calls; audio plays from Blob URL | done |
 | T16 | Audio player component (play/pause, scrub, speed, remembers position, accessible) on place page | AG | T7 | T15 | Works with a static sample MP3; keyboard + screen-reader usable | review |
 
 ## Phase 5 — Offline / PWA
@@ -72,6 +72,7 @@ Every task's acceptance criterion implicitly includes the Definition of Done in 
 
 | ID | Task | Owner | Depends on | Parallel with | Acceptance criterion | Status |
 |---|---|---|---|---|---|---|
+| T15c | TTS provider decision: fill `docs/tts/comparison.md`, write the decision under ADR-020 | HU | T15 | T19, T20 | Comparison sheet filled; decision recorded under ADR-020 | todo |
 | T21 | Production setup: Vercel project linked to GitHub, Neon prod branch + Vercel integration, Blob store connected, env vars, GitHub OAuth app for prod URL, preview deployments per PR. (Repo side — `prisma migrate deploy` in the build script / `vercel.json` — is prepared by CC in a normal PR.) | HU | T19, T20 | — | Production URL live; preview deploy on every PR; no secrets in repo | todo |
 | T22 | Launch content: ≥ 10 places verified & published with audio; print QR sheet; smoke test on real phones in Mardin | CC + CX + owner | T21 | — | PRODUCT.md success criteria met | todo |
 
