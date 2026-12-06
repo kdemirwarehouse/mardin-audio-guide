@@ -1,176 +1,178 @@
 "use client";
 
-import { useState } from "react";
+import type { KeyboardEvent } from "react";
 import type { Locale } from "@/lib/i18n/config";
+import {
+  AudioControls,
+  AudioErrorBanner,
+  AudioScrubber,
+  DEFAULT_PLAYBACK_SPEEDS,
+  getAudioPlayerCopy,
+  resolveAudioKeyboardAction,
+  useAudioPlayer,
+} from "@/features/audio-player";
 
 export interface AudioPlayerProps {
   title: string;
   subtitle?: string;
   locale: Locale;
+  /** Audio file URL from DTO (`place.audio.url`). Omit only for static styleguide previews. */
+  audioUrl?: string;
+  /** Place slug used with `locale` to remember playback position across visits. */
+  placeSlug?: string;
   /** Compact place-detail presentation: omits repeated H3 heading and displays a right-aligned meta label. */
   compact?: boolean;
   /** Optional right-aligned label in compact header (defaults to "Sesli anlatım" / "Audio guide"). */
   statusMeta?: string;
-  /** Initial visual state for T4/T7 preview (real audio playback arrives in T16). */
+  /** Preview-only initial playing state (ignored when `audioUrl` is provided — never autoplays). */
   initialPlaying?: boolean;
-  /** Elapsed time in seconds (visual preview). */
+  /** Preview-only initial elapsed seconds (ignored when `audioUrl` is provided). */
   initialElapsedSeconds?: number;
-  /** Total duration in seconds (visual preview). */
+  /** Fallback total duration in seconds before audio metadata loads (e.g. from DTO `durationMs`). */
   durationSeconds?: number;
-  /** Playback speeds cycled on click. */
+  /** Playback speeds cycled on click (default: 1x -> 1.25x -> 1.5x -> 0.75x). */
   speeds?: readonly number[];
   className?: string;
 }
 
-const DEFAULT_SPEEDS = [1, 1.25, 1.5, 0.75] as const;
-
-function formatTime(totalSeconds: number): string {
-  const safe = Math.max(0, Math.floor(totalSeconds));
-  const minutes = Math.floor(safe / 60);
-  const seconds = safe % 60;
-  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
-}
-
-function PlayIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path d="M4.25 2.75L13 8L4.25 13.25V2.75Z" fill="currentColor" />
-    </svg>
-  );
-}
-
-function PauseIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <rect x="3.5" y="2.75" width="3" height="10.5" rx="0.75" fill="currentColor" />
-      <rect x="9.5" y="2.75" width="3" height="10.5" rx="0.75" fill="currentColor" />
-    </svg>
-  );
-}
-
 /**
- * Visual-only AudioPlayer component (ROADMAP T4).
- * Real HTMLAudioElement / Media Session playback logic is implemented in ROADMAP T16.
+ * Accessible HTML5 audio player component (ROADMAP T16).
+ * Supports play/pause, scrubbing, playback speed cycling, per-place/locale position memory,
+ * full keyboard control, Media Session integration, and resilient error recovery.
  */
 export function AudioPlayer({
   title,
   subtitle,
   locale,
+  audioUrl,
+  placeSlug,
   compact = false,
   statusMeta,
   initialPlaying = false,
-  initialElapsedSeconds = 84,
-  durationSeconds = 240,
-  speeds = DEFAULT_SPEEDS,
+  initialElapsedSeconds = 0,
+  durationSeconds = 0,
+  speeds = DEFAULT_PLAYBACK_SPEEDS,
   className = "",
 }: AudioPlayerProps) {
-  const [isPlaying, setIsPlaying] = useState(initialPlaying);
-  const [elapsed, setElapsed] = useState(
-    Math.min(Math.max(0, initialElapsedSeconds), Math.max(1, durationSeconds)),
-  );
-  const [speedIndex, setSpeedIndex] = useState(0);
+  const copy = getAudioPlayerCopy(locale);
+  const player = useAudioPlayer({
+    audioUrl,
+    placeSlug,
+    locale,
+    title,
+    initialPlaying,
+    initialElapsedSeconds,
+    durationHintSeconds: durationSeconds,
+    speeds,
+  });
 
-  const safeDuration = Math.max(1, durationSeconds);
-  const progressPercent = Math.min(100, Math.max(0, (elapsed / safeDuration) * 100));
-  const currentSpeed = speeds[speedIndex] ?? 1;
+  const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    const action = resolveAudioKeyboardAction({
+      key: event.key,
+      shiftKey: event.shiftKey,
+      altKey: event.altKey,
+      ctrlKey: event.ctrlKey,
+      metaKey: event.metaKey,
+      target: event.target,
+    });
 
-  const copy =
-    locale === "tr"
-      ? {
-          playingOverline: "ŞİMDİ ÇALIYOR",
-          pausedOverline: "DİNLEMEYE DEVAM ET",
-          defaultMeta: "Sesli anlatım",
-          playVerb: "Oynat",
-          pauseVerb: "Duraklat",
-          scrubberLabel: "Sesli anlatım konumu",
-          speedLabel: `Oynatma hızı: ${currentSpeed}x`,
-          regionLabel: `Sesli anlatım oynatıcı: ${title}`,
-        }
-      : {
-          playingOverline: "NOW PLAYING",
-          pausedOverline: "CONTINUE LISTENING",
-          defaultMeta: "Audio guide",
-          playVerb: "Play",
-          pauseVerb: "Pause",
-          scrubberLabel: "Audio narration position",
-          speedLabel: `Playback speed: ${currentSpeed}x`,
-          regionLabel: `Audio player: ${title}`,
-        };
+    if (!action) {
+      return;
+    }
+
+    event.preventDefault();
+
+    switch (action.type) {
+      case "toggle-play":
+        player.togglePlay();
+        break;
+      case "seek-relative":
+        player.seekBy(action.deltaSeconds);
+        break;
+      case "seek-start":
+        player.seekTo(0);
+        break;
+      case "seek-end":
+        player.seekTo(player.duration);
+        break;
+    }
+  };
+
+  const overline = player.error
+    ? copy.errorOverline
+    : player.isLoading && player.isPlaying
+      ? copy.loadingOverline
+      : player.isPlaying
+        ? copy.playingOverline
+        : copy.pausedOverline;
 
   return (
     <section
-      aria-label={copy.regionLabel}
+      aria-label={copy.regionLabel(title)}
+      data-audio-state={player.status}
+      onKeyDown={handleKeyDown}
       className={[
-        "rounded-[8px] bg-surface border border-border/70",
-        compact ? "p-5" : "p-6",
+        "rounded-[8px] border border-border/70 bg-surface",
+        compact ? "px-4 py-4 sm:p-5" : "p-6",
         className,
       ]
         .filter(Boolean)
         .join(" ")}
     >
+      {player.isRealAudio && (
+        <audio ref={player.audioRef} src={audioUrl} preload="metadata" playsInline />
+      )}
+
+      <p className="sr-only" aria-live="polite" aria-atomic="true">
+        {player.liveAnnouncement}
+      </p>
+
       <div className="flex items-baseline justify-between gap-3">
-        <p className="text-caption uppercase tracking-[0.08em] text-ink-muted font-medium">
-          {isPlaying ? copy.playingOverline : copy.pausedOverline}
+        <p className="text-caption font-medium uppercase tracking-[0.08em] text-ink-muted">
+          {overline}
         </p>
         {compact && (
-          <span className="text-caption text-ink-muted">{statusMeta ?? copy.defaultMeta}</span>
+          <span className="shrink-0 text-caption text-ink-muted">
+            {statusMeta ?? copy.defaultMeta}
+          </span>
         )}
       </div>
 
-      {!compact && <h3 className="text-display-h3 text-ink mt-2">{title}</h3>}
+      {!compact && <h3 className="text-display-h3 mt-2 text-ink">{title}</h3>}
 
       {!compact && subtitle && <p className="mt-1 text-sm leading-5 text-ink-muted">{subtitle}</p>}
 
-      {/* Scrubber track + accessible 44 px touch area */}
-      <div className={compact ? "mt-3" : "mt-5"}>
-        <div className="relative flex items-center min-h-[32px]">
-          <div className="pointer-events-none relative h-[3px] w-full rounded-full bg-border-strong/45">
-            <div
-              className="absolute inset-y-0 left-0 rounded-full bg-primary"
-              style={{ width: `${progressPercent}%` }}
-            />
-          </div>
-          <input
-            type="range"
-            min={0}
-            max={safeDuration}
-            value={elapsed}
-            aria-label={copy.scrubberLabel}
-            aria-valuetext={`${formatTime(elapsed)} / ${formatTime(safeDuration)}`}
-            onChange={(event) => setElapsed(Number(event.target.value))}
-            className="audio-scrubber absolute inset-0 h-full w-full m-0"
-          />
-        </div>
+      <AudioScrubber
+        currentTime={player.currentTime}
+        duration={player.duration}
+        label={copy.scrubberLabel}
+        valueText={copy.scrubberValueText(player.currentTime, player.duration)}
+        disabled={Boolean(player.error)}
+        compact={compact}
+        onStartScrub={player.startScrub}
+        onScrub={player.scrubTo}
+        onEndScrub={player.endScrub}
+      />
 
-        <div className="mt-1 flex items-center justify-between text-caption tabular-nums text-ink-muted">
-          <span>{formatTime(elapsed)}</span>
-          <span>{formatTime(safeDuration)}</span>
-        </div>
-      </div>
+      <AudioControls
+        isPlaying={player.isPlaying}
+        isLoading={player.isLoading}
+        playbackRate={player.playbackRate}
+        playVerb={copy.playVerb}
+        pauseVerb={copy.pauseVerb}
+        speedButtonLabel={copy.speedButtonLabel(player.playbackRate)}
+        compact={compact}
+        onTogglePlay={player.togglePlay}
+        onCycleSpeed={player.cycleSpeed}
+      />
 
-      {/* Controls: explicit Play/Pause icon + verb paired with speed toggle */}
-      <div className="mt-5 flex items-center justify-between gap-4">
-        <button
-          type="button"
-          aria-pressed={isPlaying}
-          onClick={() => setIsPlaying((prev) => !prev)}
-          className="inline-flex min-h-[44px] items-center gap-3 rounded-[6px] pr-2 text-[15px] font-medium text-ink transition-opacity hover:opacity-90 cursor-pointer"
-        >
-          <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary">
-            {isPlaying ? <PauseIcon /> : <PlayIcon />}
-          </span>
-          <span>{isPlaying ? copy.pauseVerb : copy.playVerb}</span>
-        </button>
-
-        <button
-          type="button"
-          aria-label={copy.speedLabel}
-          onClick={() => setSpeedIndex((prev) => (prev + 1) % speeds.length)}
-          className="min-h-[44px] min-w-[52px] rounded-[6px] border border-border-strong bg-transparent px-3 text-sm font-medium text-ink tabular-nums transition-colors hover:bg-bg/40 cursor-pointer"
-        >
-          {currentSpeed}x
-        </button>
-      </div>
+      {player.error && (
+        <AudioErrorBanner
+          message={player.error.message}
+          retryLabel={copy.retryVerb}
+          onRetry={player.retry}
+        />
+      )}
     </section>
   );
 }
