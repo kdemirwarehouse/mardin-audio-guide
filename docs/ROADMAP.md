@@ -112,15 +112,7 @@ Short how-to for the tasks only the human does. Never paste a secret into a PR, 
 3. Store → **.env.local** tab → copy `BLOB_READ_WRITE_TOKEN` into `../mag-claude/.env.local`.
 
 ### T21 — Production on Vercel
-1. **Project:** Vercel → **Add New → Project** → import `kdemirwarehouse/mardin-audio-guide`; keep the Next.js
-   defaults. Production branch = `main`; preview deployments for PRs are on by default.
-2. **Database:** Vercel → **Storage / Marketplace** → **Neon** integration → link the existing Neon project,
-   `main` branch for Production; enable "branch per preview deployment" if offered.
-   `DATABASE_URL` and `DIRECT_URL` must exist for Production and Preview.
-3. **Blob:** connect the H2 store to the project (Storage tab → Connect).
-4. **GitHub OAuth (prod):** GitHub → Settings → Developer settings → **OAuth Apps → New** → homepage
-   `https://<prod-domain>`, callback `https://<prod-domain>/api/auth/callback/github`.
-5. **Env vars:** Project → Settings → **Environment Variables** → add every key from `.env.example`
-   (`AUTH_SECRET` from `npx auth secret`, `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET`, `ADMIN_EMAILS`,
-   `TRANSLATION_API_KEY`, `TTS_PROVIDER`, `TTS_API_KEY`, `NEXT_PUBLIC_SITE_URL` = prod URL).
-6. **Verify:** merge to `main` → build log shows `prisma migrate deploy`, site opens. Open any PR → a preview URL appears on it.
+The full step-by-step guide is **[`docs/deploy.md`](deploy.md)**: Vercel project, Neon `main` as Production, the Blob store,
+the production GitHub OAuth app, the environment variables per environment, and the checklist after the first deploy.
+The repo side (migrations in the production build, `vercel.json`, function durations, `npm run check:env`) is done: see ADR-021.
+Two points that are easy to get wrong: `DIRECT_URL` and `BLOB_READ_WRITE_TOKEN` go to **Production only**, never Preview.
