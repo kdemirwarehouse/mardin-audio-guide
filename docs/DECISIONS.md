@@ -368,3 +368,29 @@ Add new ADRs at the bottom; never rewrite an accepted one — supersede it.
   - A long text means several sequential API calls in one server action (up to 90 s each). Whether that fits the function duration of the Vercel plan has not been checked and must be before real use; if it does not, generation moves to a background job.
   - Production still has automatic audio off unless `TTS_PROVIDER` and `TTS_API_KEY` are added to the Vercel project (a human step, T21); until then audio is uploaded by hand.
   - The word-recall check can reject a correct reading when a number or an abbreviation is spoken very differently; the admin sees "uyuşmuyor" and can retry or upload by hand.
+
+## ADR-021 — T21-prep: migrations in the production build only, 300 s admin actions, `fra1`, one env manifest
+- **Status:** accepted (2026-12-06). Builds on ADR-013 (the build passes without a database) and ADR-014 (migrations use `DIRECT_URL`).
+- **Context:** the human sets up Vercel, Neon and Blob in T21. The repo has to make that safe and short: the production schema must follow the code, slow admin actions
+  must fit the function limit, functions should run near the database, and the list of environment variables must be written down once. Facts checked in the official docs on 2026-12-06:
+  Vercel Functions with Fluid compute (default for new projects) run up to 300 s on Hobby (also the default) and 800 s on Pro; new projects run in `iad1`; `vercel.json` `regions`
+  overrides the dashboard; `VERCEL` and `VERCEL_ENV` exist during the build; the Neon–Vercel integration sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED` (not `DIRECT_URL`) and gives every preview deployment its own database branch.
+- **Decision:**
+  1. **`prisma migrate deploy` runs inside `npm run build`, only when `VERCEL === "1"` and `VERCEL_ENV === "production"` and `DIRECT_URL` is not blank.** The build script is
+     `tsx src/lib/deploy/migrate-cli.ts && next build`; the rule is the pure function `decideMigrate` (`src/lib/deploy/migrate.ts`) with a unit test for every combination. Every skip prints one line with the reason
+     (never a value); a failed migration stops the build. *Why the third lock:* the Neon integration does not create `DIRECT_URL`, so a person adds it; if it were also put on Preview it would point at one fixed branch, and an unmerged PR's migration could change
+     the production database. Only a build of `main` for Production may migrate. *Why in the build and not in `postinstall`:* `postinstall` runs on every machine and CI; the build step is the first place where "this is a production deploy" is known. ADR-013 still holds: with no database, local and CI builds skip the step and pass.
+  2. **`maxDuration = 300` on the two admin pages whose Server Actions are slow:** the place edit page (saving the Turkish text translates it) and the review page (publish and retry translate; audio generation reads pieces of up to 90 s one after another, ADR-020).
+     Next.js 16 applies a page's `maxDuration` to the Server Actions used on it; the build records it in `functions-config-manifest.json`. *Why 300:* it is the Hobby maximum, so it is valid on every plan, and stating it makes the behaviour independent of platform defaults.
+     *Alternative:* 800 s on Pro, or a background job for very long texts, when a real text hits the limit.
+  3. **`vercel.json` holds only `"regions": ["fra1"]`** (plus `$schema`). Neon and Blob are in Frankfurt; in `iad1` every query would cross the Atlantic. `preferredRegion` in code is deprecated in Next.js 16, so the file is the supported place. No `buildCommand` (the `package.json` script is used) and no `functions` block (segment config covers durations).
+  4. **One manifest of environment keys** (`src/lib/deploy/env-keys.ts`): per key and per environment `required | optional | never`. `npm run check:env [-- --env <target>]` reads `.env.local` / `.env` and prints only key names with `var` / `yok`; it exits 1 for a missing required key or a key set where it must not be. A test fails when the code reads a key the manifest lacks (or the reverse), or `.env.example` lacks a key or holds a non-empty value.
+     *Why a list in code:* the same facts used to live in three places (code, `.env.example`, the ROADMAP) and drifted; now a test catches drift. `DIRECT_URL` and `BLOB_READ_WRITE_TOKEN` are `never` on Preview.
+  5. **The scripts live in `src/lib/deploy/`, not `scripts/`** (Codex's folder), as for `tts:samples` (ADR-020 §6). `docs/deploy.md` is owned by Claude Code and is the single how-to for T21; the ROADMAP section only links to it.
+- **Alternatives rejected:** overriding the build command in the Vercel dashboard (a setting the human could lose or forget, and invisible in review); migrating Previews with `DATABASE_URL_UNPOOLED` (previews would run migrations against throw-away branches, which is nice, but needs the unpooled preview variable and a way to be sure it is the branch, not production; revisit if PRs with migrations become common);
+  migrating from a GitHub Action (needs the production database secret outside Vercel); `preferredRegion` (deprecated).
+- **Consequences:**
+  - The first production build creates all tables in the empty Neon `main` branch. After that, a merged migration reaches production in the same build that ships the code that needs it.
+  - A preview of a PR that adds a migration runs on the old schema; test such PRs locally (written in `docs/deploy.md`).
+  - Forgetting `DIRECT_URL` on Production does not fail the build; it prints the skip line, and `docs/deploy.md` tells the human to look for it. (Failing the build instead would be stricter, but would make the first deploy fail before the variable can be added.)
+  - Rolling code back does not roll the database back.
