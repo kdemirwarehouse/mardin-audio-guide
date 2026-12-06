@@ -21,6 +21,9 @@ import {
 import { changeStatusAction, retryTranslationAction } from "../../actions";
 import { AudioPanel } from "./AudioPanel";
 
+// Publish / retry translation (ADR-018) and generate audio (ADR-020: pieces of up to 90 s, read one after another) are slow Server Actions on this page (ADR-021).
+export const maxDuration = 300;
+
 export default function ReviewPage({ params }: PageProps<"/admin/places/[id]/review">) {
   return (
     <main className="mx-auto max-w-6xl px-6 py-10">

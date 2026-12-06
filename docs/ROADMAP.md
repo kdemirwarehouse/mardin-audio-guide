@@ -51,7 +51,7 @@ Every task's acceptance criterion implicitly includes the Definition of Done in 
 | ID | Task | Owner | Depends on | Parallel with | Acceptance criterion | Status |
 |---|---|---|---|---|---|---|
 | H2 | Create Vercel Blob store; put `BLOB_READ_WRITE_TOKEN` into `../mag-claude/.env.local` | HU | — | T13, T16 | Token present locally; store visible in the Vercel dashboard | done |
-| T15 | TTS pipeline: provider-agnostic `TtsProvider` interface; compare ≥ 2 providers on Turkish quality (ADR); generate MP3 once per published translation, upload to Vercel Blob, store `audioUrl` + `audioTextHash`; regenerate only when text changes; admin "regenerate audio" button | CC | T13, H2 | T16 | Re-publishing unchanged text makes zero TTS calls; audio plays from Blob URL | doing |
+| T15 | TTS pipeline: provider-agnostic `TtsProvider` interface; compare ≥ 2 providers on Turkish quality (ADR); generate MP3 once per published translation, upload to Vercel Blob, store `audioUrl` + `audioTextHash`; regenerate only when text changes; admin "regenerate audio" button | CC | T13, H2 | T16 | Re-publishing unchanged text makes zero TTS calls; audio plays from Blob URL | done |
 | T16 | Audio player component (play/pause, scrub, speed, remembers position, accessible) on place page | AG | T7 | T15 | Works with a static sample MP3; keyboard + screen-reader usable | review |
 
 ## Phase 5 — Offline / PWA
@@ -72,6 +72,7 @@ Every task's acceptance criterion implicitly includes the Definition of Done in 
 
 | ID | Task | Owner | Depends on | Parallel with | Acceptance criterion | Status |
 |---|---|---|---|---|---|---|
+| T15c | TTS provider decision: fill `docs/tts/comparison.md`, write the decision under ADR-020 | HU | T15 | T19, T20 | Comparison sheet filled; decision recorded under ADR-020 | todo |
 | T21 | Production setup: Vercel project linked to GitHub, Neon prod branch + Vercel integration, Blob store connected, env vars, GitHub OAuth app for prod URL, preview deployments per PR. (Repo side — `prisma migrate deploy` in the build script / `vercel.json` — is prepared by CC in a normal PR.) | HU | T19, T20 | — | Production URL live; preview deploy on every PR; no secrets in repo | todo |
 | T22 | Launch content: ≥ 10 places verified & published with audio; print QR sheet; smoke test on real phones in Mardin | CC + CX + owner | T21 | — | PRODUCT.md success criteria met | todo |
 
@@ -111,15 +112,7 @@ Short how-to for the tasks only the human does. Never paste a secret into a PR, 
 3. Store → **.env.local** tab → copy `BLOB_READ_WRITE_TOKEN` into `../mag-claude/.env.local`.
 
 ### T21 — Production on Vercel
-1. **Project:** Vercel → **Add New → Project** → import `kdemirwarehouse/mardin-audio-guide`; keep the Next.js
-   defaults. Production branch = `main`; preview deployments for PRs are on by default.
-2. **Database:** Vercel → **Storage / Marketplace** → **Neon** integration → link the existing Neon project,
-   `main` branch for Production; enable "branch per preview deployment" if offered.
-   `DATABASE_URL` and `DIRECT_URL` must exist for Production and Preview.
-3. **Blob:** connect the H2 store to the project (Storage tab → Connect).
-4. **GitHub OAuth (prod):** GitHub → Settings → Developer settings → **OAuth Apps → New** → homepage
-   `https://<prod-domain>`, callback `https://<prod-domain>/api/auth/callback/github`.
-5. **Env vars:** Project → Settings → **Environment Variables** → add every key from `.env.example`
-   (`AUTH_SECRET` from `npx auth secret`, `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET`, `ADMIN_EMAILS`,
-   `TRANSLATION_API_KEY`, `TTS_PROVIDER`, `TTS_API_KEY`, `NEXT_PUBLIC_SITE_URL` = prod URL).
-6. **Verify:** merge to `main` → build log shows `prisma migrate deploy`, site opens. Open any PR → a preview URL appears on it.
+The full step-by-step guide is **[`docs/deploy.md`](deploy.md)**: Vercel project, Neon `main` as Production, the Blob store,
+the production GitHub OAuth app, the environment variables per environment, and the checklist after the first deploy.
+The repo side (migrations in the production build, `vercel.json`, function durations, `npm run check:env`) is done: see ADR-021.
+Two points that are easy to get wrong: `DIRECT_URL` and `BLOB_READ_WRITE_TOKEN` go to **Production only**, never Preview.
