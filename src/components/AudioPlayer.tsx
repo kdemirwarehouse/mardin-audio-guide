@@ -1,6 +1,6 @@
 "use client";
 
-import type { KeyboardEvent } from "react";
+import { useRef, type KeyboardEvent } from "react";
 import type { Locale } from "@/lib/i18n/config";
 import {
   AudioControls,
@@ -55,7 +55,9 @@ export function AudioPlayer({
   className = "",
 }: AudioPlayerProps) {
   const copy = getAudioPlayerCopy(locale);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const player = useAudioPlayer({
+    audioRef,
     audioUrl,
     placeSlug,
     locale,
@@ -120,7 +122,7 @@ export function AudioPlayer({
         .join(" ")}
     >
       {player.isRealAudio && (
-        <audio ref={player.audioRef} src={audioUrl} preload="metadata" playsInline />
+        <audio ref={audioRef} src={audioUrl} preload="metadata" playsInline />
       )}
 
       <p className="sr-only" aria-live="polite" aria-atomic="true">

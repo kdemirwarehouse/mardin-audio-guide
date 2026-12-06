@@ -16,6 +16,8 @@ import { clearSavedAudioPosition, loadSavedAudioPosition, saveAudioPosition } fr
 import type { AudioPlayerError, PlaybackStatus } from "./types";
 
 export interface UseAudioPlayerOptions {
+  /** Ref attached to the rendered `<audio>` element when `audioUrl` is provided. */
+  audioRef: React.RefObject<HTMLAudioElement | null>;
   /** Real audio URL from DTO. When omitted, operates in visual-only preview mode (styleguide). */
   audioUrl?: string;
   /** Place slug used together with locale to persist playback position per place + language. */
@@ -32,7 +34,6 @@ export interface UseAudioPlayerOptions {
 }
 
 export interface UseAudioPlayerResult {
-  audioRef: React.RefObject<HTMLAudioElement | null>;
   isRealAudio: boolean;
   status: PlaybackStatus;
   isPlaying: boolean;
@@ -58,6 +59,7 @@ const subscribeNoop = () => () => {};
 const getServerSavedPosition = () => null;
 
 export function useAudioPlayer({
+  audioRef,
   audioUrl,
   placeSlug,
   locale,
@@ -134,7 +136,6 @@ export function useAudioPlayer({
   const currentTime = timeState ?? restoredInitialTime;
   const duration = loadedDuration ?? safeHintDuration;
 
-  const audioRef = useRef<HTMLAudioElement | null>(null);
   const isSeekingRef = useRef(false);
   const pendingRestoreTimeRef = useRef<number | null>(null);
   const lastSavedAtRef = useRef(0);
@@ -592,7 +593,6 @@ export function useAudioPlayer({
   }, [isRealAudio, title, copy.mediaArtist, play, pause, seekBy, seekTo]);
 
   return {
-    audioRef,
     isRealAudio,
     status,
     isPlaying,
