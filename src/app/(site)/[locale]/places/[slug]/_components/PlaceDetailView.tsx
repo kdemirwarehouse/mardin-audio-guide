@@ -10,6 +10,7 @@ import {
   PlaceHero,
   SourcesList,
 } from "@/components";
+import { StickyAudioSlot, durationMsToSeconds } from "@/features/audio-player";
 import { getSiteCopy } from "../../../_lib/copy";
 
 export interface PlaceDetailViewProps {
@@ -28,15 +29,13 @@ function resolveDirectionsUrl(location: PlaceLocationDTO | null): string | null 
 
 /**
  * Full place detail article layout matching `docs/design/03-place.png`.
- * AudioPlayer stays visual-only in T7 and is hidden whenever `place.audio` is null.
+ * AudioPlayer renders only when `place.audio?.url` exists and sticks on mobile while scrolling.
  */
 export function PlaceDetailView({ place, locale }: PlaceDetailViewProps) {
   const copy = getSiteCopy(locale);
   const directionsUrl = resolveDirectionsUrl(place.location);
-  const audioDurationSeconds =
-    place.audio?.durationMs && place.audio.durationMs > 0
-      ? Math.max(1, Math.round(place.audio.durationMs / 1000))
-      : 240;
+  const audioUrl = place.audio?.url?.trim() || null;
+  const audioDurationSeconds = durationMsToSeconds(place.audio?.durationMs);
 
   return (
     <article>
@@ -72,16 +71,18 @@ export function PlaceDetailView({ place, locale }: PlaceDetailViewProps) {
           )}
         </header>
 
-        {place.audio && (
-          <AudioPlayer
-            title={place.title}
-            locale={locale}
-            compact
-            statusMeta={copy.place.audioMeta}
-            initialPlaying={false}
-            initialElapsedSeconds={0}
-            durationSeconds={audioDurationSeconds}
-          />
+        {audioUrl && (
+          <StickyAudioSlot>
+            <AudioPlayer
+              title={place.title}
+              locale={locale}
+              audioUrl={audioUrl}
+              placeSlug={place.slug}
+              compact
+              statusMeta={copy.place.audioMeta}
+              durationSeconds={audioDurationSeconds}
+            />
+          </StickyAudioSlot>
         )}
 
         {place.summary && (

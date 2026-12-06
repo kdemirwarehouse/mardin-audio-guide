@@ -200,20 +200,20 @@ function ThemeComponentsBlock({ theme, locale }: ThemeComponentsBlockProps) {
 
           <div>
             <p className="text-caption uppercase tracking-[0.08em] text-ink-muted mb-3">
-              AUDIO / PAUSED
+              AUDIO / PAUSED · SAMPLE MP3
             </p>
             <AudioPlayer
               title={isTr ? "Örnek Yapı 2" : "Sample Place 2"}
               subtitle={isTr ? "Lorem ipsum dolor sit amet" : "Lorem ipsum dolor sit amet"}
               locale={previewLocale}
-              initialPlaying={false}
-              initialElapsedSeconds={84}
-              durationSeconds={240}
+              audioUrl="/audio/sample-guide.mp3"
+              placeSlug={`styleguide-sample-${theme}`}
+              durationSeconds={12}
             />
             <p className="mt-2 text-caption text-ink-muted">
               {isTr
-                ? "Duraklatıldı · simge ve fiil birlikte değişir (ses mantığı T16'da)."
-                : "Paused · icon and verb change together (playback logic arrives in T16)."}
+                ? "Gerçek HTML5 oynatıcı · statik örnek MP3 ile oynat/duraklat, sarma, hız ve konum hafızası."
+                : "Real HTML5 audio player · play/pause, scrub, speed, and saved position with sample MP3."}
             </p>
           </div>
         </div>
