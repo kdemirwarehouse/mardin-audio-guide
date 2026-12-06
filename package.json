@@ -15,7 +15,8 @@
     "import": "tsx scripts/import-places.ts",
     "db:seed": "npm run import -- --seed",
     "qr": "tsx --tsconfig scripts/tsconfig.qr.json scripts/qr.ts",
-    "tts:samples": "tsx src/lib/tts/samples/cli.ts"
+    "tts:samples": "tsx src/lib/tts/samples/cli.ts",
+    "check:env": "tsx src/lib/deploy/check-env-cli.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
