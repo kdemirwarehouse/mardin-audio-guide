@@ -136,8 +136,10 @@ export function useAudioPlayer({
   const currentTime = timeState ?? restoredInitialTime;
   const duration = loadedDuration ?? safeHintDuration;
 
+  const audioRefStable = audioRef;
   const isSeekingRef = useRef(false);
   const pendingRestoreTimeRef = useRef<number | null>(null);
+  const prevTrackKeyRef = useRef(trackKey);
   const lastSavedAtRef = useRef(0);
   const currentTimeRef = useRef(currentTime);
   const durationRef = useRef(duration);
@@ -155,18 +157,27 @@ export function useAudioPlayer({
     playbackRateRef.current = playbackRate;
   }, [playbackRate]);
 
-  // Keep pending restore ref aligned when track changes.
+  // Only pause/reset playback when the actual track/place/locale changes, never on mid-playback saves.
   useEffect(() => {
     if (!isRealAudio) {
       pendingRestoreTimeRef.current = null;
       return;
     }
-    const audio = audioRef.current;
-    if (audio) {
-      audio.pause();
+
+    if (prevTrackKeyRef.current !== trackKey) {
+      prevTrackKeyRef.current = trackKey;
+      const audio = audioRefStable.current;
+      if (audio) {
+        audio.pause();
+      }
+      pendingRestoreTimeRef.current = restoredInitialTime > 0 ? restoredInitialTime : null;
+      return;
     }
-    pendingRestoreTimeRef.current = restoredInitialTime > 0 ? restoredInitialTime : null;
-  }, [audioRef, isRealAudio, trackKey, restoredInitialTime]);
+
+    if (timeState === null && restoredInitialTime > 0 && pendingRestoreTimeRef.current === null) {
+      pendingRestoreTimeRef.current = restoredInitialTime;
+    }
+  }, [audioRefStable, isRealAudio, trackKey, restoredInitialTime, timeState]);
 
   const persistPosition = useCallback(
     (timeSeconds: number, force = false) => {
