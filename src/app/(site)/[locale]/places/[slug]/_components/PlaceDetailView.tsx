@@ -1,6 +1,6 @@
 import type { Locale } from "@/lib/i18n/config";
 import { getDirectionsUrl } from "@/lib/maps";
-import type { PlaceDetailDTO, PlaceLocationDTO } from "@/server/places";
+import { toManifestEntry, type PlaceDetailDTO, type PlaceLocationDTO } from "@/server/places";
 import {
   AudioPlayer,
   Badge,
@@ -11,6 +11,7 @@ import {
   SourcesList,
 } from "@/components";
 import { StickyAudioSlot, durationMsToSeconds } from "@/features/audio-player";
+import { SaveOfflineButton } from "@/features/offline/SaveOfflineButton";
 import { getSiteCopy } from "../../../_lib/copy";
 
 export interface PlaceDetailViewProps {
@@ -84,6 +85,8 @@ export function PlaceDetailView({ place, locale }: PlaceDetailViewProps) {
             />
           </StickyAudioSlot>
         )}
+
+        <SaveOfflineButton entry={toManifestEntry(place)} locale={locale} />
 
         {place.summary && (
           <p className="text-[17px] leading-[28px] text-ink-muted">{place.summary}</p>

@@ -6,6 +6,7 @@ export {
   getPublishedPlaceIndex,
   getOfflineManifest,
 } from "./queries";
+export { toManifestEntry } from "./manifest";
 export { PLACES_TAG, placeTag } from "./cache-tags";
 export type {
   Locale,
