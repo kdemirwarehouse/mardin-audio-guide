@@ -58,16 +58,14 @@ test("the browser loads and plays the place audio", async ({ page }) => {
 
   await page.goto(`/en/places/${audioPlace.slug}`);
   const player = page.getByRole("region", { name: /Audio player:/ });
-  await player.getByRole("button", { name: "Play", exact: true }).click();
-  const audio = page.locator("audio");
-  // The T7 visual preview toggles to Pause without mounting a media element.
-  await expect(player.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
-  if (await audio.count() === 0) {
-    test.fail(true, "T16 must mount an HTML audio element.");
-    expect(await audio.count()).toBe(1);
-  }
+  const audio = player.locator("audio");
   await expect(audio).toHaveCount(1);
+  await player.getByRole("button", { name: "Play", exact: true }).click();
+  await expect(player.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
   await expect.poll(() => mediaStatuses).toContain(200);
+  await expect.poll(() => audio.evaluate(
+    (element: HTMLAudioElement) => element.readyState >= element.HAVE_CURRENT_DATA,
+  )).toBe(true);
   await expect.poll(() => audio.evaluate((element: HTMLAudioElement) => element.currentTime)).toBeGreaterThan(0);
 });
 
