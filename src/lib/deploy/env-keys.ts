@@ -40,4 +40,5 @@ export const ENV_KEYS: readonly EnvKey[] = [
 ];
 
 /** Set by Vercel itself (or by Node); read by the code but never configured by a person, so not in .env.example. */
-export const SYSTEM_ENV_KEYS: readonly string[] = ["VERCEL", "VERCEL_ENV", "NODE_ENV"];
+// VERCEL_GIT_COMMIT_SHA is read by src/lib/offline/sw/build.ts, so every deploy produces a service worker file with different bytes.
+export const SYSTEM_ENV_KEYS: readonly string[] = ["VERCEL", "VERCEL_ENV", "VERCEL_GIT_COMMIT_SHA", "NODE_ENV"];
