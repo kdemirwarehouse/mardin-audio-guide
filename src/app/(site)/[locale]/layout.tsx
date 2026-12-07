@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Lora } from "next/font/google";
 import { notFound } from "next/navigation";
+import { ServiceWorkerRegistrar } from "@/features/offline/ServiceWorkerRegistrar";
 import { isLocale, locales } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 import { getSiteUrl } from "@/lib/site-url";
@@ -68,7 +69,10 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
 
   return (
     <html lang={locale} className={`${lora.variable} ${inter.variable}`}>
-      <body className="min-h-dvh bg-bg text-ink font-sans antialiased">{children}</body>
+      <body className="min-h-dvh bg-bg text-ink font-sans antialiased">
+        {children}
+        <ServiceWorkerRegistrar />
+      </body>
     </html>
   );
 }

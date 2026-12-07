@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { isLocale, locales } from "@/lib/i18n/config";
 import { SiteShell } from "@/components";
+import { SavedPlacesList } from "@/features/offline/SavedPlacesList";
 import { getSiteCopy } from "../_lib/copy";
 import { OfflineActions } from "./_components/OfflineActions";
 
@@ -106,6 +107,7 @@ export default async function OfflinePage({ params }: PageProps<"/[locale]/offli
             <OfflineActions locale={locale} />
           </div>
         </div>
+        <SavedPlacesList locale={locale} />
       </section>
     </SiteShell>
   );
