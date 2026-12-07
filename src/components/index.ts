@@ -14,6 +14,11 @@ export {
   type CategoryTagProps,
 } from "./CategoryTag";
 export { EmptyState, type EmptyStateProps, type EmptyStateVariant } from "./EmptyState";
+export {
+  InstallPrompt,
+  type InstallPromptProps,
+  type InstallPromptVariant,
+} from "./InstallPrompt";
 export { LanguageSwitcher, type LanguageSwitcherProps } from "./LanguageSwitcher";
 export { MarkdownContent, type MarkdownContentProps } from "./MarkdownContent";
 export {
