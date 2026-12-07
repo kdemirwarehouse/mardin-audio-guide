@@ -9,6 +9,15 @@ const nextConfig: NextConfig = {
     serverActions: { bodySizeLimit: "5mb" },
   },
   cacheComponents: true,
+  async headers() {
+    return [
+      {
+        // The service worker file must never be served from a cache, or a new deploy would not reach visitors (ADR-022 §1).
+        source: "/sw.js",
+        headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }],
+      },
+    ];
+  },
   partialPrefetching: true,
   turbopack: {
     rules: {
