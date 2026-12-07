@@ -122,7 +122,13 @@ export function AudioPlayer({
         .join(" ")}
     >
       {player.isRealAudio && (
-        <audio ref={audioRef} src={audioUrl} preload="metadata" playsInline />
+        <audio
+          ref={audioRef}
+          src={audioUrl}
+          preload="metadata"
+          playsInline
+          aria-label={copy.regionLabel(title)}
+        />
       )}
 
       <p className="sr-only" aria-live="polite" aria-atomic="true">

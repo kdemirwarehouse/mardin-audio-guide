@@ -31,6 +31,7 @@ export function AudioControls({
       <button
         type="button"
         aria-pressed={isPlaying}
+        aria-busy={isLoading}
         onClick={onTogglePlay}
         className="inline-flex min-h-[44px] items-center gap-3 rounded-[6px] pr-2 text-[15px] font-medium text-ink transition-opacity hover:opacity-90 cursor-pointer"
       >

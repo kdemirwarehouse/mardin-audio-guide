@@ -77,7 +77,10 @@ export function AudioScrubber({
         />
       </div>
 
-      <div className="-mt-1 flex items-center justify-between text-caption tabular-nums text-ink-muted">
+      <div
+        aria-hidden="true"
+        className="-mt-1 flex items-center justify-between text-caption tabular-nums text-ink-muted"
+      >
         <span>{formatAudioTime(clampedValue)}</span>
         <span>{formatAudioTime(safeMax)}</span>
       </div>
