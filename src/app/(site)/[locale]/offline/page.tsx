@@ -15,8 +15,8 @@ export async function generateMetadata({
   return {
     title: offline.metaTitle,
     description: offline.metaDescription,
-    robots: { index: false, follow: false },
     alternates: {
+      canonical: `/${locale}/offline`,
       languages: Object.fromEntries(locales.map((l) => [l, `/${l}/offline`])),
     },
   };
