@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { Locale } from "@/lib/i18n/config";
 import type { PlaceCategory } from "@/server/places/types";
@@ -14,6 +15,8 @@ export interface PlaceCardProps {
   /** Optional photo URL. When omitted, a calm neutral limestone arch placeholder is rendered. */
   coverImageUrl?: string | null;
   coverImageAlt?: string;
+  /** Marks the cover image as high-priority LCP media (disables lazy-loading). */
+  priority?: boolean;
   /** Link destination (e.g. `/${locale}/places/${slug}`). When omitted, renders as a static `<article>`. */
   href?: string;
   /** Audio metadata label, e.g. "6 dk sesli anlatım · TR / EN" or "Sesli anlatım mevcut". */
@@ -108,6 +111,7 @@ export function PlaceCard({
   summary,
   coverImageUrl,
   coverImageAlt,
+  priority = false,
   href,
   audioLabel,
   hasAudio = true,
@@ -133,12 +137,15 @@ export function PlaceCard({
     >
       <div className="relative aspect-[16/10] w-full shrink-0 overflow-hidden border-b border-border/60">
         {coverImageUrl ? (
-          /* eslint-disable-next-line @next/next/no-img-element */
-          <img
+          <Image
             src={coverImageUrl}
             alt={coverImageAlt ?? title}
-            loading="lazy"
-            className="h-full w-full object-cover"
+            fill
+            sizes="(max-width: 767px) 100vw, 432px"
+            priority={priority}
+            loading={priority ? undefined : "lazy"}
+            unoptimized={!coverImageUrl.startsWith("/")}
+            className="object-cover"
           />
         ) : (
           <PlaceImagePlaceholder label={coverImageAlt ?? title} />
