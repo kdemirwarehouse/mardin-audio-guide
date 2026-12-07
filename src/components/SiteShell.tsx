@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Locale } from "@/lib/i18n/config";
 import { BottomNav, type NavTab } from "./BottomNav";
-import { InstallPrompt } from "./InstallPrompt";
+import { InstallPromptLoader } from "./InstallPromptLoader";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 
 export type SiteShellContainerSize = "narrow" | "reading" | "wide";
@@ -110,7 +110,7 @@ export function SiteShell({
 
         {showInstallPrompt && !previewMode && (
           <div className={flushMain ? "mt-8 px-4 sm:px-6" : "mt-8"}>
-            <InstallPrompt locale={locale} />
+            <InstallPromptLoader locale={locale} />
           </div>
         )}
       </main>
