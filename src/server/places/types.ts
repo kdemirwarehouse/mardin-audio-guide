@@ -65,6 +65,18 @@ export interface PlaceDetailDTO extends PlaceSummaryDTO {
   publishedAt: string;
 }
 
+/** One saveable place for "save offline" (T18, ADR-022). Same shape as `ManifestEntry` in `src/lib/offline/config.ts`. */
+export interface OfflineManifestEntryDTO {
+  slug: string;
+  locale: Locale;
+  /** Page path, e.g. `/tr/places/mardin-ulu-camii`. */
+  path: string;
+  title: string;
+  /** Fingerprint of everything visible or audible; differs whenever a saved copy is out of date. */
+  version: string;
+  audio: PlaceAudioDTO | null;
+}
+
 /** Which locales a place is publicly published in (QR route, sitemap). */
 export interface PlacePublicationDTO {
   slug: string;

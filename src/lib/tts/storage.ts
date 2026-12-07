@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { del, put } from "@vercel/blob";
+import { isBlobPublicUrl } from "./blob-url";
 import { TtsError } from "./types";
 
 type Env = Record<string, string | undefined>;
@@ -77,7 +78,7 @@ export function createBlobAudioStorage(token: string, api: BlobApi = { put, del 
     },
     async remove(url) {
       // Only our own store's public URLs; never forward a local or foreign URL to the delete API.
-      if (!/^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\//i.test(url)) return;
+      if (!isBlobPublicUrl(url)) return;
       await api.del(url, { token });
     },
   };

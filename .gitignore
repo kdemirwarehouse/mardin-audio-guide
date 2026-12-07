@@ -60,3 +60,6 @@ Thumbs.db
 
 # TTS ear-test recordings (npm run tts:samples)
 /tts-samples/
+
+# service worker compiled by src/lib/offline/sw/build.ts (T18)
+/public/sw.js
