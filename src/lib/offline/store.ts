@@ -387,6 +387,15 @@ export async function requestPersistence(): Promise<boolean | null> {
   }
 }
 
+/** True when the browser promised to keep our caches when space is short; null when it cannot say. */
+export async function isPersisted(): Promise<boolean | null> {
+  try {
+    return (await navigator.storage?.persisted?.()) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Freshness (ADR-022 §7)
 // ---------------------------------------------------------------------------------------------------------------------
