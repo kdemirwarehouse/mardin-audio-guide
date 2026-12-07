@@ -1,0 +1,75 @@
+import { describe, expect, it } from "vitest";
+import { extractStaticUrls, normalizeStaticPath, unreferencedStatic } from "./assets";
+
+const HTML = `<!DOCTYPE html><html lang="tr"><head>
+<link rel="preload" href="/_next/static/media/8a1b2c3d-s.p.woff2" as="font" crossorigin="" type="font/woff2"/>
+<link rel="stylesheet" href="/_next/static/chunks/0f1e2d3c4b5a.css?dpl=dpl_123" data-precedence="next"/>
+<script src="/_next/static/chunks/aa11bb22cc33.js?dpl=dpl_123" async=""></script>
+<script src="/_next/static/chunks/aa11bb22cc33.js?dpl=dpl_123" async=""></script>
+<link rel="icon" href="/icons/icon-192.png"/>
+</head><body>
+<script>self.__next_f.push([1,"5:I[\\"1234\\",[\\"static/chunks/dd44ee55.js\\",\\"static/chunks/ff66.js\\"],\\"AudioPlayer\\"]\n"])</script>
+<script>self.__next_f.push([1,"later \\"/_next/static/chunks/ab12.js\\" and static/css/page-ab12.css here"])</script>
+</body></html>`;
+
+describe("extractStaticUrls", () => {
+  it("finds scripts, stylesheets and fonts, without the query string and without duplicates", () => {
+    const found = extractStaticUrls(HTML);
+    expect(found).toContain("/_next/static/media/8a1b2c3d-s.p.woff2");
+    expect(found).toContain("/_next/static/chunks/0f1e2d3c4b5a.css");
+    expect(found.filter((p) => p === "/_next/static/chunks/aa11bb22cc33.js")).toHaveLength(1);
+  });
+
+  it("finds chunk names inside the page's data stream and makes them absolute", () => {
+    const found = extractStaticUrls(HTML);
+    expect(found).toContain("/_next/static/chunks/dd44ee55.js");
+    expect(found).toContain("/_next/static/chunks/ff66.js");
+    expect(found).toContain("/_next/static/chunks/ab12.js");
+    expect(found).toContain("/_next/static/css/page-ab12.css");
+  });
+
+  it("does not list the tail of an absolute path a second time, and ignores other files", () => {
+    const found = extractStaticUrls(HTML);
+    expect(found.some((p) => p.startsWith("/_next/static/static/"))).toBe(false);
+    expect(found).not.toContain("/icons/icon-192.png");
+    expect(found.every((p) => p.startsWith("/_next/static/"))).toBe(true);
+  });
+
+  it("reads font urls out of a stylesheet", () => {
+    const css = `@font-face{font-family:Lora;src:url(/_next/static/media/lora-latin.woff2) format("woff2")}
+@font-face{font-family:Inter;src:url("/_next/static/media/inter-latin-ext.woff2")}`;
+    expect(extractStaticUrls(css)).toEqual(["/_next/static/media/lora-latin.woff2", "/_next/static/media/inter-latin-ext.woff2"]);
+  });
+
+  it("is empty for text with no static files", () => {
+    expect(extractStaticUrls("")).toEqual([]);
+    expect(extractStaticUrls("<p>/_next/ is a folder and static/ is a word</p>")).toEqual([]);
+  });
+});
+
+describe("normalizeStaticPath", () => {
+  it("drops query and hash", () => {
+    expect(normalizeStaticPath("/_next/static/a.js?dpl=1")).toBe("/_next/static/a.js");
+    expect(normalizeStaticPath("/_next/static/a.js#x")).toBe("/_next/static/a.js");
+    expect(normalizeStaticPath("/_next/static/a.js")).toBe("/_next/static/a.js");
+  });
+});
+
+describe("unreferencedStatic", () => {
+  it("returns the cached static files nothing refers to", () => {
+    const cached = ["/_next/static/chunks/old.js", "/_next/static/chunks/new.js", "/_next/static/media/f.woff2"];
+    expect(unreferencedStatic(cached, ["/_next/static/chunks/new.js", "/_next/static/media/f.woff2"])).toEqual(["/_next/static/chunks/old.js"]);
+  });
+
+  it("compares without query strings", () => {
+    expect(unreferencedStatic(["/_next/static/a.js?dpl=1"], ["/_next/static/a.js"])).toEqual([]);
+  });
+
+  it("never lists something that is not a static file (icons, the manifest)", () => {
+    expect(unreferencedStatic(["/icons/icon-192.png", "/manifest.webmanifest"], [])).toEqual([]);
+  });
+
+  it("with nothing referenced, every static file is unreferenced", () => {
+    expect(unreferencedStatic(["/_next/static/a.js"], [])).toEqual(["/_next/static/a.js"]);
+  });
+});

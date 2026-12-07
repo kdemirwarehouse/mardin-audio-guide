@@ -1,0 +1,33 @@
+// Which static files a cached page needs (T18, ADR-022 §7). "Save offline" downloads them with the page, and the
+// refresh step deletes the ones no cached page refers to any more (an old deploy's chunks would otherwise pile up).
+// Pure text functions: the worker reads the HTML / CSS and passes the text in.
+
+const EXTENSIONS = "js|css|woff2?|ttf|otf|wasm|png|svg|ico|json";
+const PATH_CHARS = "[A-Za-z0-9._~%@+\-/]";
+
+// 1. Absolute paths: <script src>, <link href>, `url(...)` inside CSS.
+const ABSOLUTE = new RegExp(`/_next/static/${PATH_CHARS}+?\.(?:${EXTENSIONS})(?!${PATH_CHARS})`, "g");
+// 2. Chunk names inside the page's data stream (`"static/chunks/abc.js"`), which Next resolves against `/_next/`.
+//    The lookbehind skips the tail of an absolute path that rule 1 already took.
+const RELATIVE = new RegExp(`(?<![A-Za-z0-9/])static/(?:chunks|css|media)/${PATH_CHARS}+?\.(?:${EXTENSIONS})(?!${PATH_CHARS})`, "g");
+
+/** `/_next/static/chunks/a.js?dpl=x` -> `/_next/static/chunks/a.js` (hashed files never change, so the query is not part of the key). */
+export function normalizeStaticPath(path: string): string {
+  const cut = path.search(/[?#]/);
+  return cut === -1 ? path : path.slice(0, cut);
+}
+
+/** Every `/_next/static/...` file mentioned in an HTML or CSS text, de-duplicated, in order of first appearance. */
+export function extractStaticUrls(text: string): string[] {
+  const found = new Set<string>();
+  for (const match of text.matchAll(ABSOLUTE)) found.add(normalizeStaticPath(match[0]));
+  for (const match of text.matchAll(RELATIVE)) found.add(`/_next/${match[0]}`);
+  return [...found];
+}
+
+/** Of the cached static files, the ones that none of the cached pages (or their stylesheets) refer to. */
+export function unreferencedStatic(cached: readonly string[], referenced: Iterable<string>): string[] {
+  const keep = new Set<string>();
+  for (const path of referenced) keep.add(normalizeStaticPath(path));
+  return cached.filter((path) => path.startsWith("/_next/static/") && !keep.has(normalizeStaticPath(path)));
+}
