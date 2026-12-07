@@ -183,20 +183,22 @@ export function SaveOfflinePanel({ locale }: SaveOfflinePanelProps) {
                   return (
                     <li key={key} className="rounded-[6px] border border-border bg-bg px-3 py-2">
                       {isSaved ? (
-                        <div className="flex flex-wrap items-center gap-3">
-                          <div className="flex min-h-[44px] min-w-0 flex-1 items-center gap-3">
+                        <div className="space-y-2">
+                          <div className="flex min-h-[44px] items-center gap-3">
                             <CheckIcon className="shrink-0 text-secondary" />
                             {text}
                           </div>
-                          <span className="text-sm font-medium text-secondary">{copy.saved}</span>
-                          <Button
-                            variant="secondary"
-                            className="min-h-[44px]"
-                            aria-label={copy.removeLabel(entry.title)}
-                            onClick={() => void removePlace(entry.locale, entry.slug)}
-                          >
-                            {copy.remove}
-                          </Button>
+                          <div className="flex items-center justify-between gap-3 pb-1">
+                            <span className="text-sm font-medium text-secondary">{copy.saved}</span>
+                            <Button
+                              variant="secondary"
+                              className="min-h-[44px]"
+                              aria-label={copy.removeLabel(entry.title)}
+                              onClick={() => void removePlace(entry.locale, entry.slug)}
+                            >
+                              {copy.remove}
+                            </Button>
+                          </div>
                         </div>
                       ) : (
                         <label className="flex min-h-[44px] cursor-pointer items-center gap-3">
