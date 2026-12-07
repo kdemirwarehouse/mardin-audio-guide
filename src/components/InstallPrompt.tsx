@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useId, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import type { Locale } from "@/lib/i18n/config";
 
 const DISMISS_STORAGE_KEY = "mag:install-prompt:dismissed-at";
@@ -221,6 +221,8 @@ export function InstallPrompt({
   className = "",
 }: InstallPromptProps) {
   const copy = COPY[locale];
+  const headingId = useId();
+  const descriptionId = useId();
   const envState = useSyncExternalStore(
     subscribeNoop,
     getClientEnvironmentSnapshot,
@@ -261,6 +263,16 @@ export function InstallPrompt({
       persistDismissal();
     }
   }, [previewVariant]);
+
+  const handleKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLElement>) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        handleDismiss();
+      }
+    },
+    [handleDismiss],
+  );
 
   const handleInstall = useCallback(async () => {
     if (previewVariant) {
@@ -316,7 +328,9 @@ export function InstallPrompt({
 
   return (
     <aside
-      aria-label={copy.regionLabel}
+      aria-labelledby={headingId}
+      aria-describedby={descriptionId}
+      onKeyDown={handleKeyDown}
       className={[
         "rounded-[8px] border border-border bg-surface p-4 text-ink sm:p-5",
         className,
@@ -329,7 +343,7 @@ export function InstallPrompt({
 
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
-            <h2 className="font-serif text-[18px] leading-[24px] font-medium text-ink">
+            <h2 id={headingId} className="font-serif text-[18px] leading-[24px] font-medium text-ink">
               {copy.title}
             </h2>
 
@@ -345,12 +359,15 @@ export function InstallPrompt({
 
           {activeVariant === "prompt" ? (
             <>
-              <p className="mt-1 text-base leading-6 text-ink-muted">{copy.promptBody}</p>
+              <p id={descriptionId} className="mt-1 text-base leading-6 text-ink-muted">
+                {copy.promptBody}
+              </p>
               <div className="mt-4 flex flex-wrap items-center gap-2.5">
                 <button
                   type="button"
                   onClick={handleInstall}
                   disabled={isPrompting}
+                  aria-busy={isPrompting}
                   className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[6px] bg-primary px-4 text-sm font-medium text-on-primary transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {isPrompting ? copy.installingAction : copy.installAction}
@@ -365,7 +382,7 @@ export function InstallPrompt({
               </div>
             </>
           ) : (
-            <p className="mt-1 flex items-start gap-1.5 text-base leading-6 text-ink-muted">
+            <p id={descriptionId} className="mt-1 flex items-start gap-1.5 text-base leading-6 text-ink-muted">
               <span className="mt-1 shrink-0">
                 <ShareHintIcon />
               </span>
