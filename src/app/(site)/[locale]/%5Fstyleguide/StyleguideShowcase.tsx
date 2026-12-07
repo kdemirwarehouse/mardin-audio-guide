@@ -9,6 +9,7 @@ import {
   CategoryFilterBar,
   CategoryTag,
   EmptyState,
+  InstallPrompt,
   LanguageSwitcher,
   PlaceCard,
   PlaceImagePlaceholder,
@@ -234,10 +235,35 @@ function ThemeComponentsBlock({ theme, locale }: ThemeComponentsBlockProps) {
         </div>
       </div>
 
+      {/* PWA Install Prompt */}
+      <div className="mt-10 border-t border-border pt-8">
+        <p className="text-caption uppercase tracking-[0.08em] text-ink-muted mb-4">
+          05 &nbsp; PWA INSTALL PROMPT (DISMISSIBLE · TR / EN)
+        </p>
+        <div className="grid gap-6 md:grid-cols-2">
+          <div>
+            <InstallPrompt locale={previewLocale} previewVariant="prompt" />
+            <p className="mt-2 text-caption text-ink-muted">
+              {isTr
+                ? "Destekleyen tarayıcılarda (beforeinstallprompt) · tek dokunuşla yükleme veya kapatma."
+                : "Supported browsers (beforeinstallprompt) · one-tap install or dismiss."}
+            </p>
+          </div>
+          <div>
+            <InstallPrompt locale={previewLocale} previewVariant="ios" />
+            <p className="mt-2 text-caption text-ink-muted">
+              {isTr
+                ? "iOS Safari ipucu · paylaşım menüsü üzerinden ana ekrana ekleme."
+                : "iOS Safari hint · Add to Home Screen via the Share menu."}
+            </p>
+          </div>
+        </div>
+      </div>
+
       {/* Layout Shell + Bottom Nav mobile preview mirroring 02-home.png */}
       <div className="mt-10 border-t border-border pt-8">
         <p className="text-caption uppercase tracking-[0.08em] text-ink-muted mb-4">
-          05 &nbsp; LAYOUT SHELL &amp; BOTTOM NAVIGATION (02-HOME.PNG DIRECTION)
+          06 &nbsp; LAYOUT SHELL &amp; BOTTOM NAVIGATION (02-HOME.PNG DIRECTION)
         </p>
         <div className="mx-auto max-w-[390px]">
           <SiteShell
