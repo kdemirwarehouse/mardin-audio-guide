@@ -31,3 +31,32 @@ export function unreferencedStatic(cached: readonly string[], referenced: Iterab
   for (const path of referenced) keep.add(normalizeStaticPath(path));
   return cached.filter((path) => path.startsWith("/_next/static/") && !keep.has(normalizeStaticPath(path)));
 }
+
+/**
+ * `url(...)` references in a stylesheet (fonts, images) as same-origin `/_next/static/...` paths. They are resolved
+ * against the stylesheet's own URL, because bundlers write them either absolute (`/_next/static/media/a.woff2`) or
+ * relative (`../media/a.woff2`). `data:` and cross-origin URLs are skipped: they need no caching or cannot be cached.
+ */
+export function extractCssUrls(css: string, cssUrl: string): string[] {
+  let base: URL;
+  try {
+    base = new URL(cssUrl);
+  } catch {
+    return [];
+  }
+  const found = new Set<string>();
+  for (const match of css.matchAll(/url\(\s*(["']?)([^"')\s]+)\1\s*\)/g)) {
+    const reference = match[2];
+    if (!reference || reference.startsWith("data:") || reference.startsWith("#")) continue;
+    let resolved: URL;
+    try {
+      resolved = new URL(reference, base);
+    } catch {
+      continue;
+    }
+    if (resolved.origin === base.origin && resolved.pathname.startsWith("/_next/static/")) {
+      found.add(normalizeStaticPath(resolved.pathname));
+    }
+  }
+  return [...found];
+}

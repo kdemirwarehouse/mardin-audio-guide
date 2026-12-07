@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractStaticUrls, normalizeStaticPath, unreferencedStatic } from "./assets";
+import { extractCssUrls, extractStaticUrls, normalizeStaticPath, unreferencedStatic } from "./assets";
 
 const HTML = `<!DOCTYPE html><html lang="tr"><head>
 <link rel="preload" href="/_next/static/media/8a1b2c3d-s.p.woff2" as="font" crossorigin="" type="font/woff2"/>
@@ -71,5 +71,30 @@ describe("unreferencedStatic", () => {
 
   it("with nothing referenced, every static file is unreferenced", () => {
     expect(unreferencedStatic(["/_next/static/a.js"], [])).toEqual(["/_next/static/a.js"]);
+  });
+});
+
+describe("extractCssUrls", () => {
+  const CSS_URL = "https://mag.example/_next/static/chunks/app.css";
+
+  it("resolves absolute and relative references against the stylesheet", () => {
+    const css = `@font-face{src:url(/_next/static/media/a.woff2) format("woff2")}
+      .x{background:url("../media/b.png?v=1")} .y{background:url('./c.svg')}`;
+    expect(extractCssUrls(css, CSS_URL)).toEqual([
+      "/_next/static/media/a.woff2",
+      "/_next/static/media/b.png",
+      "/_next/static/chunks/c.svg",
+    ]);
+  });
+
+  it("skips data URLs, fragments, other origins and files outside the static folder", () => {
+    const css = `a{background:url(data:image/png;base64,AAAA)} b{filter:url(#blur)}
+      c{background:url(https://cdn.example/x.png)} d{background:url(/icons/icon-192.png)}`;
+    expect(extractCssUrls(css, CSS_URL)).toEqual([]);
+  });
+
+  it("de-duplicates and survives a bad stylesheet URL", () => {
+    expect(extractCssUrls("a{b:url(/_next/static/media/a.woff2)} c{d:url(/_next/static/media/a.woff2)}", CSS_URL)).toHaveLength(1);
+    expect(extractCssUrls("a{b:url(/_next/static/media/a.woff2)}", "not a url")).toEqual([]);
   });
 });
