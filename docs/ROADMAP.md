@@ -59,7 +59,7 @@ Every task's acceptance criterion implicitly includes the Definition of Done in 
 | ID | Task | Owner | Depends on | Parallel with | Acceptance criterion | Status |
 |---|---|---|---|---|---|---|
 | T17 | Web app manifest, icons, install prompt UI, offline fallback page design | AG | T7 | T18 | Lighthouse "installable" passes | review |
-| T18 | Service worker: cache visited place pages + their audio; "save for offline" for a walking route | CC | T15, T17 | T19 | A visited place + audio opens in airplane mode | todo |
+| T18 | Service worker: cache visited place pages + their audio; "save for offline" for a walking route | CC | T15, T17 | T19 | A visited place + audio opens in airplane mode | review |
 
 ## Phase 6 — Quality
 
