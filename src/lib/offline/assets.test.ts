@@ -74,6 +74,23 @@ describe("unreferencedStatic", () => {
   });
 });
 
+describe("extractStaticUrls: exact matching", () => {
+  it("does not take a comma-separated neighbour as part of the path", () => {
+    expect(extractStaticUrls('["/_next/static/chunks/a.js","/_next/static/chunks/b.js"]')).toEqual([
+      "/_next/static/chunks/a.js",
+      "/_next/static/chunks/b.js",
+    ]);
+    expect(extractStaticUrls("/_next/static/chunks/a.js,/_next/static/chunks/b.js")).toEqual([
+      "/_next/static/chunks/a.js",
+      "/_next/static/chunks/b.js",
+    ]);
+  });
+
+  it("needs a real dot before the extension", () => {
+    expect(extractStaticUrls("/_next/static/chunks/abcXjs and /_next/static/chunks/ab-c.js")).toEqual(["/_next/static/chunks/ab-c.js"]);
+  });
+});
+
 describe("extractCssUrls", () => {
   const CSS_URL = "https://mag.example/_next/static/chunks/app.css";
 

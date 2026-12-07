@@ -3,13 +3,14 @@
 // Pure text functions: the worker reads the HTML / CSS and passes the text in.
 
 const EXTENSIONS = "js|css|woff2?|ttf|otf|wasm|png|svg|ico|json";
-const PATH_CHARS = "[A-Za-z0-9._~%@+\-/]";
+// The hyphen goes last so it is a literal "-", not a range; a template string needs "\\." for a literal dot in the RegExp.
+const PATH_CHARS = "[A-Za-z0-9._~%@+/-]";
 
 // 1. Absolute paths: <script src>, <link href>, `url(...)` inside CSS.
-const ABSOLUTE = new RegExp(`/_next/static/${PATH_CHARS}+?\.(?:${EXTENSIONS})(?!${PATH_CHARS})`, "g");
+const ABSOLUTE = new RegExp(`/_next/static/${PATH_CHARS}+?\\.(?:${EXTENSIONS})(?!${PATH_CHARS})`, "g");
 // 2. Chunk names inside the page's data stream (`"static/chunks/abc.js"`), which Next resolves against `/_next/`.
 //    The lookbehind skips the tail of an absolute path that rule 1 already took.
-const RELATIVE = new RegExp(`(?<![A-Za-z0-9/])static/(?:chunks|css|media)/${PATH_CHARS}+?\.(?:${EXTENSIONS})(?!${PATH_CHARS})`, "g");
+const RELATIVE = new RegExp(`(?<![A-Za-z0-9/])static/(?:chunks|css|media)/${PATH_CHARS}+?\\.(?:${EXTENSIONS})(?!${PATH_CHARS})`, "g");
 
 /** `/_next/static/chunks/a.js?dpl=x` -> `/_next/static/chunks/a.js` (hashed files never change, so the query is not part of the key). */
 export function normalizeStaticPath(path: string): string {
