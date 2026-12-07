@@ -91,6 +91,8 @@ If you want to check your own `.env.local` against these rules first: `npm run c
 - [ ] Open any pull request: a **Preview** URL appears on it, its build log says `prisma migrate deploy: skipped (Vercel preview/development deployment …)`, and the preview shows a copy of the data, not the production database.
 - [ ] Translation or audio generation that takes long (a long text) finishes without a timeout. If a 300 s limit is ever hit, tell the agent: the next step is a background job (ADR-020), or the Pro plan allows 800 s.
 
+İlk production deploy 2026-12-06; kontrol listesi 2026-12-07'de geçti.
+
 ## Things to know
 
 - **A PR that adds a migration:** its preview runs against a database branch that does *not* have the new tables (previews never migrate). Test such a PR locally with `npx prisma migrate dev`; the migration reaches production only after you merge, in that build.

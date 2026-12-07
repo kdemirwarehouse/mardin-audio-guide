@@ -73,7 +73,7 @@ Every task's acceptance criterion implicitly includes the Definition of Done in 
 | ID | Task | Owner | Depends on | Parallel with | Acceptance criterion | Status |
 |---|---|---|---|---|---|---|
 | T15c | TTS provider decision: fill `docs/tts/comparison.md`, write the decision under ADR-020 | HU | T15 | T19, T20 | Comparison sheet filled; decision recorded under ADR-020 | todo |
-| T21 | Production setup: Vercel project linked to GitHub, Neon prod branch + Vercel integration, Blob store connected, env vars, GitHub OAuth app for prod URL, preview deployments per PR. (Repo side — `prisma migrate deploy` in the build script / `vercel.json` — is prepared by CC in a normal PR.) | HU | T19, T20 | — | Production URL live; preview deploy on every PR; no secrets in repo | todo |
+| T21 | Production setup: Vercel project linked to GitHub, Neon prod branch + Vercel integration, Blob store connected, env vars, GitHub OAuth app for prod URL, preview deployments per PR. (Repo side — `prisma migrate deploy` in the build script / `vercel.json` — is prepared by CC in a normal PR.) | HU | T19, T20 | — | Production URL live; preview deploy on every PR; no secrets in repo | done |
 | T22 | Launch content: ≥ 10 places verified & published with audio; print QR sheet; smoke test on real phones in Mardin | CC + CX + owner | T21 | — | PRODUCT.md success criteria met | todo |
 
 ## Later (post-launch)

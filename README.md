@@ -3,6 +3,8 @@
 Bilingual (Turkish / English) audio guide for the historic buildings of Mardin.
 Scan a building's QR code, read or listen to its verified story in your language.
 
+Canlı site / Live site: https://mardin-audio-guide.vercel.app
+
 - Product: [PRODUCT.md](PRODUCT.md)
 - Contributor & agent rules: [AGENTS.md](AGENTS.md)
 - Roadmap: [docs/ROADMAP.md](docs/ROADMAP.md)
