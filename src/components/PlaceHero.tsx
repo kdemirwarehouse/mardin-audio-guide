@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { Locale } from "@/lib/i18n/config";
 import { LanguageSwitcher } from "./LanguageSwitcher";
@@ -51,11 +52,15 @@ export function PlaceHero({
         .join(" ")}
     >
       {coverImageUrl ? (
-        /* eslint-disable-next-line @next/next/no-img-element */
-        <img
+        <Image
           src={coverImageUrl}
           alt={title}
-          className="h-full w-full object-cover"
+          fill
+          priority
+          fetchPriority="high"
+          sizes="(max-width: 672px) 100vw, 672px"
+          unoptimized={!coverImageUrl.startsWith("/")}
+          className="object-cover"
         />
       ) : (
         <PlaceImagePlaceholder label={title} />
