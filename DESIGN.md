@@ -137,12 +137,16 @@ A **4 px** rhythm, with generous pauses.
 | `PlaceHero` | Place detail hero media frame (`docs/design/03-place.png`) with neutral stone placeholder fallback, 44 × 44 px circular back link, and overlaid `LanguageSwitcher`. |
 | `MarkdownContent` | Safe, zero-dependency Markdown renderer for place stories (paragraphs, shifted headings, lists, blockquotes, inline emphasis, safe links) maintaining the 16 px reading floor. |
 | `SourcesList` | Numbered, linked citation list (`Kaynaklar` / `Sources`) with sandstone number badges, metadata line (`author · publisher · year · locator`), and external link icons with ≥ 44 px touch targets. |
-| `SiteShell` & `BottomNav` | Mobile-first page shell (`narrow`, `reading`, or `wide` container widths; optional `hideHeader` for place detail pages) with top Mardin brand lockup + `LanguageSwitcher` and a 3-item bottom navigation bar (**Keşfet / Explore**, **Harita / Map**, **Hakkında / About**), each ≥ 44 px tall with surface active highlight. |
+| `SiteShell` & `BottomNav` | Mobile-first page shell (`narrow`, `reading`, or `wide` container widths; optional `hideHeader` for place detail pages; optional `activeTab={null}` for utility routes like `/offline`) with top Mardin brand lockup + `LanguageSwitcher`, optional unobtrusive `InstallPrompt` slot, and a 3-item bottom navigation bar (**Keşfet / Explore**, **Harita / Map**, **Hakkında / About**), each ≥ 44 px tall with surface active highlight. |
 | `EmptyState` | Calm `surface` card (`8 px` radius) with two built-in variants: `no-places` (*"Yapılar yakında burada olacak"*) and `empty-category` (*"Bu kategoride henüz yapı yok"*), plus optional reset action. |
+| `InstallPrompt` | Unobtrusive, dismissible TR/EN "Add to home screen" card (`8 px` radius on `surface`) shown only when `beforeinstallprompt` fires or on non-standalone iOS Safari; persists dismissal in `localStorage` (`try/catch`), hides automatically in standalone mode, and keeps all controls ≥ 44 × 44 px. |
 
 ---
 
-## 6. Verification
+## 6. PWA Foundations & Verification
+
+- **Manifest & icons (`public/manifest.webmanifest`, `public/icons/`):** Standalone web app manifest (`name: "Mardin Sesli Rehber"`, `start_url: "/tr"`, `theme_color: "#984C35"`, `background_color: "#F7F3EA"`) with SVG-generated stone-arch icons (`192×192`, `512×512`, maskable `192×192` & `512×512`, and `180×180` Apple touch icon).
+- **Offline fallback UI:** `/tr/offline` and `/en/offline` provide a static, DB-free calm stone-arch offline screen with live reconnection status, retry action, and return-to-home link (ready for T18 service worker precaching).
 
 Preview every token and component in both **Daylight** and **After sunset** themes at:
 - `/tr/_styleguide`

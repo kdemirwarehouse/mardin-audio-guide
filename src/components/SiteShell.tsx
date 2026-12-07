@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Locale } from "@/lib/i18n/config";
 import { BottomNav, type NavTab } from "./BottomNav";
+import { InstallPrompt } from "./InstallPrompt";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 
 export type SiteShellContainerSize = "narrow" | "reading" | "wide";
@@ -14,7 +15,7 @@ const CONTAINER_CLASSES: Record<SiteShellContainerSize, string> = {
 
 export interface SiteShellProps {
   locale: Locale;
-  activeTab?: NavTab;
+  activeTab?: NavTab | null;
   children: ReactNode;
   /** Controls the max content width (`narrow` = 576px, `reading` = 672px, `wide` = 896px). */
   containerSize?: SiteShellContainerSize;
@@ -22,6 +23,8 @@ export interface SiteShellProps {
   hideHeader?: boolean;
   /** Removes horizontal padding on `<main>` so a full-bleed hero can sit edge-to-edge on mobile. */
   flushMain?: boolean;
+  /** Controls whether the unobtrusive PWA install prompt can appear on installable browsers. */
+  showInstallPrompt?: boolean;
   /**
    * When true, renders with static header/bottom nav inside a framed container (used in `_styleguide`).
    */
@@ -38,6 +41,7 @@ export function SiteShell({
   containerSize = "narrow",
   hideHeader = false,
   flushMain = false,
+  showInstallPrompt = true,
   previewMode = false,
   onPreviewLocaleChange,
   onPreviewTabSelect,
@@ -103,6 +107,12 @@ export function SiteShell({
           .join(" ")}
       >
         {children}
+
+        {showInstallPrompt && !previewMode && (
+          <div className={flushMain ? "mt-8 px-4 sm:px-6" : "mt-8"}>
+            <InstallPrompt locale={locale} />
+          </div>
+        )}
       </main>
 
       <BottomNav

@@ -5,7 +5,7 @@ export type NavTab = "discover" | "map" | "about";
 
 export interface BottomNavProps {
   locale: Locale;
-  activeTab?: NavTab;
+  activeTab?: NavTab | null;
   /** Use `fixed` for real pages and `static` for styleguide / embedded previews. */
   position?: "fixed" | "static";
   /** Disable real route navigation when showing non-interactive or local tab previews. */

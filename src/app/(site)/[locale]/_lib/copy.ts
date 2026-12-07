@@ -16,6 +16,18 @@ export interface SiteCopy {
     getDirections: string;
     loadingLabel: string;
   };
+  offline: {
+    metaTitle: string;
+    metaDescription: string;
+    overline: string;
+    heading: string;
+    body: string;
+    streetNote: string;
+    reconnectedNotice: string;
+    retryAction: string;
+    retryingAction: string;
+    backHomeAction: string;
+  };
 }
 
 const COPY: Record<Locale, SiteCopy> = {
@@ -35,6 +47,19 @@ const COPY: Record<Locale, SiteCopy> = {
       getDirections: "Google Haritalar'da yol tarifi al",
       loadingLabel: "Yapı bilgileri yükleniyor",
     },
+    offline: {
+      metaTitle: "Çevrimdışı",
+      metaDescription: "İnternet bağlantısı şu anda kurulamıyor.",
+      overline: "BAĞLANTI YOK",
+      heading: "Şu an çevrimdışısınız",
+      body: "İnternet bağlantısı şu anda kurulamıyor. Bağlantınız geri geldiğinde sayfayı yeniden deneyebilir veya ana sayfaya dönebilirsiniz.",
+      streetNote:
+        "Mardin'in dar taş sokaklarında mobil sinyal zaman zaman zayıflayabilir. Birkaç adım sonra bağlantınız yenilenebilir.",
+      reconnectedNotice: "Bağlantı yeniden kuruldu. Sayfayı yenileyebilirsiniz.",
+      retryAction: "Tekrar dene",
+      retryingAction: "Yenileniyor…",
+      backHomeAction: "Ana sayfaya dön",
+    },
   },
   en: {
     home: {
@@ -51,6 +76,19 @@ const COPY: Record<Locale, SiteCopy> = {
       sourcesHeading: "Sources",
       getDirections: "Get directions in Google Maps",
       loadingLabel: "Loading place details",
+    },
+    offline: {
+      metaTitle: "Offline",
+      metaDescription: "You appear to be offline right now.",
+      overline: "NO CONNECTION",
+      heading: "You're currently offline",
+      body: "It looks like you're not connected to the internet right now. Try again once you're back online, or return to the home page.",
+      streetNote:
+        "Mobile signal can briefly dip along Mardin's narrow stone streets. Moving a few steps may restore your connection.",
+      reconnectedNotice: "Connection restored. You can reload this page now.",
+      retryAction: "Try again",
+      retryingAction: "Reloading…",
+      backHomeAction: "Back to home",
     },
   },
 };
