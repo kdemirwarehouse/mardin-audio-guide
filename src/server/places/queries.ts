@@ -17,7 +17,8 @@ import {
   toDetail,
   toSummary,
 } from "./internal";
-import type { PlaceDetailDTO, PlacePublicationDTO, PlaceSummaryDTO } from "./types";
+import { toManifestEntry } from "./manifest";
+import type { OfflineManifestEntryDTO, PlaceDetailDTO, PlacePublicationDTO, PlaceSummaryDTO } from "./types";
 
 /** All published places in `locale`, sorted by title. Unknown locale or no database => `[]`. */
 export async function getPublishedPlaces(locale: string): Promise<PlaceSummaryDTO[]> {
@@ -78,6 +79,28 @@ export async function getPublishedLocales(slug: string): Promise<Locale[]> {
     .filter(isPubliclyVisible)
     .map((row) => row.locale)
     .filter(isLocale);
+}
+
+/**
+ * Every publicly visible place in every locale, for "save offline" (T18). The list is empty when there is no database;
+ * the device treats an empty manifest as "unknown", never as "delete everything" (`planRefresh`).
+ */
+export async function getOfflineManifest(): Promise<OfflineManifestEntryDTO[]> {
+  cacheLife("hours");
+  cacheTag(PLACES_TAG);
+
+  const db = getDbOrNull();
+  if (!db) return [];
+
+  const rows = await db.placeTranslation.findMany({
+    where: { status: ContentStatus.PUBLISHED, place: { sources: { some: {} } } },
+    include: placeTranslationInclude,
+    orderBy: [{ locale: "asc" }, { title: "asc" }],
+  });
+
+  return rows
+    .filter((row) => isPubliclyVisible(row) && isLocale(row.locale))
+    .map((row) => toManifestEntry(toDetail(row, row.locale as Locale)));
 }
 
 /** Every publicly visible place with the locales it is published in. Feeds the sitemap. No database => `[]`. */
