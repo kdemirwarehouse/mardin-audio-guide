@@ -31,13 +31,14 @@ export const OFFLINE_MANIFEST_API = "/api/offline/manifest";
 /** Cache keys that are not real routes: one JSON record per saved place, in `CACHE_SAVED`. */
 export const SAVED_RECORD_PREFIX = "/__offline/saved/";
 
+/** localStorage key: when saved places were last compared with the server. */
+export const LAST_REFRESH_KEY = "mag-offline-last-refresh";
+
 /** Window <-> worker and tab <-> tab notifications. */
 export const BROADCAST_CHANNEL = "mag-offline";
 
-/** Window -> worker messages. */
-export type WorkerMessage =
-  | { type: "cache-audio"; url: string }
-  | { type: "refresh-saved"; manifest: ManifestEntry[] };
+/** Window -> worker messages. (Refreshing saved places is done by the page, in store.ts, not by the worker.) */
+export type WorkerMessage = { type: "cache-audio"; url: string };
 
 /** One place in the manifest that `GET /api/offline/manifest` returns (published places only, AGENTS.md §8). */
 export interface ManifestEntry {
@@ -61,7 +62,7 @@ export interface SavedRecord {
   /** Asset URLs this place's page needs (same-origin static files). */
   assets: string[];
   audioUrl: string | null;
-  /** Bytes stored for this place (page + assets that only it uses + audio). */
+  /** Bytes of this place's own content (page + audio). The shared app files are not counted; the device total comes from `navigator.storage.estimate()`. */
   bytes: number;
   savedAt: number;
 }
