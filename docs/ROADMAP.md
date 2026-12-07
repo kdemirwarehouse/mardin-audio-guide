@@ -65,7 +65,7 @@ Every task's acceptance criterion implicitly includes the Definition of Done in 
 
 | ID | Task | Owner | Depends on | Parallel with | Acceptance criterion | Status |
 |---|---|---|---|---|---|---|
-| T19 | Playwright e2e: QR redirect → place page → audio plays; admin publish flow (mocked auth); runs in CI | CX | T12, T15 | T18, T20 | e2e suite green in CI | review |
+| T19 | Playwright e2e: QR redirect → place page → audio plays; admin publish flow (mocked auth); runs in CI | CX | T12, T15 | T18, T20 | e2e suite green in CI | done |
 | T20 | Accessibility + performance pass (Lighthouse mobile ≥ 90, images optimised, fonts) | AG | T7, T16 | T19 | Report attached to PR | todo |
 
 ## Phase 7 — Launch on Vercel
