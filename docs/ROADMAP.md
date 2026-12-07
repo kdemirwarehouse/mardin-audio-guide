@@ -52,12 +52,14 @@ Every task's acceptance criterion implicitly includes the Definition of Done in 
 |---|---|---|---|---|---|---|
 | H2 | Create Vercel Blob store; put `BLOB_READ_WRITE_TOKEN` into `../mag-claude/.env.local` | HU | — | T13, T16 | Token present locally; store visible in the Vercel dashboard | done |
 | T15 | TTS pipeline: provider-agnostic `TtsProvider` interface; compare ≥ 2 providers on Turkish quality (ADR); generate MP3 once per published translation, upload to Vercel Blob, store `audioUrl` + `audioTextHash`; regenerate only when text changes; admin "regenerate audio" button | CC | T13, H2 | T16 | Re-publishing unchanged text makes zero TTS calls; audio plays from Blob URL | done |
-| T16 | Audio player component (play/pause, scrub, speed, remembers position, accessible) on place page | AG | T7 | T15 | Works with a static sample MP3; keyboard + screen-reader usable | review |
+| T16 | Audio player component (play/pause, scrub, speed, remembers position, accessible) on place page | AG | T7 | T15 | Works with a static sample MP3; keyboard + screen-reader usable | done |
 
 ## Phase 5 — Offline / PWA
 
 | ID | Task | Owner | Depends on | Parallel with | Acceptance criterion | Status |
 |---|---|---|---|---|---|---|
+| T17 | Web app manifest, icons, install prompt UI, offline fallback page design | AG | T7 | T18 | Lighthouse "installable" passes | done |
+| T18 | Service worker: cache visited place pages + their audio; "save for offline" for a walking route | CC | T15, T17 | T19 | A visited place + audio opens in airplane mode | todo |
 | T17 | Web app manifest, icons, install prompt UI, offline fallback page design | AG | T7 | T18 | Lighthouse "installable" passes | review |
 | T18 | Service worker: cache visited place pages + their audio; "save for offline" for a walking route | CC | T15, T17 | T19 | A visited place + audio opens in airplane mode | review |
 
@@ -66,7 +68,7 @@ Every task's acceptance criterion implicitly includes the Definition of Done in 
 | ID | Task | Owner | Depends on | Parallel with | Acceptance criterion | Status |
 |---|---|---|---|---|---|---|
 | T19 | Playwright e2e: QR redirect → place page → audio plays; admin publish flow (mocked auth); runs in CI | CX | T12, T15 | T18, T20 | e2e suite green in CI | done |
-| T20 | Accessibility + performance pass (Lighthouse mobile ≥ 90, images optimised, fonts) | AG | T7, T16 | T19 | Report attached to PR | todo |
+| T20 | Accessibility + performance pass (Lighthouse mobile ≥ 90, images optimised, fonts) | AG | T7, T16 | T19 | Report attached to PR | review |
 
 ## Phase 7 — Launch on Vercel
 

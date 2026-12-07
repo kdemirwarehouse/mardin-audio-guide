@@ -109,6 +109,12 @@
     outline: 2px solid var(--secondary);
     outline-offset: 2px;
   }
+
+  /* Keep keyboard-focused elements clear of sticky mobile controls and bottom nav */
+  :where(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])) {
+    scroll-margin-top: 5.5rem;
+    scroll-margin-bottom: 6rem;
+  }
 }
 
 /* Editorial typography scale from DESIGN.md */

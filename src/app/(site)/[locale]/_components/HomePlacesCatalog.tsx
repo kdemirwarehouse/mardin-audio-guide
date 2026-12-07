@@ -3,12 +3,10 @@
 import { useState } from "react";
 import type { Locale } from "@/lib/i18n/config";
 import type { PlaceSummaryDTO } from "@/server/places";
-import {
-  CategoryFilterBar,
-  EmptyState,
-  PlaceCard,
-  type CategoryFilterValue,
-} from "@/components";
+import { CategoryFilterBar } from "@/components/CategoryFilterBar";
+import { EmptyState } from "@/components/EmptyState";
+import { PlaceCard } from "@/components/PlaceCard";
+import type { CategoryFilterValue } from "@/components/categories";
 import { getSiteCopy } from "../_lib/copy";
 
 export interface HomePlacesCatalogProps {
@@ -57,7 +55,7 @@ export function HomePlacesCatalog({ places, locale }: HomePlacesCatalogProps) {
           />
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6">
-            {filteredPlaces.map((place) => (
+            {filteredPlaces.map((place, index) => (
               <PlaceCard
                 key={place.slug}
                 title={place.title}
@@ -66,6 +64,7 @@ export function HomePlacesCatalog({ places, locale }: HomePlacesCatalogProps) {
                 period={place.period}
                 summary={place.summary}
                 coverImageUrl={place.coverImageUrl}
+                priority={index === 0}
                 href={`/${locale}/places/${place.slug}`}
                 isMachineTranslated={place.isMachineTranslated}
                 hasAudio={false}

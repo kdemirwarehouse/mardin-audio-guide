@@ -66,7 +66,7 @@ export function LanguageSwitcher({ locale, onSelect, className = "" }: LanguageS
             key={code}
             type="button"
             lang={code}
-            aria-label={localeNames[code]}
+            aria-label={`${code.toUpperCase()} — ${localeNames[code]}`}
             aria-pressed={isActive}
             onClick={() => handleSwitch(code)}
             className={[

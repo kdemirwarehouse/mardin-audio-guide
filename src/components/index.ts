@@ -9,8 +9,10 @@ export {
 } from "./categories";
 export {
   CategoryFilterBar,
-  CategoryTag,
   type CategoryFilterBarProps,
+} from "./CategoryFilterBar";
+export {
+  CategoryTag,
   type CategoryTagProps,
 } from "./CategoryTag";
 export { EmptyState, type EmptyStateProps, type EmptyStateVariant } from "./EmptyState";

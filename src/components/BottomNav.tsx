@@ -121,6 +121,7 @@ export function BottomNav({
             <Link
               key={item.id}
               href={item.href}
+              prefetch={item.id === "discover"}
               aria-current={isActive ? "page" : undefined}
               className={itemClasses}
             >

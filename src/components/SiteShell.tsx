@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Locale } from "@/lib/i18n/config";
 import { BottomNav, type NavTab } from "./BottomNav";
-import { InstallPrompt } from "./InstallPrompt";
+import { InstallPromptLoader } from "./InstallPromptLoader";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 
 export type SiteShellContainerSize = "narrow" | "reading" | "wide";
@@ -48,6 +48,7 @@ export function SiteShell({
   className = "",
 }: SiteShellProps) {
   const subtitle = locale === "tr" ? "Sesli Rehber" : "Audio Guide";
+  const skipToContentLabel = locale === "tr" ? "Ana içeriğe atla" : "Skip to main content";
   const maxWidthClass = CONTAINER_CLASSES[containerSize];
 
   const brandContent = (
@@ -69,6 +70,15 @@ export function SiteShell({
         .filter(Boolean)
         .join(" ")}
     >
+      {!previewMode && (
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:inline-flex focus:min-h-[44px] focus:items-center focus:rounded-[6px] focus:bg-primary focus:px-4 focus:text-sm focus:font-medium focus:text-on-primary"
+        >
+          {skipToContentLabel}
+        </a>
+      )}
+
       {!hideHeader && (
         <header className="w-full bg-bg">
           <div
@@ -97,23 +107,30 @@ export function SiteShell({
       )}
 
       <main
+        id={previewMode ? undefined : "main-content"}
+        tabIndex={previewMode ? undefined : -1}
         className={[
-          "mx-auto w-full flex-1",
+          "mx-auto w-full flex-1 focus:outline-none",
           maxWidthClass,
           flushMain ? "" : "px-4 sm:px-6",
-          previewMode ? "pb-6" : "pb-28",
+          previewMode ? "pb-6" : showInstallPrompt ? "pb-8" : "pb-28",
         ]
           .filter(Boolean)
           .join(" ")}
       >
         {children}
-
-        {showInstallPrompt && !previewMode && (
-          <div className={flushMain ? "mt-8 px-4 sm:px-6" : "mt-8"}>
-            <InstallPrompt locale={locale} />
-          </div>
-        )}
       </main>
+
+      {showInstallPrompt && !previewMode && (
+        <div
+          className={[
+            "mx-auto w-full px-4 pb-28 sm:px-6",
+            maxWidthClass,
+          ].join(" ")}
+        >
+          <InstallPromptLoader locale={locale} />
+        </div>
+      )}
 
       <BottomNav
         locale={locale}

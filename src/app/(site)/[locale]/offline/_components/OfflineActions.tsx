@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import type { Locale } from "@/lib/i18n/config";
-import { Button } from "@/components";
+import { Button } from "@/components/Button";
 import { getSiteCopy } from "../../_lib/copy";
 
 export interface OfflineActionsProps {
