@@ -1,7 +1,7 @@
 // The service worker (T18, ADR-022). Compiled by build.ts into public/sw.js. Every decision about WHAT to do lives in
 // the pure modules next to it (routing, fallback, assets, freshness); this file only talks to the browser.
 import { LOCALE_COOKIE, locales } from "@/lib/i18n/config";
-import { extractCssUrls, extractStaticUrls } from "../assets";
+import { collectStaticClosure, extractStaticUrls } from "../assets";
 import {
   CACHE_AUDIO,
   CACHE_PAGES,
@@ -87,15 +87,6 @@ function isOfflinePage(path: string): boolean {
 // install: keep the offline page (both languages) and what it needs, so there is always something to show.
 // ---------------------------------------------------------------------------------------------------------------------
 
-async function fetchText(url: string): Promise<string | null> {
-  try {
-    const response = await fetch(url, { cache: "reload" });
-    return response.ok ? await response.text() : null;
-  } catch {
-    return null;
-  }
-}
-
 async function precacheStaticFile(path: string): Promise<void> {
   const key = stripQuery(keyFor(path));
   if (await lookup(key, [CACHE_STATIC])) return;
@@ -117,12 +108,21 @@ async function precache(): Promise<void> {
     }),
   );
 
-  const assets = new Set<string>(htmlTexts.flatMap((html) => extractStaticUrls(html)));
-  // Fonts and images are named inside the stylesheets, not in the page.
-  for (const path of [...assets].filter((p) => p.endsWith(".css"))) {
-    const css = await fetchText(keyFor(path));
-    if (css) for (const nested of extractCssUrls(css, keyFor(path))) assets.add(nested);
-  }
+  // Scripts and stylesheets are read once, and kept while they are read; they name more files (a font in a stylesheet,
+  // a chunk loaded later), which `collectStaticClosure` follows.
+  const readAndKeep = async (path: string): Promise<string | null> => {
+    const key = stripQuery(keyFor(path));
+    const cached = await lookup(key, [CACHE_STATIC]);
+    if (cached) return cached.clone().text();
+    const response = await fetch(key);
+    if (!response.ok) return null;
+    if (storable(response, "static")) await put(CACHE_STATIC, key, response.clone());
+    return response.text();
+  };
+  const assets = await collectStaticClosure(
+    htmlTexts.flatMap((html) => extractStaticUrls(html)),
+    readAndKeep,
+  );
 
   await Promise.allSettled([...PRECACHE_FILES, ...assets].map(precacheStaticFile));
 }
@@ -163,13 +163,14 @@ async function firstCached(paths: readonly string[]): Promise<{ path: string; re
   return null;
 }
 
-/** Keeps a page the visitor opened, so it opens again offline. A saved place keeps being refreshed in the saved cache. */
+/**
+ * Keeps a page the visitor opened, so it opens again offline. A saved place is left alone: its page and the files it
+ * needs were stored together, and only the refresh step replaces them together (a newer page could name chunks that
+ * were never downloaded).
+ */
 async function storePage(path: string, response: Response): Promise<void> {
   const key = keyFor(path);
-  if (await lookup(key, [CACHE_SAVED])) {
-    await put(CACHE_SAVED, key, response);
-    return;
-  }
+  if (await lookup(key, [CACHE_SAVED])) return;
   if (isOfflinePage(path)) {
     await put(CACHE_STATIC, key, response);
     return;
