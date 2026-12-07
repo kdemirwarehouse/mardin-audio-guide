@@ -30,8 +30,6 @@ export const OFFLINE_MANIFEST_API = "/api/offline/manifest";
 
 /** Cache keys that are not real routes: one JSON record per saved place, in `CACHE_SAVED`. */
 export const SAVED_RECORD_PREFIX = "/__offline/saved/";
-/** Metadata for the audio cache (when each file was stored), in `CACHE_AUDIO`. */
-export const AUDIO_STAMP_PREFIX = "/__offline/audio-stamp/";
 
 /** Window <-> worker and tab <-> tab notifications. */
 export const BROADCAST_CHANNEL = "mag-offline";

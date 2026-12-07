@@ -3,19 +3,24 @@
 import { LOCALE_COOKIE, locales } from "@/lib/i18n/config";
 import { extractCssUrls, extractStaticUrls } from "../assets";
 import {
+  CACHE_AUDIO,
   CACHE_PAGES,
   CACHE_PREFIX,
   CACHE_SAVED,
   CACHE_STATIC,
   CURRENT_CACHES,
+  MAX_AUDIO_ENTRIES,
   MAX_PAGE_ENTRIES,
   NETWORK_TIMEOUT_MS,
   offlinePath,
+  type WorkerMessage,
 } from "../config";
 import { fallbackPaths, type LocalePreference } from "../fallback";
 import { entriesToEvict } from "../freshness";
+import { respondWithRange } from "../range";
 import { classifyRequest, describeResponse, isStorableResponse, pageCachePath, type RequestPlan, type StorePurpose } from "../routing";
-import type { ExtendableEventLike, FetchEventLike, WorkerScope } from "./types";
+import { isBlobAudioUrl } from "@/lib/tts/blob-url";
+import type { ExtendableEventLike, FetchEventLike, MessageEventLike, WorkerScope } from "./types";
 
 const sw = self as unknown as WorkerScope;
 
@@ -246,6 +251,49 @@ async function handleStatic(event: FetchEventLike, revalidate: boolean): Promise
   return response;
 }
 
+// ---------------------------------------------------------------------------------------------------------------------
+// audio
+// ---------------------------------------------------------------------------------------------------------------------
+
+/**
+ * An MP3 from our Blob store. When the whole file is cached it answers from there, with a real `206` for every byte
+ * range (an <audio> element asks for ranges to start and to seek); otherwise the request goes to the network untouched.
+ */
+async function handleAudio(event: FetchEventLike): Promise<Response> {
+  const hit = await lookup(event.request.url, [CACHE_SAVED, CACHE_AUDIO]);
+  if (!hit) return fetch(event.request);
+  return respondWithRange(hit, event.request.headers.get("range"));
+}
+
+const audioDownloads = new Set<string>();
+
+/**
+ * Downloads a whole MP3 into the audio cache, once the visitor has pressed play ("download on play", ADR-022 §6).
+ * A plain CORS GET with no custom header: the Blob store answers it with `Access-Control-Allow-Origin: *` but refuses a
+ * preflight (405), so a `Range` header would fail. The response stays readable (not opaque), so it can be sliced later.
+ */
+async function cacheAudio(url: string): Promise<void> {
+  if (!isBlobAudioUrl(url) || audioDownloads.has(url)) return;
+  if (await lookup(url, [CACHE_SAVED, CACHE_AUDIO])) return;
+
+  audioDownloads.add(url);
+  try {
+    const response = await fetch(url, { mode: "cors", credentials: "omit" });
+    if (!storable(response, "audio")) return;
+    await put(CACHE_AUDIO, url, response);
+    await trim(CACHE_AUDIO, MAX_AUDIO_ENTRIES);
+  } finally {
+    audioDownloads.delete(url);
+  }
+}
+
+function readMessage(data: unknown): WorkerMessage | null {
+  if (typeof data !== "object" || data === null) return null;
+  const message = data as { type?: unknown; url?: unknown };
+  if (message.type === "cache-audio" && typeof message.url === "string") return { type: "cache-audio", url: message.url };
+  return null;
+}
+
 sw.addEventListener("install", (event: ExtendableEventLike) => {
   event.waitUntil(precache().then(() => sw.skipWaiting()));
 });
@@ -265,13 +313,21 @@ sw.addEventListener("fetch", (event: FetchEventLike) => {
     case "static":
       event.respondWith(handleStatic(event, plan.revalidate));
       return;
+    case "audio":
+      event.respondWith(handleAudio(event));
+      return;
     case "page":
     case "qr":
     case "shell":
       event.respondWith(handleNavigation(event, plan));
       return;
     default:
-      // "bypass", and "audio" until it is handled: not calling respondWith leaves the request to the browser.
+      // "bypass": not calling respondWith leaves the request to the browser, as if there were no worker.
       return;
   }
+});
+
+sw.addEventListener("message", (event: MessageEventLike) => {
+  const message = readMessage(event.data);
+  if (message?.type === "cache-audio") event.waitUntil(cacheAudio(message.url).catch(noop));
 });
