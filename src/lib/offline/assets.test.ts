@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractCssUrls, extractStaticUrls, normalizeStaticPath, unreferencedStatic } from "./assets";
+import { collectStaticClosure, extractCssUrls, extractStaticUrls, normalizeStaticPath, unreferencedStatic } from "./assets";
 
 const HTML = `<!DOCTYPE html><html lang="tr"><head>
 <link rel="preload" href="/_next/static/media/8a1b2c3d-s.p.woff2" as="font" crossorigin="" type="font/woff2"/>
@@ -113,5 +113,54 @@ describe("extractCssUrls", () => {
   it("de-duplicates and survives a bad stylesheet URL", () => {
     expect(extractCssUrls("a{b:url(/_next/static/media/a.woff2)} c{d:url(/_next/static/media/a.woff2)}", CSS_URL)).toHaveLength(1);
     expect(extractCssUrls("a{b:url(/_next/static/media/a.woff2)}", "not a url")).toEqual([]);
+  });
+});
+
+describe("collectStaticClosure", () => {
+  const files: Record<string, string> = {
+    "/_next/static/chunks/main.js": 'load("static/chunks/map.js"); other("/_next/static/css/app.css")',
+    "/_next/static/chunks/map.js": 'import("static/chunks/leaflet.js")',
+    "/_next/static/chunks/leaflet.js": "// no more references",
+    "/_next/static/css/app.css": "@font-face{src:url(../media/font.woff2)}",
+  };
+  const read = async (path: string): Promise<string | null> => files[path] ?? null;
+
+  it("follows references from script to script and from a stylesheet to its fonts", async () => {
+    const all = await collectStaticClosure(["/_next/static/chunks/main.js?dpl=1"], read);
+    expect(all.sort()).toEqual(
+      [
+        "/_next/static/chunks/main.js",
+        "/_next/static/chunks/map.js",
+        "/_next/static/chunks/leaflet.js",
+        "/_next/static/css/app.css",
+        "/_next/static/media/font.woff2",
+      ].sort(),
+    );
+  });
+
+  it("lists a file it cannot read but does not fail", async () => {
+    const all = await collectStaticClosure(["/_next/static/chunks/missing.js"], read);
+    expect(all).toEqual(["/_next/static/chunks/missing.js"]);
+  });
+
+  it("survives a reader that throws and reference cycles", async () => {
+    const cyclic: Record<string, string> = {
+      "/_next/static/chunks/a.js": 'x("static/chunks/b.js")',
+      "/_next/static/chunks/b.js": 'x("static/chunks/a.js")',
+    };
+    const all = await collectStaticClosure(["/_next/static/chunks/a.js", "/_next/static/chunks/boom.js"], async (path) => {
+      if (path.endsWith("boom.js")) throw new Error("network");
+      return cyclic[path] ?? null;
+    });
+    expect(all.sort()).toEqual(["/_next/static/chunks/a.js", "/_next/static/chunks/b.js", "/_next/static/chunks/boom.js"]);
+  });
+
+  it("stops at the limit", async () => {
+    const many = Array.from({ length: 50 }, (_, i) => `/_next/static/chunks/c${i}.js`);
+    expect(await collectStaticClosure(many, read, 10)).toHaveLength(10);
+  });
+
+  it("ignores anything outside the static folder", async () => {
+    expect(await collectStaticClosure(["/icons/icon-192.png", "/api/offline/manifest"], read)).toEqual([]);
   });
 });

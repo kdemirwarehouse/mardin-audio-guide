@@ -61,3 +61,41 @@ export function extractCssUrls(css: string, cssUrl: string): string[] {
   }
   return [...found];
 }
+
+/** Safety stop for `collectStaticClosure`: an app's chunk graph is a few dozen files, never hundreds. */
+export const MAX_STATIC_FILES = 400;
+
+/**
+ * Every static file a page needs, including the ones only named inside other files: a script that loads a map chunk
+ * later, a stylesheet that names a font. Starts from `roots` (what the HTML lists) and reads each JS / CSS file with
+ * `readText` (from the network or from a cache) to find more, level by level. Files it cannot read are still listed.
+ */
+export async function collectStaticClosure(
+  roots: Iterable<string>,
+  readText: (path: string) => Promise<string | null>,
+  limit: number = MAX_STATIC_FILES,
+): Promise<string[]> {
+  const seen = new Set<string>();
+  let frontier: string[] = [];
+  const add = (path: string): void => {
+    const normal = normalizeStaticPath(path);
+    if (!normal.startsWith("/_next/static/") || seen.has(normal) || seen.size >= limit) return;
+    seen.add(normal);
+    frontier.push(normal);
+  };
+
+  for (const root of roots) add(root);
+
+  while (frontier.length > 0) {
+    const level = frontier.filter((path) => /\.(?:js|css)$/.test(path));
+    frontier = [];
+    const texts = await Promise.all(level.map((path) => readText(path).catch(() => null)));
+    level.forEach((path, index) => {
+      const text = texts[index];
+      if (!text) return;
+      for (const found of extractStaticUrls(text)) add(found);
+      if (path.endsWith(".css")) for (const found of extractCssUrls(text, new URL(path, "https://offline.invalid").href)) add(found);
+    });
+  }
+  return [...seen];
+}
