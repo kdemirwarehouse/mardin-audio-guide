@@ -66,7 +66,10 @@ export function PlaceHero({
         <PlaceImagePlaceholder label={title} />
       )}
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between gap-3 p-4">
+      <nav
+        aria-label={locale === "tr" ? "Yapı sayfası üst gezinme" : "Place page navigation"}
+        className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between gap-3 p-4"
+      >
         <Link
           href={backHref}
           aria-label={resolvedBackLabel}
@@ -81,7 +84,7 @@ export function PlaceHero({
             className="bg-surface/92 backdrop-blur-[4px]"
           />
         </div>
-      </div>
+      </nav>
     </div>
   );
 }
