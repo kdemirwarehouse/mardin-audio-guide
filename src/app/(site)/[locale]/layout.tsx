@@ -10,7 +10,7 @@ import "../../globals.css";
 
 const lora = Lora({
   subsets: ["latin", "latin-ext"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "500"],
   variable: "--font-lora",
   display: "swap",
 });
