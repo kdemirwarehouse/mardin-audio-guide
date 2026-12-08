@@ -114,6 +114,7 @@ async function main() {
     };
     await node(["node_modules/prisma/build/index.js", "migrate", "deploy"], env);
     await node(["--import", "tsx", "tests/e2e/seed.ts"], env);
+    await node(["--import", "tsx", "src/lib/offline/sw/build.ts"], env);
     await node(["node_modules/next/dist/bin/next", "build"], env);
     await node(["node_modules/@playwright/test/cli.js", "test", ...process.argv.slice(2)], env);
   } finally {

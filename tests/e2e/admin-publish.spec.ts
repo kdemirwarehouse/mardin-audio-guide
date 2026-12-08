@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { encode } from "next-auth/jwt";
+import { signInAdmin } from "./admin-session";
 import { reviewPlace, source } from "./data";
 
 async function publish(page: Page) {
@@ -8,19 +8,7 @@ async function publish(page: Page) {
 }
 
 test("an admin must link a source before publishing", async ({ page, context, request, baseURL }) => {
-  const secret = process.env.AUTH_SECRET;
-  if (!secret || !baseURL) throw new Error("The E2E runner must provide an isolated Auth.js secret and URL.");
-  const name = "authjs.session-token";
-  await context.addCookies([{
-    name,
-    value: await encode({
-      secret, salt: name, maxAge: 600,
-      token: { email: "admin@example.invalid", name: "TODO Test Admin" },
-    }),
-    url: baseURL,
-    httpOnly: true,
-    sameSite: "Lax",
-  }]);
+  await signInAdmin(context, baseURL);
 
   const qrPath = `/p/${reviewPlace.slug}`;
   await page.goto(`/admin/places/${reviewPlace.id}/review`);
