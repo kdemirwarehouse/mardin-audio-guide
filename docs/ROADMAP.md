@@ -59,16 +59,14 @@ Every task's acceptance criterion implicitly includes the Definition of Done in 
 | ID | Task | Owner | Depends on | Parallel with | Acceptance criterion | Status |
 |---|---|---|---|---|---|---|
 | T17 | Web app manifest, icons, install prompt UI, offline fallback page design | AG | T7 | T18 | Lighthouse "installable" passes | done |
-| T18 | Service worker: cache visited place pages + their audio; "save for offline" for a walking route | CC | T15, T17 | T19 | A visited place + audio opens in airplane mode | todo |
-| T17 | Web app manifest, icons, install prompt UI, offline fallback page design | AG | T7 | T18 | Lighthouse "installable" passes | review |
-| T18 | Service worker: cache visited place pages + their audio; "save for offline" for a walking route | CC | T15, T17 | T19 | A visited place + audio opens in airplane mode | review |
+| T18 | Service worker: cache visited place pages + their audio; "save for offline" for a walking route | CC | T15, T17 | T19 | A visited place + audio opens in airplane mode | done |
 
 ## Phase 6 — Quality
 
 | ID | Task | Owner | Depends on | Parallel with | Acceptance criterion | Status |
 |---|---|---|---|---|---|---|
 | T19 | Playwright e2e: QR redirect → place page → audio plays; admin publish flow (mocked auth); runs in CI | CX | T12, T15 | T18, T20 | e2e suite green in CI | done |
-| T20 | Accessibility + performance pass (Lighthouse mobile ≥ 90, images optimised, fonts) | AG | T7, T16 | T19 | Report attached to PR | review |
+| T20 | Accessibility + performance pass (Lighthouse mobile ≥ 90, images optimised, fonts) | AG | T7, T16 | T19 | Report attached to PR | done |
 
 ## Phase 7 — Launch on Vercel
 

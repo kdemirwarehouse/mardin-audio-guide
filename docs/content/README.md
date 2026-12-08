@@ -1,0 +1,83 @@
+# İçerik hazırlama rehberi (T22)
+
+Bu rehber, 10 yapının Türkçe metnini hazırlayan kişi içindir. Metin önce **taslak** olarak içe aktarılır, sonra yönetici inceleyip yayınlar. Kurallar [AGENTS.md §8](../../AGENTS.md) ile uyumludur.
+
+## 1. Kaynak kuralı
+
+**Kaynaksız bilgi yayınlanmaz.** Sunucu, en az bir kaynağı olmayan yapının yayınlanmasını reddeder; ama asıl denetim yazarın işidir.
+
+Güvenilir kaynaklar:
+
+- **Resmî kurumlar:** Kültür ve Turizm Bakanlığı, Mardin Valiliği ve Belediyesi, Vakıflar Genel Müdürlüğü, koruma kurulu kararları ve tescil belgeleri.
+- **Müzeler:** Mardin Müzesi ve diğer resmî müzelerin yayınları ve künyeleri.
+- **Akademik kaynaklar:** hakemli dergi makaleleri, üniversite yayınları, doktora ve yüksek lisans tezleri, bilimsel kitaplar.
+
+Güvenilir sayılmayanlar: yazarı belli olmayan bloglar, forumlar, seyahat siteleri, sosyal medya, kaynağı gösterilmeyen vikipedi cümleleri, yapay zekâ çıktısı. Bunlar yalnızca "nereye bakmalı" ipucudur; bilgi güvenilir bir kaynakta doğrulanmadan metne girmez.
+
+Kurallar:
+
+1. Metindeki **her tarih, isim, mimar, ölçü ve olay** en az bir kaynağa bağlanmalı. Bağlayamıyorsan metne yazma.
+2. Kaynaklar birbiriyle çelişiyorsa kesin konuşma ("1300'lerde" gibi aralık ver) veya çelişkiyi yönetici notuna yaz.
+3. Her kaynak için `title` zorunludur. Elindeyse `author`, `year`, `url` ve `locator` (sayfa veya bölüm) de ekle; yönetici doğrulayabilsin.
+4. Aynı kaynağın birden çok sayfasını ayrı kaynak yapma; sayfaları tek `locator` alanında birleştir. Aynı kaynağı iki kez yazarsan içe aktarma hata verir.
+5. Uydurma yok. Emin olmadığın bilgi yerine `TODO` bırak; `TODO` içeren dosya yayına gitmemeli.
+6. Araştırmayı yapay zekâ yaptıysa `origin` değeri `AI_RESEARCHED`; metni sen yazdın veya düzelttiysen `HUMAN`.
+
+## 2. Sesli okumaya uygun yazım
+
+Metin ekranda okunacak ve sentetik sesle seslendirilecek. Kulakla anlaşılmayan cümle kötü cümledir.
+
+**Uzunluk.** Hedef anlatım 2–3 dakika. Sentetik Türkçe ses dakikada yaklaşık 130–150 kelime okur; yani `body` için **yaklaşık 300–450 kelime**. `summary` 1–2 cümle olsun (yaklaşık 25–40 kelime). Üretilen sesi dinleyip süreyi doğrula, gerekirse kısalt.
+
+**Cümle.**
+
+- Kısa cümle kur: ortalama 12–18 kelime, en çok 25.
+- Bir cümlede tek fikir. Uzun ara cümle, parantez ve noktalı virgülden kaçın; ses bunları doğru vurgulayamaz.
+- Etken yapıyı tercih et ("Medrese 14. yüzyılda yapıldı" yerine "Artuklu hükümdarı medreseyi yaptırdı", ancak yalnızca kaynak söylüyorsa).
+- Parantez içine bilgi gömme; ayrı cümle yap.
+
+**Sayılar ve tarihler.**
+
+- Yıllar rakamla yazılır, tam biçimde: "1385", "'85" değil. Ses "bin üç yüz seksen beş" okur.
+- Yüzyıl: "14. yüzyıl" veya "on dördüncü yüzyıl". Roma rakamı (XIV.) kullanma.
+- Aralık: "1385 ile 1390 arasında" yaz; "1385-1390" tire ile yazma, ses "eksi" diyebilir.
+- Küçük sayıları yazıyla ("üç kapı", "iki avlu"), büyük ölçüleri rakamla yaz ("120 metre"). Birimi açık yaz: "m" yerine "metre".
+- Tahmini tarihte "yaklaşık", "sonrasında", "kaynaklara göre" gibi ifadeleri açıkça kullan.
+
+**Kısaltmalardan kaçın.** "vb.", "örn.", "M.Ö.", "M.S.", "Müd.", "St." gibi kısaltmalar yazma; açık yaz ("ve benzeri", "milattan önce"). Rakam + simge de sorunlu: "%20" yerine "yüzde yirmi", "No: 5" yerine "beş numara".
+
+**Özel adlar ve telaffuz.**
+
+- Özel adı her yerde aynı biçimde yaz (ör. hep aynı imla).
+- Sesin yanlış okuyabileceği adlar (Süryanice, Arapça, Kürtçe adlar; yabancı kökenli yer adları) için hazırlayan kişi bir **telaffuz notu** düşer. Bu not `body` içine **girmez**; yönetici ve TTS işi için yapı başına ayrı bir not (PR açıklaması veya yöneticiye iletilen liste) olarak verilir. Örnek biçim: `Ad — okunuşu — hece vurgusu`.
+- Gerekirse sesin doğru okuması için adı metinde okunuşa yakın yazma kararını yöneticiyle ver; kendi başına imlayı bozma.
+- Tırnak, emoji, özel simge ve Markdown süsü kullanma; ses bunları okuyabilir veya atlayabilir.
+
+## 3. Slug kuralları
+
+- Yalnızca **küçük ASCII harf ve rakam**; sözcükler arası tek tire (`^[a-z0-9]+(?:-[a-z0-9]+)*$`).
+- **Türkçe karakter yok:** ç→c, ğ→g, ı→i, ö→o, ş→s, ü→u. Örnek: "Kasımiye Medresesi" → `kasimiye-medresesi`.
+- Kısa ve açık olsun; "ve", "ın" gibi dolgu sözcükleri atla.
+- **Kalıcıdır.** QR kod basıldıktan sonra slug değişirse basılı kodlar bozulur. Basıma gitmeden önce yöneticiyle onayla; sonradan değiştirme.
+- Her yapının slug'ı benzersiz olmalı.
+
+## 4. Şablon ve içe aktarma
+
+1. [`sablon.json`](sablon.json) dosyasını `data/places/<slug>.json` olarak kopyala (dosya adı slug ile aynı olsun). Şablonun kendisini `data/places/` içine koyma.
+2. Tüm `TODO` alanlarını doldur; sayısal alanlar: `latitude`, `longitude` (ondalık derece; yer imi 0 değeri sahtedir) ve kaynak `year`. Kaynak yılı yoksa `year` satırını sil. Kullanılmayan `url`, `author`, `locator` satırlarını da sil; boş metin bırakma.
+3. `category` şunlardan biri: `MOSQUE`, `CHURCH`, `MONASTERY`, `MADRASA`, `MANSION`, `CARAVANSERAI`, `BATH`, `FORTIFICATION`, `MUSEUM`, `OTHER`.
+4. `body` Markdown kabul eder ama sesli okuma için düz paragraf kullan.
+5. `npm run import` ile doğrula ve aktar. Hata dosya adıyla gösterilir. Alan kuralları: [`data/README.md`](../../data/README.md), şema: [`scripts/import/schema.ts`](../../scripts/import/schema.ts), sahte örnek: [`prisma/seed/ornek-yapi.json`](../../prisma/seed/ornek-yapi.json).
+
+Aktarılan her yapı **taslak** olur. İnceleme, yayınlama ve İngilizce makine çevirisi yöneticiye aittir.
+
+## 5. Teslimden önce kontrol listesi
+
+- [ ] Her bilgi bir kaynağa bağlı; en az bir kaynak var.
+- [ ] Dosyada `TODO` veya `Lorem ipsum` kalmadı.
+- [ ] `body` yaklaşık 300–450 kelime; cümleler kısa.
+- [ ] Kısaltma, parantez ve tire aralığı yok; sayı ve tarihler okunabilir yazılmış.
+- [ ] Zor özel adların telaffuz notu hazır.
+- [ ] Slug kuralına uygun ve onaylı.
+- [ ] Koordinat gerçek bir yerden alınmış (harita üzerinde kontrol edildi).
+- [ ] `npm run import` hatasız çalıştı.

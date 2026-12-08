@@ -1,0 +1,22 @@
+{
+  "slug": "todo-slug",
+  "category": "OTHER",
+  "latitude": 0,
+  "longitude": 0,
+  "origin": "HUMAN",
+  "tr": {
+    "title": "TODO",
+    "summary": "TODO",
+    "body": "TODO",
+    "period": "TODO"
+  },
+  "sources": [
+    {
+      "title": "TODO",
+      "url": "https://example.com/todo",
+      "author": "TODO",
+      "year": 0,
+      "locator": "TODO"
+    }
+  ]
+}
