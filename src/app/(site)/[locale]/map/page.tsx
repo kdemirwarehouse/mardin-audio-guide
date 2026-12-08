@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { preconnect } from "react-dom";
 import { SiteShell } from "@/components";
 import { getMapCopy, MapExplorer } from "@/features/map";
 import { isLocale, locales } from "@/lib/i18n/config";
@@ -32,6 +33,7 @@ export default async function MapPage({ params }: PageProps<"/[locale]/map">) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
 
+  preconnect("https://tile.openstreetmap.org");
   const places = await getPublishedPlaces(locale);
 
   return (
