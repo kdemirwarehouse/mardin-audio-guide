@@ -27,7 +27,11 @@ async function seed() {
           sources: { create: { sourceId: citation.id } },
           translations: {
             create: [
-              { ...canonical, locale: "tr", status: "PUBLISHED", publishedAt },
+              {
+                ...canonical, locale: "tr", status: "PUBLISHED", publishedAt,
+                audioUrl: audioPlace.offlineAudioUrl, audioTextHash: hashSpeechText(canonical),
+                audioDurationMs: 12_000,
+              },
               {
                 ...english, locale: "en", status: "PUBLISHED", publishedAt,
                 origin: "MACHINE_TRANSLATED", sourceTextHash: hashCanonicalText(canonical),
