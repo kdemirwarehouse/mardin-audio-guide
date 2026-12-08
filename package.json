@@ -15,11 +15,13 @@
     "import": "tsx scripts/import-places.ts",
     "db:seed": "npm run import -- --seed",
     "qr": "tsx --tsconfig scripts/tsconfig.qr.json scripts/qr.ts",
+    "qr:sheet": "tsx --tsconfig scripts/tsconfig.qr.json scripts/qr-sheet.ts",
     "tts:samples": "tsx src/lib/tts/samples/cli.ts",
     "check:env": "tsx src/lib/deploy/check-env-cli.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
+    "@pdf-lib/fontkit": "1.1.1",
     "@prisma/adapter-neon": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "@resvg/resvg-js": "2.6",
@@ -27,6 +29,7 @@
     "fflate": "^0.8.2",
     "next": "16.4.6",
     "next-auth": "5.0.0-beta.32",
+    "pdf-lib": "1.17.1",
     "qrcode": "1.5",
     "react": "19.3.0",
     "react-dom": "19.3.0",

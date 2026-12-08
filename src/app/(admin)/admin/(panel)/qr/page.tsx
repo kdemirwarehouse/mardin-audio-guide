@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { Suspense } from "react";
+import { PrintSheetDownload } from "@/features/qr/PrintSheetDownload";
 import { defaultLocale } from "@/lib/i18n/config";
 import { requireAdmin } from "@/server/auth";
 import { getPublishedPlaces } from "@/server/places";
@@ -30,6 +31,7 @@ async function PublishedPlaceQrCodes() {
             Tümünü indir (ZIP)
           </a>
         )}
+        {places.length > 0 && <PrintSheetDownload />}
       </div>
       {places.length === 0 ? (
         <p className="mt-4 opacity-70">Henüz yayınlanmış yapı yok.</p>

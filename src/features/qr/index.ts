@@ -28,7 +28,7 @@ export function getPlaceQrUrl(slug: string, siteUrl = process.env.NEXT_PUBLIC_SI
 }
 
 const canvas = 600;
-const quietModules = 4;
+export const quietModules = 4;
 
 function textLabel(text: string, baseline: number, maxSize: number, weight: number): string {
   const availableWidth = canvas - 40;
@@ -37,18 +37,8 @@ function textLabel(text: string, baseline: number, maxSize: number, weight: numb
   return `<text x="300" y="${baseline}" font-size="${fontSize}" font-weight="${weight}">${escaped}</text>`;
 }
 
-/** Full 50 × 50 mm vector label. */
-export function renderPlaceQrSvg({ slug, title, siteUrl }: PlaceQrInput): { url: string; svg: string } {
-  const address = getPlaceQrUrl(slug, siteUrl);
-  const name = title.replace(/[\u0000-\u001f\u007f]+/gu, " ").replace(/\s+/gu, " ").trim();
-  if (!name) throw new Error("The place needs a title for its QR label");
-
+export function createPlaceQrSymbol(address: URL) {
   const { modules } = QRCode.create(address.href, { errorCorrectionLevel: "H" });
-  const grid = modules.size + 2 * quietModules;
-  const region = 480;
-  const scale = Math.floor(region / grid);
-  const left = Math.floor((canvas - grid * scale) / 2) + quietModules * scale;
-  const top = Math.floor((region - grid * scale) / 2) + quietModules * scale;
   const squares: string[] = [];
 
   for (let y = 0; y < modules.size; y++) {
@@ -56,10 +46,29 @@ export function renderPlaceQrSvg({ slug, title, siteUrl }: PlaceQrInput): { url:
       if (modules.get(y, x)) squares.push(`M${x} ${y}h1v1h-1z`);
     }
   }
+  return { size: modules.size, path: squares.join("") };
+}
+
+export function normalizePlaceQrTitle(title: string): string {
+  const name = title.replace(/[\u0000-\u001f\u007f]+/gu, " ").replace(/\s+/gu, " ").trim();
+  if (!name) throw new Error("The place needs a title for its QR label");
+  return name;
+}
+
+/** Full 50 × 50 mm vector label. */
+export function renderPlaceQrSvg({ slug, title, siteUrl }: PlaceQrInput): { url: string; svg: string } {
+  const address = getPlaceQrUrl(slug, siteUrl);
+  const name = normalizePlaceQrTitle(title);
+  const { size, path } = createPlaceQrSymbol(address);
+  const grid = size + 2 * quietModules;
+  const region = 480;
+  const scale = Math.floor(region / grid);
+  const left = Math.floor((canvas - grid * scale) / 2) + quietModules * scale;
+  const top = Math.floor((region - grid * scale) / 2) + quietModules * scale;
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="50mm" height="50mm" viewBox="0 0 600 600">
   <rect width="600" height="600" fill="#fff"/>
-  <path fill="#000" shape-rendering="crispEdges" transform="translate(${left} ${top}) scale(${scale})" d="${squares.join("")}"/>
+  <path fill="#000" shape-rendering="crispEdges" transform="translate(${left} ${top}) scale(${scale})" d="${path}"/>
   <g fill="#000" font-family="sans-serif" text-anchor="middle">
     ${textLabel(name, 522, 30, 700)}
     ${textLabel(address.host + address.pathname, 560, 22, 400)}

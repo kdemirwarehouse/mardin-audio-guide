@@ -3,10 +3,12 @@ import { strFromU8, unzipSync } from "fflate";
 import jsQR from "jsqr";
 import { NextRequest } from "next/server";
 import { PNG } from "pngjs";
+import { PDFDocument } from "pdf-lib";
 import { renderToReadableStream } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AdminQrPage from "@/app/(admin)/admin/(panel)/qr/page";
 import { GET } from "@/app/api/admin/qr/route";
+import { GET as downloadSheet } from "@/app/api/admin/qr/sheet/route";
 import { defaultLocale } from "@/lib/i18n/config";
 import { requireAdmin } from "@/server/auth";
 import type { SessionLike } from "@/server/auth/check";
@@ -61,6 +63,10 @@ function download(query: string) {
   return GET(new NextRequest(`${siteUrl}/api/admin/qr?${query}`), {});
 }
 
+function sheet() {
+  return downloadSheet(new NextRequest(`${siteUrl}/api/admin/qr/sheet`), {});
+}
+
 function decodePng(bytes: Buffer) {
   const { data, width, height } = PNG.sync.read(bytes);
   return jsQR(new Uint8ClampedArray(data), width, height)?.data;
@@ -105,6 +111,8 @@ describe("admin QR page", () => {
     expect(requireAdmin).toHaveBeenCalledOnce();
     expect(getPublishedPlaces).toHaveBeenCalledWith(defaultLocale);
     expect(html).toContain("/api/admin/qr?format=zip");
+    expect(html).toContain('href="/api/admin/qr/sheet"');
+    expect(html).toContain("Baskı sayfasını indir");
     for (const { slug, title } of places) {
       expect(html).toContain(`alt="${title} QR kodu"`);
       expect(html).toContain(`/api/admin/qr?slug=${slug}&amp;format=preview`);
@@ -118,6 +126,7 @@ describe("admin QR page", () => {
     const html = await renderPage();
     expect(html).toContain("Henüz yayınlanmış yapı yok.");
     expect(html).not.toContain("format=zip");
+    expect(html).not.toContain("/api/admin/qr/sheet");
   });
 
   it.each([
@@ -140,6 +149,9 @@ describe("admin QR downloads", () => {
   ])("returns $status for unauthorised requests", async ({ email, status }) => {
     mockSession.mockResolvedValue(email ? { user: { email } } : null);
     expect((await download("format=zip")).status).toBe(status);
+    const response = await sheet();
+    expect(response.status).toBe(status);
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     for (const format of ["preview", "svg", "png"]) {
       expect((await download(`slug=ornek-yapi&format=${format}`)).status).toBe(status);
     }
@@ -173,6 +185,21 @@ describe("admin QR downloads", () => {
       expect(decodeSvg(strFromU8(files[`${slug}.svg`]))).toBe(url);
       expect(decodePng(Buffer.from(files[`${slug}.png`]))).toBe(url);
     }
+  });
+
+  it("serves the Turkish print sheet as a private PDF attachment", async () => {
+    const response = await sheet();
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Content-Type")).toBe("application/pdf");
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(response.headers.get("Content-Disposition")).toBe('attachment; filename="mardin-qr-baski-sayfasi.pdf"');
+    expect((await PDFDocument.load(await response.arrayBuffer())).getPageCount()).toBe(1);
+    expect(getPublishedPlaces).toHaveBeenCalledExactlyOnceWith(defaultLocale);
+  });
+
+  it("returns 404 for a print sheet with no published places", async () => {
+    vi.mocked(getPublishedPlaces).mockResolvedValue([]);
+    expect((await sheet()).status).toBe(404);
   });
 
   it("rejects invalid requests and slugs absent from the published places", async () => {
