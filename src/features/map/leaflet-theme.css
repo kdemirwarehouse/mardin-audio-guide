@@ -1,0 +1,218 @@
+/*
+ * Scoped Mardin Stone theme for Leaflet (imported ONLY by lazy-loaded LeafletMapCanvas).
+ * Keeps non-map routes free of Leaflet CSS and honors Daylight & After sunset tokens.
+ */
+
+.mag-map-root {
+  background-color: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+.mag-map-root .leaflet-container {
+  background-color: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+/* Custom terracotta pin marker */
+.mag-map-pin-wrapper {
+  background: transparent;
+  border: 0;
+}
+
+.mag-map-pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -100%);
+  cursor: pointer;
+}
+
+.mag-map-pin:focus-visible {
+  outline: 2px solid var(--secondary);
+  outline-offset: 2px;
+  border-radius: 9999px;
+}
+
+/* User location pulse dot (shown only after explicit user tap) */
+.mag-map-user-wrapper {
+  background: transparent;
+  border: 0;
+}
+
+.mag-map-user-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background-color: var(--secondary);
+  border: 3px solid var(--bg);
+  box-shadow: 0 0 0 2px var(--secondary);
+}
+
+/* Popup card styled with Mardin tokens */
+.mag-map-root .leaflet-popup-content-wrapper {
+  background-color: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(38, 30, 25, 0.16);
+  padding: 0;
+}
+
+.mag-map-root .leaflet-popup-tip {
+  background-color: var(--bg);
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.mag-map-root .leaflet-popup-content {
+  margin: 14px 16px;
+  min-width: 210px;
+  max-width: 260px;
+}
+
+.mag-map-root .leaflet-container a.leaflet-popup-close-button {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-muted);
+  font-size: 20px;
+  line-height: 1;
+  top: 4px;
+  right: 4px;
+  border-radius: 6px;
+}
+
+.mag-map-root .leaflet-container a.leaflet-popup-close-button:hover,
+.mag-map-root .leaflet-container a.leaflet-popup-close-button:focus-visible {
+  color: var(--ink);
+  background-color: var(--surface);
+}
+
+.mag-map-popup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 20px;
+}
+
+.mag-map-popup-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.mag-map-popup-category {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background-color: var(--surface);
+  color: var(--secondary);
+  font-size: 0.75rem;
+  line-height: 1.125rem;
+  font-weight: 500;
+}
+
+.mag-map-popup-mt {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  color: var(--ink-muted);
+  font-size: 0.7rem;
+  line-height: 1rem;
+  font-weight: 500;
+}
+
+.mag-map-popup-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.mag-map-popup-period {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  color: var(--ink-muted);
+}
+
+.mag-map-root .leaflet-container a.mag-map-popup-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 14px;
+  margin-top: 4px;
+  border-radius: 6px;
+  background-color: var(--primary);
+  color: var(--on-primary);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 120ms ease;
+}
+
+.mag-map-root .leaflet-container a.mag-map-popup-link:hover {
+  background-color: var(--primary-hover);
+}
+
+.mag-map-root .leaflet-container a.mag-map-popup-link:focus-visible {
+  outline: 2px solid var(--secondary);
+  outline-offset: 2px;
+}
+
+/* Touch-friendly 44x44 zoom controls */
+.mag-map-root .leaflet-bar {
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: none;
+}
+
+.mag-map-root .leaflet-bar a {
+  width: 44px;
+  height: 44px;
+  line-height: 42px;
+  background-color: var(--bg);
+  color: var(--ink);
+  border-bottom-color: var(--border);
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.mag-map-root .leaflet-bar a:hover,
+.mag-map-root .leaflet-bar a:focus-visible {
+  background-color: var(--surface);
+  color: var(--ink);
+}
+
+/* Always-visible, high-contrast OpenStreetMap attribution */
+.mag-map-root .leaflet-control-attribution {
+  background-color: var(--bg);
+  color: var(--ink-muted);
+  border-top: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+  border-top-left-radius: 6px;
+  padding: 3px 8px;
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+}
+
+.mag-map-root .leaflet-control-attribution a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
