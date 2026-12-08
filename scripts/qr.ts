@@ -4,31 +4,9 @@ import { join } from "node:path";
 import { config } from "dotenv";
 
 import { isQrSlug, renderPlaceQr } from "../src/features/qr";
-import { getDb, isDatabaseConfigured } from "../src/lib/db";
-import { defaultLocale } from "../src/lib/i18n/config";
-import { getPlaceBySlug, getPublishedPlaces } from "../src/server/places";
+import { getQrPlaces } from "./qr-places";
 
 const usage = "Usage: npm run qr -- <slug> | npm run qr -- --all";
-
-async function getPlaces(slug: string | undefined) {
-  if (!isDatabaseConfigured()) {
-    throw new Error("Set DATABASE_URL before looking up places");
-  }
-
-  try {
-    if (!slug) return await getPublishedPlaces(defaultLocale);
-    const place = await getPlaceBySlug(slug, defaultLocale);
-    return place ? [place] : [];
-  } catch {
-    throw new Error("Unable to read published places. Check the database connection and migrations");
-  } finally {
-    try {
-      await getDb().$disconnect();
-    } catch {
-      throw new Error("Unable to close the database connection");
-    }
-  }
-}
 
 async function main() {
   const args = process.argv.slice(2);
@@ -44,7 +22,7 @@ async function main() {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
   if (!siteUrl) throw new Error("Set NEXT_PUBLIC_SITE_URL before generating QR labels");
 
-  const places = await getPlaces(slug);
+  const places = await getQrPlaces(slug);
   if (places.length === 0) {
     if (slug) throw new Error(`No published place found for "${slug}"`);
     console.log("No published places found");
