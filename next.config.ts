@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
     serverActions: { bodySizeLimit: "5mb" },
   },
   cacheComponents: true,
+  // The QR sheet route reads its font with `join(process.cwd(), ...)` (src/features/qr/sheet.ts). The file tracer
+  // cannot follow a runtime path, so without this the font is missing from the Vercel function bundle (ADR-023).
   outputFileTracingIncludes: {
     "/api/admin/qr/sheet": ["./src/features/qr/fonts/NotoSans-Regular.ttf"],
   },
