@@ -1,0 +1,83 @@
+// Natural Earth 5.1.2, 1:10m Admin 1, Mardin (TR-47), kamu malı.
+// https://github.com/nvkelso/natural-earth-vector/blob/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson
+// Kapalı il çokgeni WGS84 boylam, enlem sırasındadır. Genelleştirilmiş çizgi
+// il sınırına yakın noktalarda yaklaşık sonuç verir. Bu nedenle yalnızca uyarı üretiriz.
+const boundary: ReadonlyArray<readonly [longitude: number, latitude: number]> = [
+  [41.896365, 37.154283],
+  [41.479773, 37.075568],
+  [41.20134, 37.064974],
+  [41.179739, 37.069625],
+  [41.135091, 37.084249],
+  [40.896449, 37.122696],
+  [40.708967, 37.100476],
+  [40.659461, 37.085257],
+  [40.525722, 37.025881],
+  [40.479834, 37.015158],
+  [40.456993, 37.014124],
+  [40.435185, 37.01061],
+  [40.413894, 37.004022],
+  [40.393741, 36.994022],
+  [40.261409, 36.922785],
+  [40.260933, 36.922992],
+  [40.217938, 36.941725],
+  [40.127505, 37.068952],
+  [40.13722, 37.148637],
+  [40.124921, 37.16967],
+  [40.074071, 37.211192],
+  [40.042238, 37.232663],
+  [40.013816, 37.257519],
+  [39.999967, 37.375703],
+  [40.097842, 37.475801],
+  [40.142594, 37.508693],
+  [40.251838, 37.569335],
+  [40.300931, 37.584218],
+  [40.412242, 37.652431],
+  [40.49203, 37.656978],
+  [40.539159, 37.707311],
+  [40.551561, 37.729868],
+  [40.662046, 37.748394],
+  [41.011792, 37.741418],
+  [41.07525, 37.76493],
+  [41.100675, 37.765731],
+  [41.119692, 37.758212],
+  [41.189972, 37.687958],
+  [41.260252, 37.572229],
+  [41.367739, 37.518511],
+  [41.520598, 37.543316],
+  [41.632219, 37.609436],
+  [41.81691, 37.713822],
+  [41.876028, 37.588765],
+  [41.904967, 37.501975],
+  [41.892565, 37.435855],
+  [41.818151, 37.406916],
+  [41.723066, 37.365601],
+  [41.681828, 37.32842],
+  [41.698261, 37.287078],
+  [41.814017, 37.25814],
+  [41.876028, 37.216824],
+  [41.896285, 37.154528],
+  [41.896365, 37.154283],
+];
+
+export function isInMardin(latitude: number, longitude: number) {
+  let inside = false;
+  for (let index = 1; index < boundary.length; index++) {
+    const [startX, startY] = boundary[index - 1];
+    const [endX, endY] = boundary[index];
+    const dx = endX - startX;
+    const dy = endY - startY;
+    const cross = (longitude - startX) * dy - (latitude - startY) * dx;
+    if (Math.abs(cross) < 1e-12
+      && longitude >= Math.min(startX, endX) && longitude <= Math.max(startX, endX)
+      && latitude >= Math.min(startY, endY) && latitude <= Math.max(startY, endY)) {
+      return true;
+    }
+
+    // Noktanın doğusundaki sınır kesişimleri tek sayıysa nokta içeridedir.
+    if ((startY > latitude) !== (endY > latitude)
+      && longitude < startX + (latitude - startY) * dx / dy) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
