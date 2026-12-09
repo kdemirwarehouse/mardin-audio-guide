@@ -4,6 +4,7 @@
 // Key safety: the key is only ever placed in the Authorization header. Every error thrown from here is built from our
 // own text (plus a short, key-masked excerpt of the provider's message), because errors end up in the database,
 // the admin screen and the logs.
+import { assertEnglishOutput } from "./language-guard";
 import { buildSystemPrompt, buildUserPayload } from "./prompt";
 import { TranslationError, type TranslatableText, type Translator } from "./types";
 
@@ -158,7 +159,9 @@ export function createOpenAiTranslator(options: OpenAiOptions): Translator {
         payload as { choices?: { message?: { content?: unknown; refusal?: unknown } }[] } | null
       )?.choices?.[0]?.message;
       if (message?.refusal) throw new TranslationError("BAD_OUTPUT", "Sağlayıcı çeviriyi reddetti.");
-      return parseOutput(message?.content, text);
+      const result = parseOutput(message?.content, text);
+      if (to === "en") assertEnglishOutput(text, result);
+      return result;
     },
   };
 }
