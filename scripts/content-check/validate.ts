@@ -4,6 +4,7 @@ import { visit, type JSONPath } from "jsonc-parser";
 import { z } from "zod";
 
 import { placeSchema } from "../import/schema";
+import { proseWarnings } from "./prose";
 
 export type SourceLocation = { file: string; line: number };
 
@@ -101,7 +102,7 @@ export function checkPlaceFile(file: string, input: string, slugs: Map<string, S
   }
 
   const place = json && typeof json === "object" ? json as Record<string, unknown> : {};
-  const { slug, latitude, longitude } = place;
+  const { slug, latitude, longitude, tr } = place;
   if (typeof slug === "string") {
     const path = ["slug"];
     if (basename(file, ".json") !== slug) {
@@ -118,6 +119,18 @@ export function checkPlaceFile(file: string, input: string, slugs: Map<string, S
   for (const [field, coordinate] of [["latitude", latitude], ["longitude", longitude]] as const) {
     if (coordinate === 0) {
       report("error", [field], "Koordinat 0 olamaz. Yapının gerçek konumunu girin.");
+    }
+  }
+
+  if (tr && typeof tr === "object") {
+    const fields = tr as Record<string, unknown>;
+    for (const field of ["title", "summary", "body", "period"] as const) {
+      const value = fields[field];
+      if (typeof value === "string" && value.trim()) {
+        for (const message of proseWarnings(field, value)) {
+          report("warning", ["tr", field], message);
+        }
+      }
     }
   }
 
