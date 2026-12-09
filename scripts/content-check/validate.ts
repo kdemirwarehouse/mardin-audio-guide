@@ -4,6 +4,7 @@ import { visit, type JSONPath } from "jsonc-parser";
 import { z } from "zod";
 
 import { placeSchema } from "../import/schema";
+import { isInMardin } from "./mardin-boundary";
 import { proseWarnings } from "./prose";
 
 export type SourceLocation = { file: string; line: number };
@@ -120,6 +121,12 @@ export function checkPlaceFile(file: string, input: string, slugs: Map<string, S
     if (coordinate === 0) {
       report("error", [field], "Koordinat 0 olamaz. Yapının gerçek konumunu girin.");
     }
+  }
+
+  const validLatitude = typeof latitude === "number" && latitude !== 0 && Math.abs(latitude) <= 90;
+  const validLongitude = typeof longitude === "number" && longitude !== 0 && Math.abs(longitude) <= 180;
+  if (validLatitude && validLongitude && !isInMardin(latitude, longitude)) {
+    report("warning", ["latitude"], `Koordinat (${latitude}, ${longitude}) yaklaşık Mardin il sınırının dışında. Haritada kontrol edin.`);
   }
 
   if (tr && typeof tr === "object") {
