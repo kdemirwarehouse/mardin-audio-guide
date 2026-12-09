@@ -62,6 +62,7 @@ Source of truth: `src/lib/deploy/env-keys.ts`; every key is also explained in `.
 | `ADMIN_EMAILS` | required | optional | comma-separated *verified* GitHub emails |
 | `TRANSLATION_API_KEY` | required | optional | OpenAI key. Empty in production = no translation at all |
 | `TRANSLATION_MODEL` | optional | optional | leave empty |
+| `TRANSLATION_TIMEOUT_MS` | optional | optional | leave empty (120000 ms; max 280000) |
 | `TTS_PROVIDER` | optional | optional | empty = upload audio by hand; `openai` = automatic (needs `TTS_API_KEY`) |
 | `TTS_API_KEY` | required if `TTS_PROVIDER=openai` | same | separate OpenAI key (set a spending limit on it) |
 | `TTS_MODEL`, `TTS_VOICE` | optional | optional | leave empty |

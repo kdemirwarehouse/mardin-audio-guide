@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 import { getTranslator, hashCanonicalText, TranslationError, translationProviderInfo } from "./index";
 import { createMockTranslator } from "./mock";
-import { createOpenAiTranslator } from "./openai";
+import { createOpenAiTranslator, parseTimeoutMs } from "./openai";
 import { buildSystemPrompt, buildUserPayload } from "./prompt";
 
 const text = {
@@ -88,6 +88,27 @@ describe("translation prompt (ADR-018 §9: the rules must stay in the prompt)", 
 });
 
 describe("OpenAI translator", () => {
+  test("reasoning models get reasoning_effort low; other models do not", async () => {
+    const send = async (model: string) => {
+      const fetchImpl = vi.fn(async () => completion(translated));
+      await createOpenAiTranslator({ apiKey: KEY, model, fetchImpl }).translate(text, { from: "tr", to: "en" });
+      const [, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+      return JSON.parse(String(init.body));
+    };
+    expect((await send("gpt-5-mini")).reasoning_effort).toBe("low");
+    expect((await send("gpt-5.1")).reasoning_effort).toBe("low");
+    expect(await send("gpt-4.1")).not.toHaveProperty("reasoning_effort");
+    expect(await send("gpt-5-chat-latest")).not.toHaveProperty("reasoning_effort");
+  });
+
+  test("TRANSLATION_TIMEOUT_MS: default 120 s, override, cap, bad values ignored", () => {
+    expect(parseTimeoutMs(undefined)).toBe(120_000);
+    expect(parseTimeoutMs("90000")).toBe(90_000);
+    expect(parseTimeoutMs("999999")).toBe(280_000);
+    expect(parseTimeoutMs("abc")).toBe(120_000);
+    expect(parseTimeoutMs("-5")).toBe(120_000);
+  });
+
   test("sends the key only in the Authorization header, with the prompt and a strict JSON schema", async () => {
     const fetchImpl = vi.fn(async () => completion(translated));
     const translator = createOpenAiTranslator({ apiKey: KEY, model: "m1", fetchImpl });

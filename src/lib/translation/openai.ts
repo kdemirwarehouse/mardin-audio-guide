@@ -9,7 +9,27 @@ import { TranslationError, type TranslatableText, type Translator } from "./type
 
 export const DEFAULT_OPENAI_MODEL = "gpt-5-mini";
 const ENDPOINT = "https://api.openai.com/v1/chat/completions";
-const DEFAULT_TIMEOUT_MS = 60_000;
+/** One provider call. The admin pages allow 300 s (ADR-021) and one action makes one call, so 120 s leaves a wide margin. */
+export const DEFAULT_TIMEOUT_MS = 120_000;
+const MAX_TIMEOUT_MS = 280_000;
+
+/** TRANSLATION_TIMEOUT_MS: a positive integer, capped below the 300 s page limit; anything else falls back to the default. */
+export function parseTimeoutMs(raw: string | undefined): number {
+  const value = Number(raw?.trim());
+  if (!raw?.trim() || !Number.isInteger(value) || value <= 0) return DEFAULT_TIMEOUT_MS;
+  return Math.min(value, MAX_TIMEOUT_MS);
+}
+
+/**
+ * Reasoning models (gpt-5 family and later, o-series) think before they answer; at the default effort a 300-word
+ * translation can take minutes. "low" is accepted by every one of them ("minimal" is not accepted by gpt-5.1 and later).
+ * Other models reject the parameter, so it is only sent where it is known to be understood.
+ */
+export function reasoningEffortFor(model: string): "low" | null {
+  const name = model.toLowerCase();
+  if (name.includes("-chat")) return null;
+  return /^(gpt-[5-9]|o\d)/.test(name) ? "low" : null;
+}
 
 const OUTPUT_SCHEMA = {
   type: "object",
@@ -77,6 +97,7 @@ function parseOutput(content: unknown, source: TranslatableText): TranslatableTe
 
 export function createOpenAiTranslator(options: OpenAiOptions): Translator {
   const { apiKey, model = DEFAULT_OPENAI_MODEL, timeoutMs = DEFAULT_TIMEOUT_MS, fetchImpl = fetch } = options;
+  const effort = reasoningEffortFor(model);
 
   return {
     kind: "openai",
@@ -100,6 +121,7 @@ export function createOpenAiTranslator(options: OpenAiOptions): Translator {
               type: "json_schema",
               json_schema: { name: "translation", strict: true, schema: OUTPUT_SCHEMA },
             },
+            ...(effort ? { reasoning_effort: effort } : {}),
           }),
           signal: combined,
         });

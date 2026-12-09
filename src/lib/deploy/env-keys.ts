@@ -27,6 +27,7 @@ export const ENV_KEYS: readonly EnvKey[] = [
   { key: "ADMIN_EMAILS", levels: levels("required", "optional", "optional"), note: "Comma-separated verified GitHub emails allowed into /admin. Empty = nobody can sign in." },
   { key: "TRANSLATION_API_KEY", levels: levels("required", "optional", "optional"), note: "OpenAI key for TR to EN. Empty in production = no translation at all (never the mock)." },
   { key: "TRANSLATION_MODEL", levels: levels("optional", "optional", "optional"), note: "OpenAI model override. Empty = the code default." },
+  { key: "TRANSLATION_TIMEOUT_MS", levels: levels("optional", "optional", "optional"), note: "Translation call time limit in ms. Empty = 120000; capped at 280000 (admin pages stop at 300 s, ADR-021)." },
   { key: "TTS_PROVIDER", levels: levels("optional", "optional", "optional"), note: "Empty = audio is uploaded by hand (production). `openai` = automatic generation. `mock` only outside production." },
   {
     key: "TTS_API_KEY",
