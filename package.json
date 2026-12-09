@@ -13,6 +13,7 @@
     "postinstall": "prisma generate",
     "db:validate": "prisma validate",
     "import": "tsx scripts/import-places.ts",
+    "content:check": "tsx scripts/content-check.ts",
     "db:seed": "npm run import -- --seed",
     "qr": "tsx --tsconfig scripts/tsconfig.qr.json scripts/qr.ts",
     "qr:sheet": "tsx --tsconfig scripts/tsconfig.qr.json scripts/qr-sheet.ts",
