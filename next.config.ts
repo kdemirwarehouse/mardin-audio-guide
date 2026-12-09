@@ -9,6 +9,9 @@ const nextConfig: NextConfig = {
     serverActions: { bodySizeLimit: "5mb" },
   },
   cacheComponents: true,
+  outputFileTracingIncludes: {
+    "/api/admin/qr/sheet": ["./src/features/qr/fonts/NotoSans-Regular.ttf"],
+  },
   async headers() {
     return [
       {
