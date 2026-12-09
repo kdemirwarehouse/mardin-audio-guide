@@ -5,6 +5,10 @@ Scan a building's QR code, read or listen to its verified story in your language
 
 Canlı site / Live site: https://mardin-audio-guide.vercel.app
 
+## Özellikler
+
+- **Harita:** Mardin'in tarihi yapıları OpenStreetMap üzerinde işaretli; bir yapıya dokunarak hikâyesine geçin.
+
 - Product: [PRODUCT.md](PRODUCT.md)
 - Contributor & agent rules: [AGENTS.md](AGENTS.md)
 - Roadmap: [docs/ROADMAP.md](docs/ROADMAP.md)
