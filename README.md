@@ -90,6 +90,8 @@ npm run qr -- --all   # all published places (also the default)
 
 The CLI writes a `<slug>.svg` and `<slug>.png` for each matching place into `qr-output/`. Each label encodes the language-neutral `/p/{slug}` route, with the Turkish place name and the short address below it. Print the SVG at its original 50 × 50 mm size. PNG output measures 600 × 600 pixels.
 
+Admins can also download one printable PDF with the labels of all published places from `/admin/qr` (served by `GET /api/admin/qr/sheet`).
+
 ## Admin (content management)
 
 Sign in at `/admin` with an allowlisted GitHub account (`ADMIN_EMAILS`, ADR-016). Screens (Turkish, plain UI):
