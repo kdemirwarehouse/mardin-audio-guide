@@ -10,6 +10,19 @@ Canlı site / Live site: https://mardin-audio-guide.vercel.app
 - Roadmap: [docs/ROADMAP.md](docs/ROADMAP.md)
 - Architecture decisions: [docs/DECISIONS.md](docs/DECISIONS.md)
 
+## Özellikler
+
+- **Harita:** Mardin'in tarihi yapıları OpenStreetMap üzerinde işaretli; bir yapıya dokunarak hikâyesine geçin.
+- **Çevrimdışı kaydetme:** Bir yapıyı sayfası ve sesiyle telefona kaydedin; internet olmadan da okuyun ve dinleyin.
+- **QR baskı sayfası:** Yöneticiler `/admin/qr` sayfasından tüm yapıların QR etiketlerini tek bir PDF olarak indirip yazdırabilir.
+
+## Features
+
+- **Map:** the historic buildings of Mardin are marked on OpenStreetMap; tap one to open its story.
+- **Offline saving:** save a building's page and audio on your phone and read or listen without a connection.
+- **QR print page:** admins can download all QR labels as one printable PDF from `/admin/qr`.
+- **Two languages:** Turkish text and audio; English is machine-translated and labelled as such.
+
 ## Quick start
 
 ```bash
@@ -76,6 +89,8 @@ npm run qr -- --all   # all published places (also the default)
 ```
 
 The CLI writes a `<slug>.svg` and `<slug>.png` for each matching place into `qr-output/`. Each label encodes the language-neutral `/p/{slug}` route, with the Turkish place name and the short address below it. Print the SVG at its original 50 × 50 mm size. PNG output measures 600 × 600 pixels.
+
+Admins can also download one printable PDF with the labels of all published places from `/admin/qr` (served by `GET /api/admin/qr/sheet`).
 
 ## Admin (content management)
 

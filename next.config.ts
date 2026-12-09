@@ -9,6 +9,11 @@ const nextConfig: NextConfig = {
     serverActions: { bodySizeLimit: "5mb" },
   },
   cacheComponents: true,
+  // The QR sheet route reads its font with `join(process.cwd(), "<literal>")` (src/features/qr/sheet.ts). The tracer
+  // happens to follow that today (checked on Next 16, Turbopack); listing the file makes it a guarantee (ADR-023).
+  outputFileTracingIncludes: {
+    "/api/admin/qr/sheet": ["./src/features/qr/fonts/NotoSans-Regular.ttf"],
+  },
   async headers() {
     return [
       {

@@ -428,3 +428,10 @@ Add new ADRs at the bottom; never rewrite an accepted one — supersede it.
   - The offline fallback is shown at the address the visitor asked for (no redirect), so a reload retries that address; checked in Chromium that it hydrates without errors.
   - Each deploy adds a few files to the stored static set until the next refresh prunes them; the refresh needs one online page view.
   - Codex is asked (in the PR) for an airplane-mode e2e test; `tests/e2e/` is theirs.
+
+## ADR-023 — Files read at runtime are traced explicitly (`outputFileTracingIncludes`)
+- **Status:** accepted (2026-12-09). Applies to the QR print sheet (T22 prep); builds on ADR-021 (Vercel build).
+- **Context:** `GET /api/admin/qr/sheet` embeds `src/features/qr/fonts/NotoSans-Regular.ttf` in the PDF. `sheet.ts` reads it with `readFile(join(process.cwd(), "..."))`. Next.js decides which files go into a Vercel function by tracing the code. Checked on 2026-12-09 (Next 16, Turbopack): the tracer currently follows `join(process.cwd(), "<string literal>")` and lists the font even without any config. But that is a heuristic: a refactor to a computed path, or a tracer change, would drop the font and the PDF would fail only on Vercel.
+- **Decision:** `next.config.ts` lists the font under `outputFileTracingIncludes["/api/admin/qr/sheet"]`. A unit test (`next.config.test.ts`) checks that every listed file exists, so a rename fails CI. Rule for later work: any route that reads a repo file at runtime gets its own include entry, kept as narrow as possible. *Why this and not moving the font into an import:* `sheet.ts` belongs to Codex, and the config is the documented, owner-side fix. The include is a cheap guarantee, not a fix for a currently broken build.
+- **Verification:** after `npm run build`, `.next/server/app/api/admin/qr/sheet/route.js.nft.json` must name the font (see `docs/deploy.md`).
+- **Consequences:** the function bundle grows by the font size; a new runtime-read file needs a config entry or it fails only on Vercel.
