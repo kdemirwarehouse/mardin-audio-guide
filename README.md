@@ -9,6 +9,7 @@ Canlı site / Live site: https://mardin-audio-guide.vercel.app
 
 - **Harita:** Mardin'in tarihi yapıları OpenStreetMap üzerinde işaretli; bir yapıya dokunarak hikâyesine geçin.
 - **Çevrimdışı kaydetme:** Bir yapıyı sayfası ve sesiyle telefona kaydedin; internet olmadan da okuyun ve dinleyin.
+- **QR baskı sayfası:** Yöneticiler `/admin/qr` sayfasından tüm yapıların QR etiketlerini tek bir PDF olarak indirip yazdırabilir.
 
 - Product: [PRODUCT.md](PRODUCT.md)
 - Contributor & agent rules: [AGENTS.md](AGENTS.md)
