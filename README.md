@@ -11,6 +11,13 @@ Canlı site / Live site: https://mardin-audio-guide.vercel.app
 - **Çevrimdışı kaydetme:** Bir yapıyı sayfası ve sesiyle telefona kaydedin; internet olmadan da okuyun ve dinleyin.
 - **QR baskı sayfası:** Yöneticiler `/admin/qr` sayfasından tüm yapıların QR etiketlerini tek bir PDF olarak indirip yazdırabilir.
 
+## Features
+
+- **Map:** the historic buildings of Mardin are marked on OpenStreetMap; tap one to open its story.
+- **Offline saving:** save a building's page and audio on your phone and read or listen without a connection.
+- **QR print page:** admins can download all QR labels as one printable PDF from `/admin/qr`.
+- **Two languages:** Turkish text and audio; English is machine-translated and labelled as such.
+
 - Product: [PRODUCT.md](PRODUCT.md)
 - Contributor & agent rules: [AGENTS.md](AGENTS.md)
 - Roadmap: [docs/ROADMAP.md](docs/ROADMAP.md)
