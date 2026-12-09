@@ -5,6 +5,11 @@ Scan a building's QR code, read or listen to its verified story in your language
 
 Canlı site / Live site: https://mardin-audio-guide.vercel.app
 
+- Product: [PRODUCT.md](PRODUCT.md)
+- Contributor & agent rules: [AGENTS.md](AGENTS.md)
+- Roadmap: [docs/ROADMAP.md](docs/ROADMAP.md)
+- Architecture decisions: [docs/DECISIONS.md](docs/DECISIONS.md)
+
 ## Özellikler
 
 - **Harita:** Mardin'in tarihi yapıları OpenStreetMap üzerinde işaretli; bir yapıya dokunarak hikâyesine geçin.
@@ -17,11 +22,6 @@ Canlı site / Live site: https://mardin-audio-guide.vercel.app
 - **Offline saving:** save a building's page and audio on your phone and read or listen without a connection.
 - **QR print page:** admins can download all QR labels as one printable PDF from `/admin/qr`.
 - **Two languages:** Turkish text and audio; English is machine-translated and labelled as such.
-
-- Product: [PRODUCT.md](PRODUCT.md)
-- Contributor & agent rules: [AGENTS.md](AGENTS.md)
-- Roadmap: [docs/ROADMAP.md](docs/ROADMAP.md)
-- Architecture decisions: [docs/DECISIONS.md](docs/DECISIONS.md)
 
 ## Quick start
 
