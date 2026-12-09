@@ -98,3 +98,4 @@ If you want to check your own `.env.local` against these rules first: `npm run c
 - **A PR that adds a migration:** its preview runs against a database branch that does *not* have the new tables (previews never migrate). Test such a PR locally with `npx prisma migrate dev`; the migration reaches production only after you merge, in that build.
 - **Rolling back code** (Vercel → Deployments → Promote an older one) does *not* roll the database back. Migrations here are written to be added to, not edited.
 - **Rotating a secret:** change it in Vercel, then redeploy; a leaked secret in git must be rotated, not just deleted (`AGENTS.md` §9).
+- **Files a route reads at runtime** (e.g. the QR sheet font, ADR-023) must be listed in `outputFileTracingIncludes` in `next.config.ts`. After `npm run build`, check the trace: `grep -o '[^"]*NotoSans[^"]*' .next/server/app/api/admin/qr/sheet/route.js.nft.json` must print the font path.
