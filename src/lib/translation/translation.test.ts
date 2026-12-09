@@ -75,6 +75,9 @@ describe("translation prompt (ADR-018 §9: the rules must stay in the prompt)", 
     ["preserve historical and architectural terms", /Preserve historical and architectural terms/],
     ["keep Markdown", /Markdown structure/],
     ["null stays null", /null must stay null/],
+    ["every field entirely in the target language", /written entirely in English/],
+    ["translate descriptive phrases", /descriptive Turkish phrases .* MUST be translated/],
+    ["never return the source untranslated", /Returning the source text untranslated/],
     ["JSON only", /JSON only/],
   ])("%s", (_name, pattern) => {
     expect(prompt).toMatch(pattern);

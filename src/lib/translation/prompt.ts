@@ -23,6 +23,7 @@ export function buildSystemPrompt(from: string, to: string): string {
     "5. Keep the Markdown structure of the body exactly as it is (headings, lists, emphasis, links, paragraph breaks).",
     "6. A field that is null must stay null. Never invent text for an empty field.",
     "7. If a sentence is unclear, translate it as literally as the target language allows instead of guessing what it means.",
+    `8. Every field must be written entirely in ${target}. Only proper names (people, buildings, places) and the established terms of rule 4 stay as they are; descriptive ${source} phrases (for example "dilimli kubbe") MUST be translated. Returning the source text untranslated, in whole or in part, is forbidden.`,
     "",
     'Reply with JSON only, with exactly these keys: "title", "summary", "body", "period".',
   ].join("\n");
