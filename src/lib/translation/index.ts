@@ -1,6 +1,6 @@
 // Public API of the translation providers (T13, ADR-018). Import from "@/lib/translation" only.
 import { createMockTranslator } from "./mock";
-import { createOpenAiTranslator, DEFAULT_OPENAI_MODEL } from "./openai";
+import { createOpenAiTranslator, DEFAULT_OPENAI_MODEL, parseTimeoutMs } from "./openai";
 import { createUnconfiguredTranslator } from "./unconfigured";
 import type { Translator, TranslatorKind } from "./types";
 
@@ -14,7 +14,13 @@ type Env = Record<string, string | undefined>;
  */
 export function getTranslator(env: Env = process.env): Translator {
   const apiKey = env.TRANSLATION_API_KEY?.trim();
-  if (apiKey) return createOpenAiTranslator({ apiKey, model: env.TRANSLATION_MODEL?.trim() || undefined });
+  if (apiKey) {
+    return createOpenAiTranslator({
+      apiKey,
+      model: env.TRANSLATION_MODEL?.trim() || undefined,
+      timeoutMs: parseTimeoutMs(env.TRANSLATION_TIMEOUT_MS),
+    });
+  }
   if (env.VERCEL_ENV === "production") return createUnconfiguredTranslator();
   return createMockTranslator();
 }
