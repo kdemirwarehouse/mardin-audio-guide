@@ -28,7 +28,7 @@ import {
   type UploadedFile,
 } from "@/lib/tts";
 import { requireAdmin } from "@/server/auth";
-import { removeCover, saveCover, type CoverChange } from "@/server/covers";
+import { addImage, importCommonsPhoto, moveImage, removeImage, updateImage, type GalleryChange } from "@/server/gallery";
 import { describeSync, syncMachineTranslations } from "@/server/translation";
 import { generateAudio, removeAudio, uploadAudio, type AudioChange } from "@/server/tts";
 import type { AdminResult } from "@/server/admin";
@@ -265,23 +265,24 @@ export async function removeAudioAction(_previous: FormState | null, formData: F
   return audioState(await removeAudio(db, getAudioStorage(), target), formData);
 }
 
-// ---- Cover photo (T26, ADR-026) --------------------------------------------------------------------------------
-// The service checks type, size and bytes, cleans the texts and keeps rows and files consistent; this layer only reads the
-// form, asks for the English alt text to follow, and invalidates the public cache.
+// ---- Photos (T27, ADR-027; the single cover of T26 became the first photo) ------------------------------------------
+// The service checks type, size and bytes, cleans the texts, keeps rows and files consistent and enforces the limit of five;
+// this layer only reads the form, asks for the other languages' alt texts to follow, and invalidates the public cache.
 
-const COVER_DONE: Record<CoverChange["outcome"], string> = {
-  uploaded: "Fotoğraf kaydedildi.",
+const GALLERY_DONE: Record<GalleryChange["outcome"], string> = {
+  added: "Fotoğraf eklendi.",
   updated: "Fotoğraf bilgileri kaydedildi.",
+  moved: "Sıra değişti.",
   removed: "Fotoğraf kaldırıldı.",
-  unchanged: "Bu yapının zaten fotoğrafı yok.",
+  unchanged: "Sıra zaten böyle.",
 };
 
-/** After a cover change the other languages' alt text must follow (a no-op unless the Turkish text is published). */
-async function coverState(
+/** After a change of the Turkish alt texts the other languages must follow (a no-op unless the Turkish text is published). */
+async function galleryState(
   db: NonNullable<ReturnType<typeof adminDb>>,
   admin: { email: string },
   placeId: string,
-  result: AdminResult<CoverChange>,
+  result: AdminResult<GalleryChange>,
   formData: FormData,
 ): Promise<FormState> {
   if (!result.ok) return failureState(result, formData);
@@ -290,40 +291,80 @@ async function coverState(
     : { ok: true, message: "" };
   invalidateAfterAction([result.value.slug]);
   refresh();
-  const base = COVER_DONE[result.value.outcome];
+  const base = GALLERY_DONE[result.value.outcome];
   return { ok: note.ok, message: note.message ? `${base} ${note.message}` : base };
 }
 
-/** "Save photo": a new or replacement file (optional when only the texts change), Turkish alt text and credit (required). */
-export async function saveCoverAction(_previous: FormState | null, formData: FormData): Promise<FormState> {
+/**
+ * "Add photo": either a file (with credit written by the admin) or a Wikimedia Commons file page link (credit and source
+ * link are filled from Commons). The Turkish alt text is always written by the admin.
+ */
+export async function addImageAction(_previous: FormState | null, formData: FormData): Promise<FormState> {
   const admin = await requireAdmin();
   const db = adminDb();
   if (!db) return NO_DATABASE_STATE;
 
   const placeId = formString(formData, "placeId");
+  const commonsLink = formString(formData, "commonsUrl").trim();
   const picked = formData.get("file");
-  let file: UploadedImage | null = null;
-  if (picked instanceof File && picked.size > 0) {
-    // A file over the limit is never read into memory: the validator rejects it on its size alone.
-    const bytes = picked.size > MAX_IMAGE_BYTES ? new Uint8Array() : new Uint8Array(await picked.arrayBuffer());
-    file = { name: picked.name, type: picked.type, size: picked.size, bytes };
+  const hasFile = picked instanceof File && picked.size > 0;
+  if (hasFile && commonsLink) {
+    const message = "Dosya yükleyin ya da Commons bağlantısı girin; ikisini birden değil.";
+    return failureState({ ok: false, code: "VALIDATION", message, fieldErrors: { file: message, commonsUrl: message } }, formData);
+  }
+  if (!hasFile && !commonsLink) {
+    const message = "Bir fotoğraf dosyası seçin veya bir Commons dosya sayfası bağlantısı yapıştırın.";
+    return failureState({ ok: false, code: "VALIDATION", message, fieldErrors: { file: message } }, formData);
   }
 
-  const result = await saveCover(db, getCoverStorage(), {
-    placeId,
-    file,
+  let file: UploadedImage;
+  let credit = formString(formData, "credit");
+  let sourceUrl = formString(formData, "sourceUrl");
+  if (commonsLink) {
+    const imported = await importCommonsPhoto(commonsLink);
+    if (!imported.ok) return failureState(imported, formData);
+    ({ file, credit, sourceUrl } = imported.value);
+  } else {
+    // A file over the limit is never read into memory: the validator rejects it on its size alone.
+    const upload = picked as File;
+    const bytes = upload.size > MAX_IMAGE_BYTES ? new Uint8Array() : new Uint8Array(await upload.arrayBuffer());
+    file = { name: upload.name, type: upload.type, size: upload.size, bytes };
+  }
+
+  const result = await addImage(db, getCoverStorage(), { placeId, file, altTr: formString(formData, "altTr"), credit, sourceUrl });
+  return galleryState(db, admin, placeId, result, formData);
+}
+
+export async function updateImageAction(_previous: FormState | null, formData: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  const db = adminDb();
+  if (!db) return NO_DATABASE_STATE;
+
+  const result = await updateImage(db, {
+    imageId: formString(formData, "imageId"),
     altTr: formString(formData, "altTr"),
     credit: formString(formData, "credit"),
     sourceUrl: formString(formData, "sourceUrl"),
   });
-  return coverState(db, admin, placeId, result, formData);
+  return galleryState(db, admin, formString(formData, "placeId"), result, formData);
 }
 
-export async function removeCoverAction(_previous: FormState | null, formData: FormData): Promise<FormState> {
+export async function moveImageAction(_previous: FormState | null, formData: FormData): Promise<FormState> {
   const admin = await requireAdmin();
   const db = adminDb();
   if (!db) return NO_DATABASE_STATE;
 
-  const placeId = formString(formData, "placeId");
-  return coverState(db, admin, placeId, await removeCover(db, getCoverStorage(), placeId), formData);
+  const direction = formString(formData, "direction");
+  if (direction !== "up" && direction !== "down") return { ok: false, message: "Geçersiz yön." };
+  const result = await moveImage(db, { imageId: formString(formData, "imageId"), direction });
+  return galleryState(db, admin, formString(formData, "placeId"), result, formData);
+}
+
+export async function removeImageAction(_previous: FormState | null, formData: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  const db = adminDb();
+  if (!db) return NO_DATABASE_STATE;
+
+  const result = await removeImage(db, getCoverStorage(), formString(formData, "imageId"));
+  return galleryState(db, admin, formString(formData, "placeId"), result, formData);
 }
