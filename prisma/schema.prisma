@@ -58,18 +58,22 @@ enum PlaceCategory {
 
 /// A historic building. Holds only language-neutral data; texts live in PlaceTranslation.
 model Place {
-  id              String        @id @default(cuid())
+  id                  String        @id @default(cuid())
   /// Stable, URL-safe id used in QR codes (/p/{slug}). Never change after QR codes are printed (ADR-008).
-  slug            String        @unique
-  category        PlaceCategory @default(OTHER)
-  latitude        Decimal?      @db.Decimal(9, 6)
-  longitude       Decimal?      @db.Decimal(9, 6)
+  slug                String        @unique
+  category            PlaceCategory @default(OTHER)
+  latitude            Decimal?      @db.Decimal(9, 6)
+  longitude           Decimal?      @db.Decimal(9, 6)
   /// Approximate construction years for sorting/filtering; human-readable period text is PlaceTranslation.period.
-  builtYearFrom   Int?
-  builtYearTo     Int?
-  coverImageUrl   String?
+  builtYearFrom       Int?
+  builtYearTo         Int?
+  coverImageUrl       String?
+  /// Photo credit line, e.g. "Foto: X, CC BY-SA 4.0". Required whenever coverImageUrl is set (ADR-026).
+  coverImageCredit    String?
+  /// Optional link to the photo's source or licence page (https only).
+  coverImageSourceUrl String?
   /// Locale of the human-verified text that machine translations are generated from.
-  canonicalLocale String        @default("tr")
+  canonicalLocale     String        @default("tr")
 
   translations    PlaceTranslation[]
   sources         PlaceSource[]
@@ -87,13 +91,15 @@ model PlaceTranslation {
   /// BCP-47 code ("tr", "en", ...). Validated in code against src/lib/i18n/config.ts, not a DB enum (ADR-003).
   locale  String
 
-  title   String
+  title         String
   /// Short teaser for cards and meta descriptions.
-  summary String?
+  summary       String?
   /// Main story (Markdown).
-  body    String
+  body          String
   /// Localized period text, e.g. "12. yüzyıl" / "12th century".
-  period  String?
+  period        String?
+  /// Alt text of the cover photo in this locale. TR is written by the admin, other locales are machine-translated (ADR-026).
+  coverImageAlt String?
 
   status ContentStatus @default(DRAFT)
   origin ContentOrigin @default(HUMAN)
@@ -145,16 +151,16 @@ model TranslationJob {
   /// Target locale, e.g. "en".
   locale  String
 
-  status TranslationJobStatus @default(PENDING)
+  status         TranslationJobStatus @default(PENDING)
   /// Hash of the canonical text this run translates (see src/lib/translation/hash.ts).
   sourceTextHash String
   /// Provider id that ran it, e.g. "openai:gpt-5-mini" or "mock". Never contains a key.
-  provider String
-  attempts Int      @default(0)
+  provider       String
+  attempts       Int                  @default(0)
   /// Short, key-free message of the last failure. Null unless FAILED.
-  lastError String?
+  lastError      String?
   /// Admin email that triggered the run.
-  triggeredBy String
+  triggeredBy    String
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
