@@ -7,6 +7,67 @@ const FILE_URL = "https://commons.wikimedia.org/wiki/File:Mardin_Ulu_Camii.jpg";
 const PICTURE = "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Mardin_Ulu_Camii.jpg/1600px-Mardin_Ulu_Camii.jpg";
 const JPEG = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 1, 2, 3]);
 
+// A real answer of the Commons API (action=query, prop=imageinfo, iiurlwidth=1600) for File:Mardin_Ulu_Cami_DSCF0534.jpg,
+// fetched 2026-12-10. The resized copy (`thumburl`) is on thumb.wikimedia.org, the original (`url`) on upload.wikimedia.org.
+const REAL_ANSWER = {
+  "batchcomplete": true,
+  "query": {
+    "normalized": [
+      {
+        "fromencoded": false,
+        "from": "File:Mardin_Ulu_Cami_DSCF0534.jpg",
+        "to": "File:Mardin Ulu Cami DSCF0534.jpg"
+      }
+    ],
+    "pages": [
+      {
+        "pageid": 114363334,
+        "ns": 6,
+        "title": "File:Mardin Ulu Cami DSCF0534.jpg",
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/60/Mardin_Ulu_Cami_DSCF0534.jpg/1920px-Mardin_Ulu_Cami_DSCF0534.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+            "thumbwidth": 1600,
+            "thumbheight": 1200,
+            "responsiveUrls": {
+              "2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/60/Mardin_Ulu_Cami_DSCF0534.jpg/3840px-Mardin_Ulu_Cami_DSCF0534.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+            },
+            "thumbattribs": {
+              "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/60/Mardin_Ulu_Cami_DSCF0534.jpg/1920px-Mardin_Ulu_Cami_DSCF0534.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "decoding": "async",
+              "loading": "lazy",
+              "width": 1600,
+              "height": 1200,
+              "srcset": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/60/Mardin_Ulu_Cami_DSCF0534.jpg/3840px-Mardin_Ulu_Cami_DSCF0534.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail 2x"
+            },
+            "url": "https://upload.wikimedia.org/wikipedia/commons/6/60/Mardin_Ulu_Cami_DSCF0534.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Mardin_Ulu_Cami_DSCF0534.jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/114363334",
+            "extmetadata": {
+              "Artist": {
+                "value": "<a href=\"//commons.wikimedia.org/wiki/User:R_Prazeres\" title=\"User:R Prazeres\">R Prazeres</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY-SA 4.0",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "License": {
+                "value": "cc-by-sa-4.0",
+                "source": "commons-templates",
+                "hidden": ""
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      }
+    ]
+  }
+};
+
 function meta(over: { artist?: string; short?: string; license?: string } = {}) {
   return {
     Artist: { value: over.artist ?? '<a href="//commons.wikimedia.org/wiki/User:Ayse">Ayşe &amp; Co</a>' },
@@ -166,6 +227,49 @@ describe("importFromCommons", () => {
       const { fetchImpl, calls } = server({ api: () => apiAnswer({ thumburl: evil, url: evil }) });
       await refusal(importFromCommons(FILE_URL, fetchImpl));
       expect(calls).toHaveLength(1); // only the API call
+    }
+  });
+
+  test("works with a real API answer: the resized copy comes from thumb.wikimedia.org", async () => {
+    const thumb = REAL_ANSWER.query.pages[0]!.imageinfo[0]!.thumburl;
+    expect(new URL(thumb).hostname).toBe("thumb.wikimedia.org");
+    const calls: string[] = [];
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
+      calls.push(String(input));
+      if (String(input).startsWith("https://commons.wikimedia.org/w/api.php")) return Response.json(REAL_ANSWER);
+      return new Response(JPEG, { headers: { "Content-Type": "image/jpeg" } });
+    }) as unknown as typeof fetch;
+    const result = await importFromCommons("https://commons.wikimedia.org/wiki/File:Mardin_Ulu_Cami_DSCF0534.jpg", fetchImpl);
+    expect(calls[1]).toBe(thumb);
+    expect(result.credit).toBe("Foto: R Prazeres, CC BY-SA 4.0, Wikimedia Commons");
+    expect(result.sourceUrl).toBe("https://commons.wikimedia.org/wiki/File:Mardin_Ulu_Cami_DSCF0534.jpg");
+  });
+
+  test("a refusal logs only the domain on the server and keeps it out of the user's message", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    try {
+      const evil = "https://evil.example/secret/path.jpg?token=abc";
+      const { fetchImpl } = server({ api: () => apiAnswer({ thumburl: evil, url: evil }) });
+      const message = await refusal(importFromCommons(FILE_URL, fetchImpl));
+      expect(message).not.toContain("evil.example");
+      const logged = warn.mock.calls.map((call) => call.join(" ")).join("\n");
+      expect(logged).toContain("evil.example");
+      expect(logged).not.toMatch(/secret|token/);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  test("other Wikimedia hosts are still refused", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    try {
+      for (const evil of ["https://thumb.wikimedia.org.evil.example/x.jpg", "https://maps.wikimedia.org/x.jpg", "https://thumb.wikimedia.org:8443/x.jpg", "http://thumb.wikimedia.org/x.jpg"]) {
+        const { fetchImpl, calls } = server({ api: () => apiAnswer({ thumburl: evil, url: evil }) });
+        await refusal(importFromCommons(FILE_URL, fetchImpl));
+        expect(calls).toHaveLength(1);
+      }
+    } finally {
+      warn.mockRestore();
     }
   });
 
