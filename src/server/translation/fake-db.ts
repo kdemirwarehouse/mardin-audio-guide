@@ -11,6 +11,10 @@ export interface FakeStore {
   translations: Row[];
   jobs: Row[];
   events: Row[];
+  /** PlaceImage rows (ADR-027). */
+  images: Row[];
+  /** PlaceImageAlt rows. */
+  imageAlts: Row[];
   /** Number of PlaceSource rows per place id. */
   sourceCounts: Record<string, number>;
 }
@@ -20,6 +24,10 @@ const nextId = (prefix: string) => `${prefix}-${++counter}`;
 
 function matches(row: Row, where: Where): boolean {
   return Object.entries(where).every(([key, expected]) => {
+    if (key === "imageId_locale") {
+      const pair = expected as { imageId: string; locale: string };
+      return row.imageId === pair.imageId && row.locale === pair.locale;
+    }
     if (key === "placeId_locale") {
       const pair = expected as { placeId: string; locale: string };
       return row.placeId === pair.placeId && row.locale === pair.locale;
@@ -60,6 +68,21 @@ function delegate(rows: Row[], prefix: string, defaults: Record<string, unknown>
       applyData(row, data);
       return row;
     },
+    deleteMany: async ({ where = {} }: { where?: Where } = {}) => {
+      let count = 0;
+      for (let index = rows.length - 1; index >= 0; index--) {
+        if (matches(rows[index]!, where)) {
+          rows.splice(index, 1);
+          count++;
+        }
+      }
+      return { count };
+    },
+    delete: async ({ where }: { where: Where }) => {
+      const index = rows.findIndex((r) => matches(r, where));
+      if (index === -1) throw new Error("fake-db: delete of a missing row");
+      return rows.splice(index, 1)[0]!;
+    },
     updateMany: async ({ where, data }: { where: Where; data: Record<string, unknown> }) => {
       const hit = rows.filter((r) => matches(r, where));
       for (const row of hit) applyData(row, data);
@@ -92,6 +115,8 @@ export function createFakeDb(initial: Partial<FakeStore> = {}) {
     translations: initial.translations ?? [],
     jobs: initial.jobs ?? [],
     events: initial.events ?? [],
+    images: initial.images ?? [],
+    imageAlts: initial.imageAlts ?? [],
     sourceCounts: initial.sourceCounts ?? {},
   };
 
@@ -109,6 +134,8 @@ export function createFakeDb(initial: Partial<FakeStore> = {}) {
       audioVoice: null,
     }),
     translationJob: delegate(store.jobs, "job", { attempts: 0, lastError: null }),
+    placeImage: delegate(store.images, "img", { width: null, height: null, sourceUrl: null }),
+    placeImageAlt: delegate(store.imageAlts, "alt"),
     contentStatusEvent: {
       createMany: async ({ data }: { data: Record<string, unknown>[] }) => {
         for (const event of data) store.events.push({ id: nextId("ev"), ...event });
