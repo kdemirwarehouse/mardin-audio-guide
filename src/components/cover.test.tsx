@@ -177,3 +177,29 @@ describe("PlaceHero gallery", () => {
     expect(one).toContain("Foto: Kişi 1");
   });
 });
+
+describe("credit label follows the page language (T28)", () => {
+  const stored = "Foto: Ayşe Y., CC BY-SA 4.0";
+
+  test("English pages show Photo:, Turkish pages keep Foto:, on card and hero", () => {
+    const card = (locale: "tr" | "en") =>
+      renderToStaticMarkup(<PlaceCard title="Ulu Cami" category="MOSQUE" locale={locale} coverImageUrl={PHOTO} coverImageCredit={stored} />);
+    const hero = (locale: "tr" | "en") =>
+      renderToStaticMarkup(<PlaceHero title="Ulu Cami" locale={locale} backHref="/x" coverImageUrl={PHOTO} coverImageCredit={stored} />);
+    for (const render of [card, hero]) {
+      expect(render("en")).toContain("Photo: Ayşe Y., CC BY-SA 4.0");
+      expect(render("en")).not.toContain("Foto:");
+      expect(render("tr")).toContain("Foto: Ayşe Y., CC BY-SA 4.0");
+    }
+  });
+
+  test("the credit link keeps its target and only the text changes", () => {
+    const html = renderToStaticMarkup(<PhotoCredit credit={stored} sourceUrl="https://example.org/f" locale="en" />);
+    expect(html).toContain('href="https://example.org/f"');
+    expect(html).toContain("Photo: Ayşe Y.");
+  });
+
+  test("without a locale the stored text is shown as it is", () => {
+    expect(renderToStaticMarkup(<PhotoCredit credit={stored} />)).toContain("Foto: Ayşe Y.");
+  });
+});

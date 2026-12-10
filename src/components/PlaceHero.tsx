@@ -135,6 +135,7 @@ export function PlaceHero({
       {coverImageUrl && coverImageCredit && (
         <PhotoCredit
           credit={coverImageCredit}
+          locale={locale}
           sourceUrl={coverImageSourceUrl}
           className="px-4 pt-2 sm:px-0"
         />

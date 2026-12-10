@@ -264,7 +264,7 @@ export function PlaceCard({
       </div>
 
       {coverImageUrl && coverImageCredit && (
-        <PhotoCredit credit={coverImageCredit} plain className="border-b border-border/60 px-4 py-1.5" />
+        <PhotoCredit credit={coverImageCredit} locale={locale} plain className="border-b border-border/60 px-4 py-1.5" />
       )}
 
       {body}
