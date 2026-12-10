@@ -17,6 +17,7 @@ import {
   unlinkSource,
   updatePlace,
 } from "@/server/admin";
+import { getCoverStorage, MAX_IMAGE_BYTES, type UploadedImage } from "@/lib/images";
 import { isLocale } from "@/lib/i18n/config";
 import { getTranslator } from "@/lib/translation";
 import {
@@ -27,6 +28,7 @@ import {
   type UploadedFile,
 } from "@/lib/tts";
 import { requireAdmin } from "@/server/auth";
+import { removeCover, saveCover, type CoverChange } from "@/server/covers";
 import { describeSync, syncMachineTranslations } from "@/server/translation";
 import { generateAudio, removeAudio, uploadAudio, type AudioChange } from "@/server/tts";
 import type { AdminResult } from "@/server/admin";
@@ -261,4 +263,67 @@ export async function removeAudioAction(_previous: FormState | null, formData: F
   if (!target) return BAD_LOCALE;
 
   return audioState(await removeAudio(db, getAudioStorage(), target), formData);
+}
+
+// ---- Cover photo (T26, ADR-026) --------------------------------------------------------------------------------
+// The service checks type, size and bytes, cleans the texts and keeps rows and files consistent; this layer only reads the
+// form, asks for the English alt text to follow, and invalidates the public cache.
+
+const COVER_DONE: Record<CoverChange["outcome"], string> = {
+  uploaded: "Fotoğraf kaydedildi.",
+  updated: "Fotoğraf bilgileri kaydedildi.",
+  removed: "Fotoğraf kaldırıldı.",
+  unchanged: "Bu yapının zaten fotoğrafı yok.",
+};
+
+/** After a cover change the other languages' alt text must follow (a no-op unless the Turkish text is published). */
+async function coverState(
+  db: NonNullable<ReturnType<typeof adminDb>>,
+  admin: { email: string },
+  placeId: string,
+  result: AdminResult<CoverChange>,
+  formData: FormData,
+): Promise<FormState> {
+  if (!result.ok) return failureState(result, formData);
+  const note = result.value.altChanged
+    ? describeSync(await syncMachineTranslations(db, getTranslator(), { placeId, admin }))
+    : { ok: true, message: "" };
+  invalidateAfterAction([result.value.slug]);
+  refresh();
+  const base = COVER_DONE[result.value.outcome];
+  return { ok: note.ok, message: note.message ? `${base} ${note.message}` : base };
+}
+
+/** "Save photo": a new or replacement file (optional when only the texts change), Turkish alt text and credit (required). */
+export async function saveCoverAction(_previous: FormState | null, formData: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  const db = adminDb();
+  if (!db) return NO_DATABASE_STATE;
+
+  const placeId = formString(formData, "placeId");
+  const picked = formData.get("file");
+  let file: UploadedImage | null = null;
+  if (picked instanceof File && picked.size > 0) {
+    // A file over the limit is never read into memory: the validator rejects it on its size alone.
+    const bytes = picked.size > MAX_IMAGE_BYTES ? new Uint8Array() : new Uint8Array(await picked.arrayBuffer());
+    file = { name: picked.name, type: picked.type, size: picked.size, bytes };
+  }
+
+  const result = await saveCover(db, getCoverStorage(), {
+    placeId,
+    file,
+    altTr: formString(formData, "altTr"),
+    credit: formString(formData, "credit"),
+    sourceUrl: formString(formData, "sourceUrl"),
+  });
+  return coverState(db, admin, placeId, result, formData);
+}
+
+export async function removeCoverAction(_previous: FormState | null, formData: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  const db = adminDb();
+  if (!db) return NO_DATABASE_STATE;
+
+  const placeId = formString(formData, "placeId");
+  return coverState(db, admin, placeId, await removeCover(db, getCoverStorage(), placeId), formData);
 }
