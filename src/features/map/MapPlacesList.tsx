@@ -55,6 +55,8 @@ export function MapPlacesList({
               period={place.period}
               summary={place.summary}
               coverImageUrl={place.coverImageUrl}
+              coverImageAlt={place.coverImageAlt}
+              coverImageCredit={place.coverImageCredit}
               href={buildPlaceHref(locale, place.slug)}
               isMachineTranslated={place.isMachineTranslated}
               hasAudio={false}

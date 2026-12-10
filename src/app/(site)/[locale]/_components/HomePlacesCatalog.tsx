@@ -64,6 +64,8 @@ export function HomePlacesCatalog({ places, locale }: HomePlacesCatalogProps) {
                 period={place.period}
                 summary={place.summary}
                 coverImageUrl={place.coverImageUrl}
+                coverImageAlt={place.coverImageAlt}
+                coverImageCredit={place.coverImageCredit}
                 priority={index === 0}
                 href={`/${locale}/places/${place.slug}`}
                 isMachineTranslated={place.isMachineTranslated}

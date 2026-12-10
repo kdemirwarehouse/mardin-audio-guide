@@ -47,6 +47,9 @@ export function PlaceDetailView({ place, locale }: PlaceDetailViewProps) {
           backHref={`/${locale}`}
           backLabel={copy.place.backToPlaces}
           coverImageUrl={place.coverImageUrl}
+          coverImageAlt={place.coverImageAlt}
+          coverImageCredit={place.coverImageCredit}
+          coverImageSourceUrl={place.coverImageSourceUrl}
         />
       </div>
 
