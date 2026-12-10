@@ -91,3 +91,16 @@ describe("the OpenAI translator applies the guard only for English", () => {
     await expect(translator.translate(source, { from: "tr", to: "de" })).resolves.toEqual(echo);
   });
 });
+
+describe("assertEnglishOutput: photo alt text", () => {
+  const withAlt = { ...source, coverImageAlt: "Taş cepheli cami ve kemerli avlu" };
+
+  test("accepts an English alt text", () => {
+    expect(() => assertEnglishOutput(withAlt, { ...english, coverImageAlt: "Stone mosque with an arched courtyard" })).not.toThrow();
+  });
+
+  test("rejects an alt text that is still Turkish or identical to the source", () => {
+    expect(() => assertEnglishOutput(withAlt, { ...english, coverImageAlt: withAlt.coverImageAlt })).toThrow(NOT_ENGLISH_MESSAGE);
+    expect(() => assertEnglishOutput(withAlt, { ...english, coverImageAlt: "Taş cepheli cami ve avlu" })).toThrow(NOT_ENGLISH_MESSAGE);
+  });
+});
