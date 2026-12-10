@@ -3,7 +3,10 @@
 import { createHash } from "node:crypto";
 import type { TranslatableText } from "./types";
 
-export function hashCanonicalText({ title, summary, body, period }: TranslatableText): string {
+export function hashCanonicalText({ title, summary, body, period, coverImageAlt }: TranslatableText): string {
   // JSON of an array keeps field boundaries unambiguous ("ab"+"c" must not equal "a"+"bc") and null distinct from "".
-  return createHash("sha256").update(JSON.stringify([title, summary, body, period])).digest("hex");
+  // The photo's alt text is part of the hash only when there is one: places without a photo keep the hash they had before
+  // ADR-026, so adding the field does not make every existing translation stale.
+  const fields = coverImageAlt ? [title, summary, body, period, coverImageAlt] : [title, summary, body, period];
+  return createHash("sha256").update(JSON.stringify(fields)).digest("hex");
 }
