@@ -1,0 +1,48 @@
+import { writeFile } from "node:fs/promises";
+
+import { auditSite, liveSite, type SiteAudit } from "./audit";
+
+const reportFile = "docs/content/site-check.md";
+
+function formatReport({ slugs, rows, problem }: SiteAudit) {
+  const table = [
+    "| Yapı | Dil | Sayfa | Gövde | Özet | Ses | Kapak | Kaynaklar | QR |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+  ];
+  let errors = problem ? 1 : 0;
+
+  for (const { slug, locale, checks } of rows) {
+    const cells = checks.map((check) => {
+      if (!check) return "—";
+      if (!check.failed) return check.label;
+      errors++;
+      return `Hata (${check.label})`;
+    });
+    table.push(`| ${[slug, locale.toUpperCase(), ...cells].join(" | ")} |`);
+  }
+
+  const details = problem ? [problem] : table;
+  const summary = `${slugs.length} yapı, ${rows.length} dil sayfası denetlendi. ${errors} hata.`;
+  return { errors, text: [...details, "", summary].join("\n") };
+}
+
+export async function runSiteCheck({
+  siteUrl = process.env.SITE_URL?.trim() || liveSite,
+  fetcher = fetch,
+  path = reportFile,
+  log = console.log,
+} = {}): Promise<0 | 1> {
+  const result = await auditSite(siteUrl, fetcher);
+  const { errors, text } = formatReport(result);
+  const header = [
+    "# Canlı site denetimi",
+    "",
+    `Site adresi: ${result.site ?? "geçersiz"}`,
+    `Çalıştırma zamanı (UTC): ${new Date().toISOString()}`,
+  ].join("\n");
+
+  log(text);
+  await writeFile(path, `${header}\n\n${text}\n`, "utf8");
+  log(`Rapor: ${path}`);
+  return errors ? 1 : 0;
+}
