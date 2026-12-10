@@ -105,3 +105,14 @@ Her yapının bir **kapak fotoğrafı** olabilir; yönetim ekranında yapının 
 - [ ] Koordinat gerçek bir yerden alınmış (harita üzerinde kontrol edildi).
 - [ ] `npm run import` hatasız çalıştı.
 - [ ] Fotoğraf eklendiyse: kendi fotoğrafın ya da lisansı uygun; künye yazılı; alt metin fotoğrafta görünenleri anlatıyor.
+
+## 7. Yayındaki sayfaları denetleme
+
+`npm run site:check` canlı sitenin sitemap dosyasından yayımlanan yapıları bulur ve giriş yapmadan her birinin TR ve EN sayfasını denetler. Başka bir siteyi denetlemek için komutu çalıştırmadan önce `SITE_URL` ortam değişkenini ayarla. PowerShell örneği:
+
+```powershell
+$env:SITE_URL = "http://localhost:3001"
+npm run site:check
+```
+
+Komut terminale tablo basar ve [site-check.md](site-check.md) dosyasını günceller. Sayfa, dil kontrolü, ses, kaynak listesi veya QR yönlendirmesi hatalarında komut 1 döndürür. Kapak fotoğrafı eksikse tabloda `yok` görünür. Türkçe özet varsa İngilizce özet de beklenir. İngilizce metinler, yayın sırasında kullanılan Türkçe metin kontrolünden geçirilir.
