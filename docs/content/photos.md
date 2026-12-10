@@ -30,3 +30,13 @@ Bu belge, Mardin Sesli Rehber'in ilk beş yapısı için Wikimedia Commons üzer
 | Aday 3 | https://commons.wikimedia.org/wiki/File:Mardin_museum-1050140.jpg | Nevit Dilmen | CC BY-SA 3.0 | 2008 | 12136 × 3056 px | Üst avlu revakının tamamını gösteren geniş yatay panorama (etkinlik afişi olmadan) | Foto: Nevit Dilmen, CC BY-SA 3.0, Wikimedia Commons | Mardin Müzesi'nin üst avlusunu çevreleyen kemerli taş revak ve süslü pencereler geniş bir yatay açıyla görünüyor. |
 
 **Önerim:** Aday 1 (`File:Mardin_Museum_Exterior_in_2025_1055.jpg`) — 2025 tarihli yüksek çözünürlüğü, standart 3:2 yatay oranı, sıfır insan kalabalığı ve tarihî binanın imzası niteliğindeki taş kemer işçiliğini net sunması nedeniyle en dengeli adaydır.
+
+## 3. Kasımiye Medresesi
+
+| Aday | Commons dosya sayfası | Fotoğrafçı | Lisans | Çekim yılı | Boyut | Neyi gösterdiği | Hazır künye satırı | Önerilen TR alt metin |
+|---|---|---|---|---|---|---|---|---|
+| **Aday 1 (Önerim)** | https://commons.wikimedia.org/wiki/File:Mardin_Kasim_Pasha_Medresesi_2487.jpg | Dosseman | CC BY-SA 4.0 | 2005 | 3008 × 2000 px | Üst kattan medresenin iki katlı revaklı avlusu, büyük eyvanı, havuzu ve kubbeleri | Foto: Dosseman, CC BY-SA 4.0, Wikimedia Commons | Kasımiye Medresesi'nin iki katlı sivri kemerli taş avlusu, havuzu, büyük eyvanı ve sol üstteki taş kubbeleri yukarıdan görünüyor. |
+| Aday 2 | https://commons.wikimedia.org/wiki/File:Mardin_P1050218_20080426113255.JPG | Nevit Dilmen | CC BY-SA 3.0 | 2008 | 3072 × 2304 px | Avlu zemininden iki katlı sivri kemerli taş revaklar ve ön planda avlu havuzu | Foto: Nevit Dilmen, CC BY-SA 3.0, Wikimedia Commons | Kasımiye Medresesi'nin avlusundaki su havuzu ve arkasında yükselen iki katlı sivri kemerli taş odalar gündüz ışığında görünüyor. |
+| Aday 3 | https://commons.wikimedia.org/wiki/File:Mardin_Kasim_Pasha_Medresesi_2515.jpg | Dosseman | CC BY-SA 4.0 | 2005 | 3008 × 2000 px | Medresenin dış cephesi, mukarnaslı anıtsal taçkapısı ve gerideki kubbesi | Foto: Dosseman, CC BY-SA 4.0, Wikimedia Commons | Kasımiye Medresesi'nin kesme taş dış cephesi, oymalı taçkapısı ve yükselen taş kubbesi sokak kotundan görünüyor. |
+
+**Önerim:** Aday 1 (`File:Mardin_Kasim_Pasha_Medresesi_2487.jpg`) — Medresenin ayırt edici iki katlı revaklarını, eyvanını, avlu havuzunu ve kubbelerini tek karede birleştirirken yüzü seçilebilen kimseyi barındırmadığı için en tanıtıcı adaydır.
