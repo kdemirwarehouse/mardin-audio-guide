@@ -14,10 +14,11 @@ const turkishId = "t-tr";
 const englishId = "t-en";
 const turkishText = { title: "TODO title", summary: null, body: "Lorem ipsum", period: null };
 
-const { auth, getDb, getTranslator, revalidateTag } = vi.hoisted(() => ({
+const { auth, getDb, getTranslator, revalidatePath, revalidateTag } = vi.hoisted(() => ({
   auth: vi.fn<() => Promise<SessionLike>>(),
   getDb: vi.fn(),
   getTranslator: vi.fn(),
+  revalidatePath: vi.fn(),
   revalidateTag: vi.fn(),
 }));
 
@@ -29,6 +30,7 @@ vi.mock("@/lib/translation", async (importOriginal) => ({
 }));
 vi.mock("next/cache", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/cache")>()),
+  revalidatePath,
   revalidateTag,
 }));
 
@@ -153,6 +155,8 @@ test("publishing Turkish through the API publishes English and records both even
     statusEvent(english!.id, DRAFT, PUBLISHED),
   ]);
   expect(revalidateTag.mock.calls).toEqual([["places", { expire: 0 }], [`place:${slug}`, { expire: 0 }]]);
+  // The sitemap route is expired too, so a published or withdrawn place shows in /sitemap.xml at once (T28).
+  expect(revalidatePath).toHaveBeenCalledWith("/sitemap.xml");
 });
 
 test("a provider error is reported while the Turkish publication remains successful", async () => {
