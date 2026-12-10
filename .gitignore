@@ -57,6 +57,7 @@ Thumbs.db
 
 # local TTS audio files (dev storage when BLOB_READ_WRITE_TOKEN is empty)
 /.local-audio/
+/.local-covers/
 
 # TTS ear-test recordings (npm run tts:samples)
 /tts-samples/
