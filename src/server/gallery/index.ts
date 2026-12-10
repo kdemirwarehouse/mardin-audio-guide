@@ -1,4 +1,5 @@
 // Public API of the photo gallery service (T27, ADR-027). Import from "@/server/gallery" only.
+export { importCommonsPhoto } from "./commons";
 export {
   addImage,
   getGalleryForAdmin,
