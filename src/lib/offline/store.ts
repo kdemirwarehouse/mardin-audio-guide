@@ -19,6 +19,7 @@ import {
   OFFLINE_MANIFEST_API,
   REFRESH_INTERVAL_MS,
   SAVED_RECORD_PREFIX,
+  recordImageUrls,
   savedRecordKey,
   type ManifestEntry,
   type SavedRecord,
@@ -249,13 +250,14 @@ async function runSave(entry: ManifestEntry, { onProgress, signal }: SaveOptions
       audioBytes = await downloadAudio(saved, entry.audio.url, added, signal, (fraction) => report(filesSpan + (1 - filesSpan) * fraction));
     }
 
-    // 3b. The cover photo (ADR-026). Small, and the page works without it, so a failure here does not fail the save.
-    let coverUrl: string | null = null;
-    let coverBytes = 0;
-    if (entry.coverImageUrl && isBlobCoverUrl(entry.coverImageUrl)) {
+    // 3b. The photos (ADR-026, ADR-027), at most five. Small, and the page works without them, so a photo that cannot be
+    // downloaded does not fail the save: it is left out of the record.
+    const imageUrls: string[] = [];
+    let imageBytes = 0;
+    for (const url of [...new Set(entry.imageUrls ?? [])].filter(isBlobCoverUrl)) {
       try {
-        coverBytes = await downloadCover(saved, entry.coverImageUrl, added, signal);
-        coverUrl = entry.coverImageUrl;
+        imageBytes += await downloadImage(saved, url, added, signal);
+        imageUrls.push(url);
       } catch (error) {
         const code = toOfflineError(error, "file").code;
         if (code === "aborted" || code === "quota") throw error;
@@ -273,8 +275,8 @@ async function runSave(entry: ManifestEntry, { onProgress, signal }: SaveOptions
       version: entry.version,
       assets,
       audioUrl: hasAudio ? (entry.audio?.url ?? null) : null,
-      coverUrl,
-      bytes: pageBlob.size + audioBytes + coverBytes,
+      imageUrls,
+      bytes: pageBlob.size + audioBytes + imageBytes,
       savedAt: Date.now(),
     };
     await saved.put(keyFor(savedRecordKey(entry.locale, entry.slug)), Response.json(record));
@@ -335,8 +337,8 @@ async function downloadAudio(
   return blob.size;
 }
 
-/** Stores a cover photo in the saved cache. Reuses a copy that is already there. Returns its size in bytes. */
-async function downloadCover(saved: Cache, url: string, added: string[], signal: AbortSignal | undefined): Promise<number> {
+/** Stores a photo in the saved cache. Reuses a copy that is already there. Returns its size in bytes. */
+async function downloadImage(saved: Cache, url: string, added: string[], signal: AbortSignal | undefined): Promise<number> {
   const existing = await lookup(url, [CACHE_SAVED]);
   if (existing) return (await existing.blob()).size;
 
@@ -358,8 +360,8 @@ async function deleteUnused(old: SavedRecord, current: SavedRecord): Promise<voi
 
   await Promise.all(old.assets.filter((path) => !needed.has(path)).map((path) => saved.delete(keyFor(path)).catch(() => false)));
   if (old.audioUrl && !neededAudio.has(old.audioUrl)) await saved.delete(old.audioUrl).catch(() => false);
-  const coverStillNeeded = [current.coverUrl, ...others.map((record) => record.coverUrl)].includes(old.coverUrl);
-  if (old.coverUrl && !coverStillNeeded) await saved.delete(old.coverUrl).catch(() => false);
+  const neededImages = new Set([...recordImageUrls(current), ...others.flatMap(recordImageUrls)]);
+  await Promise.all(recordImageUrls(old).filter((url) => !neededImages.has(url)).map((url) => saved.delete(url).catch(() => false)));
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -385,8 +387,8 @@ export async function removePlace(locale: string, slug: string): Promise<void> {
       await saved.delete(record.audioUrl);
       await (await caches.open(CACHE_AUDIO)).delete(record.audioUrl);
     }
-    const coverUsedElsewhere = others.some((other) => other.coverUrl === record.coverUrl);
-    if (record.coverUrl && !coverUsedElsewhere) await saved.delete(record.coverUrl).catch(() => false);
+    const imagesElsewhere = new Set(others.flatMap(recordImageUrls));
+    await Promise.all(recordImageUrls(record).filter((url) => !imagesElsewhere.has(url)).map((url) => saved.delete(url).catch(() => false)));
     // The copy kept from an ordinary visit goes too, otherwise "remove" would leave the place readable offline.
     await (await caches.open(CACHE_PAGES)).delete(keyFor(record.path));
   }
