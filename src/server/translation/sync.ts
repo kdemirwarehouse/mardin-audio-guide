@@ -6,6 +6,7 @@ import { ContentOrigin, ContentStatus, TranslationJobStatus } from "../../genera
 import { locales } from "../../lib/i18n/config";
 import { hashCanonicalText, TranslationError, type TranslatableText, type Translator } from "../../lib/translation";
 import { ok } from "../admin/result";
+import { imageFields, readImageTexts } from "./image-texts";
 import { serializable, type Db, type Tx } from "../admin/tx";
 
 export type OutcomeKind =
@@ -44,6 +45,8 @@ type Client = Db | Tx;
 
 interface Canonical extends TranslatableText {
   status: ContentStatus;
+  /** Photos with an alt text in the canonical language, aligned with the alt texts in the text above. */
+  imageIds: string[];
 }
 
 async function readCanonical(client: Client, placeId: string): Promise<{ slug: string; canonicalLocale: string; text: Canonical | null } | null> {
@@ -51,9 +54,11 @@ async function readCanonical(client: Client, placeId: string): Promise<{ slug: s
   if (!place) return null;
   const text = await client.placeTranslation.findUnique({
     where: { placeId_locale: { placeId, locale: place.canonicalLocale } },
-    select: { status: true, title: true, summary: true, body: true, period: true, coverImageAlt: true },
+    select: { status: true, title: true, summary: true, body: true, period: true },
   });
-  return { slug: place.slug, canonicalLocale: place.canonicalLocale, text };
+  if (!text) return { slug: place.slug, canonicalLocale: place.canonicalLocale, text: null };
+  const images = await readImageTexts(client, placeId, place.canonicalLocale);
+  return { slug: place.slug, canonicalLocale: place.canonicalLocale, text: { ...text, ...imageFields(images.texts), imageIds: images.imageIds } };
 }
 
 function errorMessage(error: unknown): string {
@@ -105,8 +110,9 @@ export async function syncMachineTranslations(
     summary: text.summary,
     body: text.body,
     period: text.period,
-    // Only present for a place with a photo, so a place without one is translated exactly as before ADR-026.
+    // Only present for a place with photo alt texts, so a place without any is translated exactly as before ADR-026.
     ...(text.coverImageAlt ? { coverImageAlt: text.coverImageAlt } : {}),
+    ...(text.extraImageAlts?.length ? { extraImageAlts: text.extraImageAlts } : {}),
   };
   const hash = hashCanonicalText(source);
 
@@ -226,7 +232,6 @@ async function writeResult(db: Db, translator: Translator, ctx: LocaleContext, t
       summary: translated.summary,
       body: translated.body,
       period: translated.period,
-      coverImageAlt: translated.coverImageAlt ?? null,
       status: ContentStatus.PUBLISHED,
       origin: ContentOrigin.MACHINE_TRANSLATED,
       sourceTextHash: hash,
@@ -241,6 +246,16 @@ async function writeResult(db: Db, translator: Translator, ctx: LocaleContext, t
     } else {
       const created = await tx.placeTranslation.create({ data: { placeId, locale, ...data }, select: { id: true } });
       translationId = created.id;
+    }
+    // The photos' alt texts in this language: replace what is there with the translated ones, photo by photo.
+    const translatedAlts = [translated.coverImageAlt ?? null, ...(translated.extraImageAlts ?? [])];
+    // Every photo of the place is cleared first, not only the ones that still have a Turkish text: a photo whose Turkish alt
+    // text was removed must lose its old English text too.
+    const photos = await tx.placeImage.findMany({ where: { placeId }, select: { id: true } });
+    await tx.placeImageAlt.deleteMany({ where: { locale, imageId: { in: photos.map((photo) => photo.id) } } });
+    for (const [index, imageId] of canonical.text.imageIds.entries()) {
+      const alt = translatedAlts[index]?.trim();
+      if (alt) await tx.placeImageAlt.create({ data: { imageId, locale, text: alt } });
     }
     const fromStatus = current?.status ?? ContentStatus.DRAFT;
     if (fromStatus !== ContentStatus.PUBLISHED) {
