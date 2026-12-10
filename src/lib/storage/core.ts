@@ -43,7 +43,10 @@ export function safeKey(key: string, fallback = "file"): string {
 }
 
 function defaultDir(spec: FileSpec): string {
-  return path.join(process.cwd(), spec.localDir);
+  // Development only: the folder (`.local-audio/`, `.local-covers/`) never exists on Vercel, where Blob is used. A path built from
+  // `process.cwd()` and a variable makes the file tracer follow the whole project into the function bundle ("Dynamic filesystem
+  // access causes tracing of the whole project"), so the join is marked `turbopackIgnore` and nothing is traced from it.
+  return path.join(/*turbopackIgnore: true*/ process.cwd(), spec.localDir);
 }
 
 // The local folder is development-only and its path is dynamic, so its fs calls are excluded from Next's file tracing
