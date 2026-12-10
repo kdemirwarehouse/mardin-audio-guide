@@ -50,3 +50,13 @@ Bu belge, Mardin Sesli Rehber'in ilk beş yapısı için Wikimedia Commons üzer
 | Aday 3 | https://commons.wikimedia.org/wiki/File:Mardin_front_of_Sultan_Isa_Medresesi_in_2025_0924.jpg | Dosseman | CC BY-SA 4.0 | 2025 | 8256 × 5504 px | Sokak kotundan ön cephe kemerleri, iki dilimli kubbe ve arka planda kale kayalığı | Foto: Dosseman, CC BY-SA 4.0, Wikimedia Commons | Zinciriye Medresesi'nin kemerli ön cephesi, iki dilimli taş kubbesi ve arkadaki kale burçları parçalı bulutlu mavi gökyüzü altında görünüyor. |
 
 **Önerim:** Aday 1 (`File:Sultan_Isa_Medrese_DSCF0877.jpg`) — Yapının tanıtıcı güney cephesini, taçkapısını, dilimli kubbesini ve hemen üstündeki Mardin Kalesi'ni hiç insan olmadan kusursuz bir gündüz ışığında bir araya getirir.
+
+## 5. Kırklar Kilisesi (Mor Behnam)
+
+| Aday | Commons dosya sayfası | Fotoğrafçı | Lisans | Çekim yılı | Boyut | Neyi gösterdiği | Hazır künye satırı | Önerilen TR alt metin |
+|---|---|---|---|---|---|---|---|---|
+| **Aday 1 (Önerim)** | https://commons.wikimedia.org/wiki/File:Mardin_Forty_Martyrs_Church_in_2025_1087.jpg | Dosseman | CC BY-SA 4.0 | 2025 | 8256 × 5504 px | Kilisenin taş avlusu, ağaçlı bahçesi, sivri kemerli giriş cephesi ve çan kulesi | Foto: Dosseman, CC BY-SA 4.0, Wikimedia Commons | Kırklar Kilisesi'nin taş döşeli avlusu, servi ağaçları, sivri kemerli taş cephesi ve yükselen çan kulesi açık mavi gökyüzü altında görünüyor. |
+| Aday 2 | https://commons.wikimedia.org/wiki/File:Mardin_P1030555_20080423134540.JPG | Nevit Dilmen | CC BY-SA 3.0 | 2008 | 3072 × 2304 px | Yakın kadrajda kilisenin sivri kemerli taş cephesi, bezemeli çan kulesi ve basamaklı avlu | Foto: Nevit Dilmen, CC BY-SA 3.0, Wikimedia Commons | Kırklar Kilisesi'nin sivri kemerli taş ön cephesi ve üzerinde yükselen haçlı çan kulesi güneşli bir günde avludan görünüyor. |
+| Aday 3 | https://commons.wikimedia.org/wiki/File:Mardin_Forty_Martyrs_Church_in_2025_1088.jpg | Dosseman | CC BY-SA 4.0 | 2025 | 8256 × 5504 px | Kilisenin iç taş avlusu, kemerli revakı ve kesme taş giriş duvarları | Foto: Dosseman, CC BY-SA 4.0, Wikimedia Commons | Kırklar Kilisesi'nin kesme taş duvarlarla çevrili iç avlusu, kemerli geçişleri ve demir parmaklıklı pencereleri gündüz ışığında görünüyor. |
+
+**Önerim:** Aday 1 (`File:Mardin_Forty_Martyrs_Church_in_2025_1087.jpg`) — 2025 tarihli çok yüksek çözünürlüğü sayesinde kırpmaya elverişli olması, hiç insan içermemesi ve çan kulesiyle avlu bütününü temiz gün ışığında yansıtması nedeniyle en uygun adaydır.
