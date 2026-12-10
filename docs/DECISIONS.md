@@ -369,7 +369,7 @@ Add new ADRs at the bottom; never rewrite an accepted one — supersede it.
   - Production still has automatic audio off unless `TTS_PROVIDER` and `TTS_API_KEY` are added to the Vercel project (a human step, T21); until then audio is uploaded by hand.
   - The word-recall check can reject a correct reading when a number or an abbreviation is spoken very differently; the admin sees "uyuşmuyor" and can retry or upload by hand.
 
-## ADR-021 — T21-prep: migrations in the production build only, 300 s admin actions, `fra1`, one env manifest
+## ADR-021 — T21-prep: migrations in the production build (and guarded previews, T28), 300 s admin actions, `fra1`, one env manifest
 - **Status:** accepted (2026-12-06). Builds on ADR-013 (the build passes without a database) and ADR-014 (migrations use `DIRECT_URL`).
 - **Context:** the human sets up Vercel, Neon and Blob in T21. The repo has to make that safe and short: the production schema must follow the code, slow admin actions
   must fit the function limit, functions should run near the database, and the list of environment variables must be written down once. Facts checked in the official docs on 2026-12-06:
@@ -395,6 +395,13 @@ Add new ADRs at the bottom; never rewrite an accepted one — supersede it.
   - A preview of a PR that adds a migration runs on the old schema; test such PRs locally (written in `docs/deploy.md`).
   - Forgetting `DIRECT_URL` on Production fails the build loudly. The one deploy Vercel starts by itself when the project is imported (before any variable exists) therefore fails too; that is expected, and `docs/deploy.md` says so. The cost of the strict rule is that a production redeploy is impossible until the variable exists, which is the point.
   - Rolling code back does not roll the database back.
+
+- **Amendment (T28, 2026-12-10): a Preview build migrates when `DIRECT_URL` is set on Preview and the target is provably the preview's own database.**
+  - *Context:* previews that share one fixed dev database failed in #38, because the dev database had no migration for the new code. Decision 1 said "Preview never migrates" to protect production; the real risk is a wrong target, not the environment name.
+  - *Rule* (`decideMigrate`, `src/lib/deploy/migrate.ts`): `VERCEL_ENV=production` is unchanged (needs `DIRECT_URL`, fails without it, no extra checks). `VERCEL_ENV=preview` without `DIRECT_URL` skips as before. With `DIRECT_URL` it runs only if (a) `DATABASE_URL` is set and `DIRECT_URL` points at the same database (host with Neon's `-pooler` suffix removed, port, database name), and (b) when the optional `PRODUCTION_DB_HOST` is set, neither string uses that host. Otherwise the build **fails** with `preview migration refused, <reason>, see docs/deploy.md`; messages never contain a connection string.
+  - *Why fail and not skip:* a refused preview means someone put a wrong value in a place where production could be reached; a green build would hide it. *Why check (a):* the preview app queries `DATABASE_URL`, so migrating exactly that database is the only target that can never touch anything else; a fixed `DIRECT_URL` pointing at `main` next to a per-branch `DATABASE_URL` is caught. *Why also (b):* if someone points both variables at production, (a) passes; the host name of production is not a secret, so it can be written on Preview and compared.
+  - *Alternatives rejected:* using `DATABASE_URL_UNPOOLED` (the Neon integration sets it per preview branch, which would be ideal, but it is a different key from the one the Prisma config reads and needs a code path of its own; revisit if previews move to branch-per-PR); guessing production from the host name alone (no way to know it without the human writing it down).
+  - *Human step:* Vercel Preview variables, written in `docs/deploy.md` step 6b. `PRODUCTION_DB_HOST` is new in `.env.example` and the env manifest (`optional` on Preview, `never` elsewhere).
 
 ---
 

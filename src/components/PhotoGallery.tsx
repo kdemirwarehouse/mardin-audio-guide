@@ -164,7 +164,7 @@ export function PhotoGallery({
         </div>
       </div>
 
-      <PhotoCredit credit={current?.credit} sourceUrl={current?.sourceUrl} plain={plainCredit} className={creditClassName} />
+      <PhotoCredit credit={current?.credit} sourceUrl={current?.sourceUrl} locale={locale} plain={plainCredit} className={creditClassName} />
     </div>
   );
 }
