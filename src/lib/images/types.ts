@@ -1,5 +1,5 @@
 // Errors of the cover-photo pipeline. Messages are Turkish and written for the admin; they never contain file contents.
-export type ImageErrorCode = "TOO_LARGE" | "EMPTY_FILE" | "INVALID_FILE" | "INVALID_FIELD" | "NOT_CONFIGURED";
+export type ImageErrorCode = "TOO_LARGE" | "EMPTY_FILE" | "INVALID_FILE" | "INVALID_FIELD" | "NOT_CONFIGURED" | "COMMONS";
 
 export class ImageError extends Error {
   readonly code: ImageErrorCode;
