@@ -47,6 +47,7 @@
     "@types/qrcode": "1.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "cheerio": "1.2.0",
     "dotenv": "^18.0.10",
     "esbuild": "^0.28.2",
     "eslint": "^9",
