@@ -105,7 +105,8 @@ export async function syncMachineTranslations(
     summary: text.summary,
     body: text.body,
     period: text.period,
-    coverImageAlt: text.coverImageAlt ?? null,
+    // Only present for a place with a photo, so a place without one is translated exactly as before ADR-026.
+    ...(text.coverImageAlt ? { coverImageAlt: text.coverImageAlt } : {}),
   };
   const hash = hashCanonicalText(source);
 
