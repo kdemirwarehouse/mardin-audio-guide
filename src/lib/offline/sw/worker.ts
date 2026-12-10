@@ -266,6 +266,15 @@ async function handleAudio(event: FetchEventLike): Promise<Response> {
   return respondWithRange(hit, event.request.headers.get("range"));
 }
 
+/**
+ * A cover photo from our Blob store. Answered from the copy saved with the place ("save offline", ADR-026) when there
+ * is one, otherwise from the network exactly as without a worker. The worker never stores a photo on its own.
+ */
+async function handleImage(event: FetchEventLike): Promise<Response> {
+  const hit = await lookup(event.request.url, [CACHE_SAVED]);
+  return hit ?? fetch(event.request);
+}
+
 const audioDownloads = new Set<string>();
 
 /**
@@ -316,6 +325,9 @@ sw.addEventListener("fetch", (event: FetchEventLike) => {
       return;
     case "audio":
       event.respondWith(handleAudio(event));
+      return;
+    case "image":
+      event.respondWith(handleImage(event));
       return;
     case "page":
     case "qr":
