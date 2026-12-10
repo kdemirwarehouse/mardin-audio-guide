@@ -6,7 +6,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Pool, neonConfig, type PoolClient } from "@neondatabase/serverless";
-import ws from "ws";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
 const url = process.env.MIGRATION_TEST_DATABASE_URL;
@@ -17,6 +16,8 @@ describe.skipIf(!url)("migration place_images: the single cover moves to positio
   let client: PoolClient;
 
   beforeAll(async () => {
+    // `ws` ships no types and is only needed here (Node has no WebSocket for the Neon driver in this setup).
+    const { default: ws } = (await import("ws" as string)) as { default: typeof WebSocket };
     neonConfig.webSocketConstructor = ws;
     pool = new Pool({ connectionString: url });
     client = await pool.connect();
