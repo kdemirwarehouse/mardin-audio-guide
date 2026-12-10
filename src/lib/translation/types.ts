@@ -1,13 +1,18 @@
 // The translation provider contract (T13, ADR-018). The rest of the app only knows these types, so swapping OpenAI for
 // another provider means writing one new file and changing `getTranslator` - nothing else.
 
-/** The four texts of a place that get translated. Sources and everything language-neutral are NOT translated. */
+/** The texts of a place that get translated. Sources and everything language-neutral are NOT translated. */
 export interface TranslatableText {
   title: string;
   summary: string | null;
   /** Markdown. */
   body: string;
   period: string | null;
+  /**
+   * Alt text of the cover photo (ADR-026). Null (or absent) when the place has no photo. Optional so that code written
+   * before the photo existed (tests/e2e/seed.ts) keeps compiling; the translators always return it.
+   */
+  coverImageAlt?: string | null;
 }
 
 export interface TranslateOptions {

@@ -8,6 +8,7 @@ const source: TranslatableText = {
   summary: "Dilimli kubbe ve minare ile öne çıkan Artuklu dönemi camisi.",
   body: "Cami, Artuklu döneminde yapılmıştır. Yapının dilimli kubbesi ve minaresi bu dönemin mimarisini yansıtır.\n\nŞar Mahallesi'nde bulunan bu yapı, bir medrese ile birleşir.",
   period: "12. yüzyıl",
+  coverImageAlt: null,
 };
 
 const english: TranslatableText = {
@@ -18,6 +19,7 @@ const english: TranslatableText = {
     "Standing in the Şar Mahallesi quarter, the building adjoins a medrese; the mihrab was restored for Kutbeddin İlgazi and later for Hüsameddin, " +
     "while the Cihangiroğlu family funded the repairs. İlgazi's name appears on the inscription.",
   period: "12th century",
+  coverImageAlt: null,
 };
 
 const rejected = (result: TranslatableText) => {
@@ -87,5 +89,18 @@ describe("the OpenAI translator applies the guard only for English", () => {
   test("another target language is not judged by the English check", async () => {
     const translator = createOpenAiTranslator({ apiKey: "sk-test-secret-key-123456", fetchImpl: reply(echo) });
     await expect(translator.translate(source, { from: "tr", to: "de" })).resolves.toEqual(echo);
+  });
+});
+
+describe("assertEnglishOutput: photo alt text", () => {
+  const withAlt = { ...source, coverImageAlt: "Taş cepheli cami ve kemerli avlu" };
+
+  test("accepts an English alt text", () => {
+    expect(() => assertEnglishOutput(withAlt, { ...english, coverImageAlt: "Stone mosque with an arched courtyard" })).not.toThrow();
+  });
+
+  test("rejects an alt text that is still Turkish or identical to the source", () => {
+    expect(() => assertEnglishOutput(withAlt, { ...english, coverImageAlt: withAlt.coverImageAlt })).toThrow(NOT_ENGLISH_MESSAGE);
+    expect(() => assertEnglishOutput(withAlt, { ...english, coverImageAlt: "Taş cepheli cami ve avlu" })).toThrow(NOT_ENGLISH_MESSAGE);
   });
 });

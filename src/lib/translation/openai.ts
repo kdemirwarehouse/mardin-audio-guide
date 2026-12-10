@@ -39,8 +39,9 @@ const OUTPUT_SCHEMA = {
     summary: { type: ["string", "null"] },
     body: { type: "string" },
     period: { type: ["string", "null"] },
+    coverImageAlt: { type: ["string", "null"] },
   },
-  required: ["title", "summary", "body", "period"],
+  required: ["title", "summary", "body", "period", "coverImageAlt"],
   additionalProperties: false,
 } as const;
 
@@ -93,6 +94,7 @@ function parseOutput(content: unknown, source: TranslatableText): TranslatableTe
     summary: readField(record, "summary", source.summary, false),
     body: readField(record, "body", source.body, true) as string,
     period: readField(record, "period", source.period, false),
+    coverImageAlt: readField(record, "coverImageAlt", source.coverImageAlt ?? null, false),
   };
 }
 

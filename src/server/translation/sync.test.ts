@@ -323,3 +323,36 @@ describe("an English text edited by a person is never overwritten", () => {
     expect(english(env.store)).toMatchObject({ title: "Grand Mosque", origin: "HUMAN" });
   });
 });
+
+describe("cover photo alt text (ADR-026)", () => {
+  test("the English alt text is translated with the rest and stored on the English row", async () => {
+    const seed = seedPlace();
+    seed.translations[0].coverImageAlt = "Taş cepheli cami";
+    const env = createFakeDb(seed);
+    await publishTurkish(env, createMockTranslator());
+    expect(english(env.store)?.coverImageAlt).toBe("[EN] Taş cepheli cami");
+  });
+
+  test("a changed Turkish alt text is translated again; an unchanged one makes no provider call", async () => {
+    const seed = seedPlace();
+    seed.translations[0].coverImageAlt = "Taş cepheli cami";
+    const env = createFakeDb(seed);
+    const translator = counting(createMockTranslator());
+    await publishTurkish(env, translator);
+    expect(translator.calls).toHaveBeenCalledTimes(1);
+
+    await syncMachineTranslations(env.db, translator, { placeId: "p1", admin }, now);
+    expect(translator.calls).toHaveBeenCalledTimes(1);
+
+    turkish(env.store).coverImageAlt = "Kemerli avlu";
+    await syncMachineTranslations(env.db, translator, { placeId: "p1", admin }, now);
+    expect(translator.calls).toHaveBeenCalledTimes(2);
+    expect(english(env.store)?.coverImageAlt).toBe("[EN] Kemerli avlu");
+  });
+
+  test("a place without a photo keeps a null alt text and the hash it had before the photo feature", async () => {
+    const env = createFakeDb(seedPlace());
+    await publishTurkish(env, createMockTranslator());
+    expect(english(env.store)?.coverImageAlt).toBeNull();
+  });
+});

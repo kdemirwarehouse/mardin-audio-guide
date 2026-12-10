@@ -1,7 +1,7 @@
 // What the service worker does with a request, and which responses it may keep (T18, ADR-022 §3).
 // Pure functions: the worker only feeds them values from the browser and acts on the answer.
 import { isLocale, type Locale } from "@/lib/i18n/config";
-import { isBlobAudioUrl } from "@/lib/tts/blob-url";
+import { isBlobAudioUrl, isBlobCoverUrl } from "@/lib/tts/blob-url";
 
 export interface RequestInfo {
   method: string;
@@ -24,7 +24,9 @@ export type RequestPlan =
   /** Same-origin files. `revalidate` = serve the copy at once and refresh it in the background (icons, manifest). */
   | { kind: "static"; revalidate: boolean }
   /** An MP3 on our Blob store: served from the audio cache when it is there (with correct byte ranges). */
-  | { kind: "audio" };
+  | { kind: "audio" }
+  /** A cover photo on our Blob store (`covers/*.webp`, ADR-026): served from the saved copy when there is one, else from the network. Never stored by the worker itself. */
+  | { kind: "image" };
 
 const BYPASS: RequestPlan = { kind: "bypass" };
 
@@ -48,7 +50,8 @@ export function classifyRequest(request: RequestInfo, origin: string): RequestPl
   if (!url) return BYPASS;
 
   if (url.origin !== origin) {
-    return isBlobAudioUrl(request.url) ? { kind: "audio" } : BYPASS;
+    if (isBlobAudioUrl(request.url)) return { kind: "audio" };
+    return isBlobCoverUrl(request.url) ? { kind: "image" } : BYPASS;
   }
 
   const { pathname } = url;
@@ -97,7 +100,7 @@ export interface ResponseInfo {
   contentType: string | null;
 }
 
-export type StorePurpose = "page" | "static" | "audio";
+export type StorePurpose = "page" | "static" | "audio" | "image";
 
 /**
  * May this response be kept? Only a plain `200` that is readable, not a redirect, and not marked `private` / `no-store`.
@@ -106,7 +109,7 @@ export type StorePurpose = "page" | "static" | "audio";
 export function isStorableResponse(info: ResponseInfo, purpose: StorePurpose): boolean {
   if (info.status !== 200 || info.redirected) return false;
 
-  const allowedTypes = purpose === "audio" ? ["basic", "cors"] : ["basic"];
+  const allowedTypes = purpose === "audio" || purpose === "image" ? ["basic", "cors"] : ["basic"];
   if (!allowedTypes.includes(info.type)) return false;
 
   const cacheControl = (info.cacheControl ?? "").toLowerCase();
@@ -115,6 +118,7 @@ export function isStorableResponse(info: ResponseInfo, purpose: StorePurpose): b
   const contentType = (info.contentType ?? "").toLowerCase();
   if (purpose === "page") return contentType.startsWith("text/html");
   if (purpose === "audio") return contentType.startsWith("audio/");
+  if (purpose === "image") return contentType.startsWith("image/");
   return true;
 }
 

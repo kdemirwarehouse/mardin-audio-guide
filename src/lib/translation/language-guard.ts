@@ -53,12 +53,14 @@ function unchanged(source: string | null, result: string | null): boolean {
   return words(a).length >= MIN_WORDS_FOR_IDENTITY && a === normalize(result);
 }
 
-/** Throws BAD_OUTPUT when the "English" body or summary is the source text or still reads as Turkish. */
+/** Throws BAD_OUTPUT when the "English" body, summary or photo alt text is the source text or still reads as Turkish. */
 export function assertEnglishOutput(source: TranslatableText, result: TranslatableText): void {
   const bad =
     unchanged(source.body, result.body) ||
     unchanged(source.summary, result.summary) ||
+    unchanged(source.coverImageAlt ?? null, result.coverImageAlt ?? null) ||
     looksTurkish(result.body) ||
-    (result.summary !== null && looksTurkish(result.summary));
+    (result.summary !== null && looksTurkish(result.summary)) ||
+    (!!result.coverImageAlt && looksTurkish(result.coverImageAlt));
   if (bad) throw new TranslationError("BAD_OUTPUT", NOT_ENGLISH_MESSAGE);
 }

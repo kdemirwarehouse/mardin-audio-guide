@@ -40,6 +40,15 @@ export interface PlaceSummaryDTO {
   period: string | null;
   category: PlaceCategory;
   coverImageUrl: string | null;
+  /**
+   * The three photo texts are optional only so fixtures written before ADR-026 keep compiling; `toSummary` always sets them.
+   * Alt text of the cover photo in this locale. Null (no photo, or not translated yet): show the title instead.
+   */
+  coverImageAlt?: string | null;
+  /** Photo credit line, e.g. "Foto: X, CC BY-SA 4.0". Set whenever `coverImageUrl` is set (ADR-026). */
+  coverImageCredit?: string | null;
+  /** Optional https link to the photo's source or licence page. */
+  coverImageSourceUrl?: string | null;
   /** Null when the place has no coordinates yet. Pass to `getDirectionsUrl()` in `src/lib/maps.ts`. */
   location: PlaceLocationDTO | null;
   /** True => the UI must show the "Machine-translated" label (AGENTS.md §8). */
@@ -75,6 +84,8 @@ export interface OfflineManifestEntryDTO {
   /** Fingerprint of everything visible or audible; differs whenever a saved copy is out of date. */
   version: string;
   audio: PlaceAudioDTO | null;
+  /** The cover photo, only when it is a file of our own Blob store (the only place the service worker may cache it from). */
+  coverImageUrl?: string | null;
 }
 
 /** Which locales a place is publicly published in (QR route, sitemap). */

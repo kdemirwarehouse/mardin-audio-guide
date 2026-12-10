@@ -51,7 +51,7 @@ async function readCanonical(client: Client, placeId: string): Promise<{ slug: s
   if (!place) return null;
   const text = await client.placeTranslation.findUnique({
     where: { placeId_locale: { placeId, locale: place.canonicalLocale } },
-    select: { status: true, title: true, summary: true, body: true, period: true },
+    select: { status: true, title: true, summary: true, body: true, period: true, coverImageAlt: true },
   });
   return { slug: place.slug, canonicalLocale: place.canonicalLocale, text };
 }
@@ -100,7 +100,14 @@ export async function syncMachineTranslations(
     return { slug, canonicalPublished: false, outcomes: [], changed: false };
   }
 
-  const source: TranslatableText = { title: text.title, summary: text.summary, body: text.body, period: text.period };
+  const source: TranslatableText = {
+    title: text.title,
+    summary: text.summary,
+    body: text.body,
+    period: text.period,
+    // Only present for a place with a photo, so a place without one is translated exactly as before ADR-026.
+    ...(text.coverImageAlt ? { coverImageAlt: text.coverImageAlt } : {}),
+  };
   const hash = hashCanonicalText(source);
 
   const outcomes: LocaleOutcome[] = [];
@@ -219,6 +226,7 @@ async function writeResult(db: Db, translator: Translator, ctx: LocaleContext, t
       summary: translated.summary,
       body: translated.body,
       period: translated.period,
+      coverImageAlt: translated.coverImageAlt ?? null,
       status: ContentStatus.PUBLISHED,
       origin: ContentOrigin.MACHINE_TRANSLATED,
       sourceTextHash: hash,

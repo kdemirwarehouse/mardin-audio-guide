@@ -25,3 +25,10 @@ export function isBlobAudioUrl(url: string): boolean {
   if (parsed === null || !BLOB_HOST.test(parsed.hostname)) return false;
   return /^\/tts\/[^/]+\.mp3$/i.test(parsed.pathname);
 }
+
+/** True only for the WebP cover photos the admin uploads (`covers/<name>.webp`, ADR-026) in our public store. */
+export function isBlobCoverUrl(url: string): boolean {
+  const parsed = parseHttps(url);
+  if (parsed === null || !BLOB_HOST.test(parsed.hostname)) return false;
+  return /^\/covers\/[^/]+\.webp$/i.test(parsed.pathname);
+}

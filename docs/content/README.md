@@ -71,7 +71,30 @@ Metin ekranda okunacak ve sentetik sesle seslendirilecek. Kulakla anlaşılmayan
 
 Aktarılan her yapı **taslak** olur. İnceleme, yayınlama ve İngilizce makine çevirisi yöneticiye aittir.
 
-## 5. Teslimden önce kontrol listesi
+## 5. Fotoğraf kuralları
+
+Her yapının bir **kapak fotoğrafı** olabilir; yönetim ekranında yapının sayfasındaki "Kapak fotoğrafı" bölümünden yüklenir. Fotoğraf yoksa sitede kemer simgesi görünür; fotoğrafsız yayın sorun değildir.
+
+**Hangi fotoğraf kullanılabilir**
+
+- **Kendi çektiğin** fotoğraf; veya
+- **Lisansı uygun** fotoğraf: Creative Commons (CC BY, CC BY-SA, CC0) ya da yazılı izin. Wikimedia Commons'taki lisansı açıkça yazılı fotoğraflar uygundur.
+- Kullanılamaz: "internetten buldum" fotoğrafları, Google Görseller sonuçları, lisansı belirsiz görseller, yapay zekâ ile üretilmiş "yapı fotoğrafları" (gerçeği göstermiyorlar), yüzü seçilebilen kişilerin yakın çekimleri.
+- Lisans "değişiklik yapmayı yasaklıyorsa" (ND) fotoğraf kullanılamaz: sistem fotoğrafı küçültür ve WebP'ye çevirir.
+
+**Künye (zorunlu).** Fotoğraf künyesiz kaydedilmez. Biçim: `Foto: Ad Soyad, CC BY-SA 4.0` veya kendi fotoğrafın için `Foto: Ad Soyad`. Wikimedia gibi bir sayfadan aldıysan, fotoğrafın sayfasının adresini "Kaynak bağlantısı" alanına yaz (yalnızca `https://`); künye o adrese bağlanır. Lisansın istediği her şey (yazar adı, lisans adı) künyede yazmalı.
+
+**Alt metin (zorunlu).** Görmeyen ziyaretçilerin ekran okuyucusu fotoğrafın yerine bu metni okur.
+
+- Fotoğrafta **ne göründüğünü** anlat, bir iki cümle: "Taş cepheli caminin kemerli avlusu ve sivri minaresi."
+- "Fotoğraf", "resim" ile başlama; okuyucu zaten "görsel" der.
+- Yapının adını tekrar etmek zorunda değilsin; ama başka bir yapıyla karışabilecekse yaz.
+- **Fotoğrafta görünmeyen bilgi ekleme** (yıl, mimar, tarih). Alt metin de içeriktir: doğrulanmamış bilgi içeremez.
+- İngilizcesini yazma; Türkçe metin yayındaysa otomatik çevrilir ve "makine çevirisi" etiketi taşır.
+
+**Dosya.** JPEG, PNG veya WebP, en fazla 4 MB. Sistem fotoğrafı 1600 piksel genişliğe küçültür, WebP'ye çevirir ve **konum dahil tüm EXIF bilgisini siler**; yine de fotoğrafın kendisinde (tabela, kimlik, araç plakası) kişisel bilgi görünmesin.
+
+## 6. Teslimden önce kontrol listesi
 
 - [ ] Her bilgi bir kaynağa bağlı; en az bir kaynak var.
 - [ ] Dosyada `TODO` veya `Lorem ipsum` kalmadı.
@@ -81,8 +104,9 @@ Aktarılan her yapı **taslak** olur. İnceleme, yayınlama ve İngilizce makine
 - [ ] Slug kuralına uygun ve onaylı.
 - [ ] Koordinat gerçek bir yerden alınmış (harita üzerinde kontrol edildi).
 - [ ] `npm run import` hatasız çalıştı.
+- [ ] Fotoğraf eklendiyse: kendi fotoğrafın ya da lisansı uygun; künye yazılı; alt metin fotoğrafta görünenleri anlatıyor.
 
-## 6. Yayındaki sayfaları denetleme
+## 7. Yayındaki sayfaları denetleme
 
 `npm run site:check` canlı sitenin sitemap dosyasından yayımlanan yapıları bulur ve giriş yapmadan her birinin TR ve EN sayfasını denetler. Başka bir siteyi denetlemek için komutu çalıştırmadan önce `SITE_URL` ortam değişkenini ayarla. PowerShell örneği:
 

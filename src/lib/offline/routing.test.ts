@@ -81,6 +81,20 @@ describe("classifyRequest: files", () => {
     expect(plan(BLOB, { mode: "no-cors" })).toEqual({ kind: "audio" });
     expect(plan(BLOB, { mode: "cors" })).toEqual({ kind: "audio" });
   });
+
+  it("our Blob cover photos (covers/*.webp, ADR-026), as an <img> request", () => {
+    const cover = "https://abc123.public.blob.vercel-storage.com/covers/ulu-cami-XyZ.webp";
+    expect(plan(cover, { mode: "no-cors" })).toEqual({ kind: "image" });
+    expect(plan(cover, { mode: "cors" })).toEqual({ kind: "image" });
+    expect(plan("https://abc123.public.blob.vercel-storage.com/covers/sub/a.webp", { mode: "no-cors" })).toEqual({ kind: "bypass" });
+    expect(plan("https://abc123.public.blob.vercel-storage.com/covers/a.png", { mode: "no-cors" })).toEqual({ kind: "bypass" });
+    expect(plan("https://evil.example/covers/a.webp", { mode: "no-cors" })).toEqual({ kind: "bypass" });
+  });
+
+  it("the admin area and the dev cover route are never handled", () => {
+    expect(plan("/admin/places/x", { mode: "navigate" })).toEqual({ kind: "bypass" });
+    expect(plan("/api/cover-local/a.webp", { mode: "no-cors" })).toEqual({ kind: "bypass" });
+  });
 });
 
 describe("pageCachePath", () => {
@@ -125,6 +139,14 @@ describe("isStorableResponse", () => {
     expect(isStorableResponse({ ...ok, type: "cors", contentType: "audio/mpeg" }, "audio")).toBe(true);
     expect(isStorableResponse({ ...ok, type: "cors" }, "page")).toBe(false);
     expect(isStorableResponse({ ...ok, type: "cors" }, "static")).toBe(false);
+  });
+
+  it("an image must be an image, and may be readable cross-origin", () => {
+    const image = { ...ok, type: "cors", contentType: "image/webp" };
+    expect(isStorableResponse(image, "image")).toBe(true);
+    expect(isStorableResponse({ ...image, contentType: "text/html" }, "image")).toBe(false);
+    expect(isStorableResponse({ ...image, type: "opaque" }, "image")).toBe(false);
+    expect(isStorableResponse({ ...image, status: 404 }, "image")).toBe(false);
   });
 
   it("audio must be audio", () => {

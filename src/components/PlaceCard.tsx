@@ -4,6 +4,8 @@ import type { Locale } from "@/lib/i18n/config";
 import type { PlaceCategory } from "@/server/places/types";
 import { Badge } from "./Badge";
 import { CategoryTag } from "./CategoryTag";
+import { PhotoCredit } from "./PhotoCredit";
+import { resolveCoverAlt } from "./cover";
 import { getCategoryLabel } from "./categories";
 
 export interface PlaceCardProps {
@@ -14,7 +16,10 @@ export interface PlaceCardProps {
   summary?: string | null;
   /** Optional photo URL. When omitted, a calm neutral limestone arch placeholder is rendered. */
   coverImageUrl?: string | null;
-  coverImageAlt?: string;
+  /** Alt text of the photo; the title is used when it is empty. */
+  coverImageAlt?: string | null;
+  /** Photo credit line (ADR-026), shown in small text under the photo. */
+  coverImageCredit?: string | null;
   /** Marks the cover image as high-priority LCP media (disables lazy-loading). */
   priority?: boolean;
   /** Link destination (e.g. `/${locale}/places/${slug}`). When omitted, renders as a static `<article>`. */
@@ -111,6 +116,7 @@ export function PlaceCard({
   summary,
   coverImageUrl,
   coverImageAlt,
+  coverImageCredit,
   priority = false,
   href,
   audioLabel,
@@ -139,16 +145,17 @@ export function PlaceCard({
         {coverImageUrl ? (
           <Image
             src={coverImageUrl}
-            alt={coverImageAlt ?? title}
+            alt={resolveCoverAlt(coverImageAlt, title)}
             fill
             sizes="(max-width: 767px) 100vw, 432px"
             priority={priority}
             loading={priority ? undefined : "lazy"}
-            unoptimized={!coverImageUrl.startsWith("/")}
+            // Covers are already resized to 1600 px WebP at upload (ADR-026); the exact URL is also what "save offline" caches.
+            unoptimized
             className="object-cover"
           />
         ) : (
-          <PlaceImagePlaceholder label={coverImageAlt ?? title} />
+          <PlaceImagePlaceholder label={title} />
         )}
 
         {variant === "default" && (
@@ -157,6 +164,10 @@ export function PlaceCard({
           </div>
         )}
       </div>
+
+      {coverImageUrl && coverImageCredit && (
+        <PhotoCredit credit={coverImageCredit} plain className="border-b border-border/60 px-4 py-1.5" />
+      )}
 
       <div className="flex flex-1 flex-col p-6">
         {variant === "editorial" && (

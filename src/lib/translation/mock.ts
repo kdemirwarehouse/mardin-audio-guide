@@ -14,6 +14,7 @@ export function createMockTranslator(): Translator {
         summary: tag(text.summary),
         body: prefix + text.body,
         period: tag(text.period),
+        coverImageAlt: tag(text.coverImageAlt ?? null),
       };
     },
   };

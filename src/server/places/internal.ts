@@ -70,6 +70,10 @@ export function toSummary(row: PlaceTranslationRow, locale: Locale): PlaceSummar
     period: row.period,
     category: place.category,
     coverImageUrl: place.coverImageUrl,
+    // Photo texts only ever travel with a photo.
+    coverImageAlt: place.coverImageUrl ? row.coverImageAlt : null,
+    coverImageCredit: place.coverImageUrl ? place.coverImageCredit : null,
+    coverImageSourceUrl: place.coverImageUrl ? place.coverImageSourceUrl : null,
     // Prisma returns Decimal objects; DTOs carry plain numbers so they are serializable.
     location:
       place.latitude !== null && place.longitude !== null

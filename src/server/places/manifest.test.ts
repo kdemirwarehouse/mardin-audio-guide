@@ -31,7 +31,15 @@ describe("toManifestEntry", () => {
       title: "Ulu Cami",
       version: manifestVersion(place),
       audio: { url: place.audio!.url, durationMs: 61_000 },
+      coverImageUrl: null,
     });
+  });
+
+  test("lists the cover photo only when it is a cover file of our Blob store (ADR-026)", () => {
+    const cover = "https://x.public.blob.vercel-storage.com/covers/ulu-cami-ab12.webp";
+    expect(toManifestEntry({ ...place, coverImageUrl: cover }).coverImageUrl).toBe(cover);
+    expect(toManifestEntry({ ...place, coverImageUrl: "/api/cover-local/x.webp" }).coverImageUrl).toBeNull();
+    expect(toManifestEntry({ ...place, coverImageUrl: "https://evil.example/covers/x.webp" }).coverImageUrl).toBeNull();
   });
 
   test("a place without public audio has audio: null", () => {
@@ -55,6 +63,9 @@ describe("manifestVersion", () => {
     ["the audio", { audio: { url: "https://x.public.blob.vercel-storage.com/tts/ulu-cami-cd34.mp3", durationMs: 61_000 } }],
     ["the audio being hidden", { audio: null }],
     ["the sources", { sources: [] }],
+    ["the cover photo", { coverImageUrl: "https://x.public.blob.vercel-storage.com/covers/ulu-cami-ab12.webp" }],
+    ["the cover alt text", { coverImageAlt: "Taş cephe" }],
+    ["the cover credit", { coverImageCredit: "Foto: A" }],
     ["the machine-translation label", { isMachineTranslated: true }],
   ];
 

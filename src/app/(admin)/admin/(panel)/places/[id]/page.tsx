@@ -2,10 +2,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getPlaceForAdmin, listSources, type AdminLinkedSource, type AdminPlaceDetail, type AdminSourceListItem } from "@/server/admin";
+import { coverStorageKind } from "@/lib/images";
 import { requireAdmin } from "@/server/auth";
+import { getCoverForAdmin } from "@/server/covers";
 import { ActionForm, SelectField, TextField } from "../../_components/form";
 import { PlaceFields } from "../../_components/PlaceFields";
 import { SourceFields } from "../../_components/SourceFields";
+import { CoverImagePanel } from "./CoverImagePanel";
 import { NoDatabase, PageLoading, StatusBadge, linkClass } from "../../_components/ui";
 import { adminDb } from "../../_lib/db";
 import { SOURCE_TYPE_LABELS } from "../../_lib/labels";
@@ -38,6 +41,7 @@ async function EditPlace({ params }: { params: PageProps<"/admin/places/[id]">["
   const place = await getPlaceForAdmin(db, id);
   if (!place) notFound();
   const allSources = await listSources(db);
+  const cover = await getCoverForAdmin(db, place.id);
   const linkedIds = new Set(place.sources.map((link) => link.sourceId));
   const available = allSources.filter((source) => !linkedIds.has(source.id));
 
@@ -73,6 +77,20 @@ async function EditPlace({ params }: { params: PageProps<"/admin/places/[id]">["
       </div>
 
       <SourcesSection place={place} available={available} />
+
+      {place.translation && (
+        <CoverImagePanel
+          placeId={place.id}
+          cover={cover}
+          storage={coverStorageKind()}
+          preview={{
+            title: place.translation.title,
+            summary: place.translation.summary,
+            period: place.translation.period,
+            category: place.category,
+          }}
+        />
+      )}
     </>
   );
 }
