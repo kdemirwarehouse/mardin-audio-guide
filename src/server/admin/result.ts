@@ -12,7 +12,8 @@ export type AdminErrorCode =
   | "SLUG_LOCKED"
   | "LAST_SOURCE_OF_PUBLISHED"
   | "CONFLICT"
-  | "AUDIO_FAILED"; // TTS provider or audio storage problem (T15a)
+  | "AUDIO_FAILED" // TTS provider or audio storage problem (T15a)
+  | "COVER_FAILED"; // cover photo storage or database problem (T26)
 
 export interface AdminFailure {
   ok: false;
