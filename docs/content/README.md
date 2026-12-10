@@ -73,23 +73,26 @@ Aktarılan her yapı **taslak** olur. İnceleme, yayınlama ve İngilizce makine
 
 ## 5. Fotoğraf kuralları
 
-Her yapının bir **kapak fotoğrafı** olabilir; yönetim ekranında yapının sayfasındaki "Kapak fotoğrafı" bölümünden yüklenir. Fotoğraf yoksa sitede kemer simgesi görünür; fotoğrafsız yayın sorun değildir.
+Her yapının **1 ile 5 arası fotoğrafı** olabilir; yönetim ekranında yapının sayfasındaki "Fotoğraflar" bölümünden eklenir, sıralanır ve kaldırılır. **İlk fotoğraf kapaktır**: kartta ve sayfanın üstünde ilk o görünür. Ziyaretçi yapıyı ilk fotoğraftan tanımazsa kaydırıp diğerlerine bakar; bu yüzden **ilk fotoğrafa yapıyı en kolay tanıtan kareyi koy** (genel görünüm), ayrıntıları (avlu, kapı, mihrap, manzara) sonraya bırak. Sırayı "Yukarı / Aşağı" düğmeleriyle değiştirirsin. Fotoğraf yoksa sitede kemer simgesi görünür; fotoğrafsız yayın sorun değildir.
 
 **Hangi fotoğraf kullanılabilir**
 
 - **Kendi çektiğin** fotoğraf; veya
 - **Lisansı uygun** fotoğraf: Creative Commons (CC BY, CC BY-SA, CC0) ya da yazılı izin. Wikimedia Commons'taki lisansı açıkça yazılı fotoğraflar uygundur.
 - Kullanılamaz: "internetten buldum" fotoğrafları, Google Görseller sonuçları, lisansı belirsiz görseller, yapay zekâ ile üretilmiş "yapı fotoğrafları" (gerçeği göstermiyorlar), yüzü seçilebilen kişilerin yakın çekimleri.
-- Lisans "değişiklik yapmayı yasaklıyorsa" (ND) fotoğraf kullanılamaz: sistem fotoğrafı küçültür ve WebP'ye çevirir.
+- Lisans "değişiklik yapmayı yasaklıyorsa" (ND) fotoğraf kullanılamaz: sistem fotoğrafı küçültür ve WebP'ye çevirir. "Ticari kullanım yasak" (NC) lisanslı fotoğraflar da kullanılamaz.
+
+**Wikimedia Commons'tan içe aktarma.** "Fotoğraf ekle" formuna bir `commons.wikimedia.org` dosya sayfası bağlantısı yapıştır (`https://commons.wikimedia.org/wiki/File:...`). Sistem fotoğrafçıyı, lisansı ve dosyayı Commons'tan kendisi okur; **künye ve kaynak bağlantısı otomatik dolar** (`Foto: Ad Soyad, CC BY-SA 4.0, Wikimedia Commons`). Yalnızca **CC0, kamu malı, CC BY ve CC BY-SA** kabul edilir; NC, ND ve lisansı anlaşılamayan dosyalar açık bir uyarıyla reddedilir. Başka bir siteden bağlantı kabul edilmez. **Alt metni yine sen yazarsın.** Commons'taki sayfayı bir kez açıp lisansı gözle doğrulamak yine iyi bir alışkanlıktır.
 
 **Künye (zorunlu).** Fotoğraf künyesiz kaydedilmez. Biçim: `Foto: Ad Soyad, CC BY-SA 4.0` veya kendi fotoğrafın için `Foto: Ad Soyad`. Wikimedia gibi bir sayfadan aldıysan, fotoğrafın sayfasının adresini "Kaynak bağlantısı" alanına yaz (yalnızca `https://`); künye o adrese bağlanır. Lisansın istediği her şey (yazar adı, lisans adı) künyede yazmalı.
 
-**Alt metin (zorunlu).** Görmeyen ziyaretçilerin ekran okuyucusu fotoğrafın yerine bu metni okur.
+**Alt metin (zorunlu, her fotoğraf için ayrı).** Görmeyen ziyaretçilerin ekran okuyucusu fotoğrafın yerine bu metni okur.
 
 - Fotoğrafta **ne göründüğünü** anlat, bir iki cümle: "Taş cepheli caminin kemerli avlusu ve sivri minaresi."
 - "Fotoğraf", "resim" ile başlama; okuyucu zaten "görsel" der.
 - Yapının adını tekrar etmek zorunda değilsin; ama başka bir yapıyla karışabilecekse yaz.
 - **Fotoğrafta görünmeyen bilgi ekleme** (yıl, mimar, tarih). Alt metin de içeriktir: doğrulanmamış bilgi içeremez.
+- Aynı yapının fotoğraflarında **farkı** yaz ("avlu", "giriş kapısı", "minare"), hepsine aynı cümleyi kopyalama.
 - İngilizcesini yazma; Türkçe metin yayındaysa otomatik çevrilir ve "makine çevirisi" etiketi taşır.
 
 **Dosya.** JPEG, PNG veya WebP, en fazla 4 MB. Sistem fotoğrafı 1600 piksel genişliğe küçültür, WebP'ye çevirir ve **konum dahil tüm EXIF bilgisini siler**; yine de fotoğrafın kendisinde (tabela, kimlik, araç plakası) kişisel bilgi görünmesin.
