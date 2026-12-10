@@ -5,6 +5,7 @@ import type { PlaceCategory } from "@/server/places/types";
 import { Badge } from "./Badge";
 import { CategoryTag } from "./CategoryTag";
 import { PhotoCredit } from "./PhotoCredit";
+import { PhotoGallery, type GalleryImage } from "./PhotoGallery";
 import { resolveCoverAlt } from "./cover";
 import { getCategoryLabel } from "./categories";
 
@@ -20,6 +21,11 @@ export interface PlaceCardProps {
   coverImageAlt?: string | null;
   /** Photo credit line (ADR-026), shown in small text under the photo. */
   coverImageCredit?: string | null;
+  /**
+   * All photos of the place (ADR-027). With two or more the card shows a swipeable gallery; with one or none it behaves like
+   * before and uses `coverImageUrl` and friends. Small cards (the map list) pass only the cover fields and show one photo.
+   */
+  images?: GalleryImage[];
   /** Marks the cover image as high-priority LCP media (disables lazy-loading). */
   priority?: boolean;
   /** Link destination (e.g. `/${locale}/places/${slug}`). When omitted, renders as a static `<article>`. */
@@ -117,6 +123,7 @@ export function PlaceCard({
   coverImageUrl,
   coverImageAlt,
   coverImageCredit,
+  images,
   priority = false,
   href,
   audioLabel,
@@ -131,16 +138,107 @@ export function PlaceCard({
     locale === "tr" ? "Sesli anlatım mevcut" : "Audio guide available";
   const periodPrefix = locale === "tr" ? "Dönem:" : "Period:";
 
+  const gallery = images && images.length >= 2 ? images : null;
+  // With exactly one photo in `images` (and no cover fields) that photo is the cover.
+  const only = images?.length === 1 ? images[0] : undefined;
+  coverImageUrl = coverImageUrl ?? only?.url ?? null;
+  coverImageAlt = coverImageAlt ?? only?.alt ?? null;
+  coverImageCredit = coverImageCredit ?? only?.credit ?? null;
+
+  const categoryOverlay =
+    variant === "default" ? (
+      <div className="pointer-events-none absolute top-3 left-3 z-10">
+        <CategoryTag category={category} locale={locale} tone="overlay" />
+      </div>
+    ) : null;
+
+  const body = (
+    <div className="flex flex-1 flex-col p-6">
+      {variant === "editorial" && (
+        <p className="text-caption uppercase tracking-[0.08em] text-secondary font-medium">
+          {categoryText.toLocaleUpperCase(locale)} / {regionLabel}
+        </p>
+      )}
+
+      <h3
+        className={[
+          "text-display-h3 text-ink transition-colors",
+          href ? "group-hover:text-primary" : "",
+          variant === "editorial" ? "mt-2" : "",
+        ]
+          .filter(Boolean)
+          .join(" ")}
+      >
+        {gallery && href ? (
+          // With a gallery the card cannot be one big link (the gallery has buttons): the title link is stretched over the card
+          // and the gallery sits above it.
+          <Link
+            href={href}
+            prefetch={true}
+            className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary"
+          >
+            {title}
+          </Link>
+        ) : (
+          title
+        )}
+      </h3>
+
+      {period && (
+        <p className="mt-1.5 text-sm leading-5 text-ink-muted">
+          {variant === "default" ? `${periodPrefix} ${period}` : period}
+        </p>
+      )}
+
+      {summary && <p className="mt-3 text-sm leading-6 text-ink-muted line-clamp-2">{summary}</p>}
+
+      {isMachineTranslated && (
+        <div className="mt-3">
+          <Badge variant="machine-translated" />
+        </div>
+      )}
+
+      {hasAudio && (
+        <div className="mt-5 flex items-center justify-between gap-3">
+          <span className="text-[13px] leading-[18px] font-medium text-ink">{audioLabel ?? defaultAudioText}</span>
+          <HeadphonesIcon />
+        </div>
+      )}
+    </div>
+  );
+
+  const articleClass = [
+    "flex flex-col overflow-hidden rounded-[8px] bg-surface border border-border/70 transition-colors",
+    href ? "group-hover:border-border-strong" : "",
+    className,
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  if (gallery) {
+    return (
+      <article className={`group relative ${articleClass} ${href ? "hover:border-border-strong" : ""}`}>
+        <div className="relative z-10">
+          <PhotoGallery
+            images={gallery}
+            title={title}
+            locale={locale}
+            sizes="(max-width: 767px) 100vw, 432px"
+            frameClassName="aspect-[16/10] w-full shrink-0 border-b border-border/60"
+            href={href}
+            priority={priority}
+            overlay={categoryOverlay}
+            plainCredit
+            creditClassName="border-b border-border/60 px-4 py-1.5"
+          />
+        </div>
+        {body}
+      </article>
+    );
+  }
+
   const inner = (
-    <article
-      className={[
-        "flex flex-col overflow-hidden rounded-[8px] bg-surface border border-border/70 transition-colors",
-        href ? "group-hover:border-border-strong" : "",
-        className,
-      ]
-        .filter(Boolean)
-        .join(" ")}
-    >
+    <article className={articleClass}>
       <div className="relative aspect-[16/10] w-full shrink-0 overflow-hidden border-b border-border/60">
         {coverImageUrl ? (
           <Image
@@ -169,50 +267,7 @@ export function PlaceCard({
         <PhotoCredit credit={coverImageCredit} plain className="border-b border-border/60 px-4 py-1.5" />
       )}
 
-      <div className="flex flex-1 flex-col p-6">
-        {variant === "editorial" && (
-          <p className="text-caption uppercase tracking-[0.08em] text-secondary font-medium">
-            {categoryText.toLocaleUpperCase(locale)} / {regionLabel}
-          </p>
-        )}
-
-        <h3
-          className={[
-            "text-display-h3 text-ink transition-colors",
-            href ? "group-hover:text-primary" : "",
-            variant === "editorial" ? "mt-2" : "",
-          ]
-            .filter(Boolean)
-            .join(" ")}
-        >
-          {title}
-        </h3>
-
-        {period && (
-          <p className="mt-1.5 text-sm leading-5 text-ink-muted">
-            {variant === "default" ? `${periodPrefix} ${period}` : period}
-          </p>
-        )}
-
-        {summary && (
-          <p className="mt-3 text-sm leading-6 text-ink-muted line-clamp-2">{summary}</p>
-        )}
-
-        {isMachineTranslated && (
-          <div className="mt-3">
-            <Badge variant="machine-translated" />
-          </div>
-        )}
-
-        {hasAudio && (
-          <div className="mt-5 flex items-center justify-between gap-3">
-            <span className="text-[13px] leading-[18px] font-medium text-ink">
-              {audioLabel ?? defaultAudioText}
-            </span>
-            <HeadphonesIcon />
-          </div>
-        )}
-      </div>
+      {body}
     </article>
   );
 
