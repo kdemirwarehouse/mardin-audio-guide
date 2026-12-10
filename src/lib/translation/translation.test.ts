@@ -9,6 +9,7 @@ const text = {
   summary: "Mardin'in eski camisi",
   body: "Cami **1176** yılında yapıldı.",
   period: "12. yüzyıl",
+  coverImageAlt: null,
 };
 const KEY = "sk-test-secret-key-123456";
 
@@ -26,6 +27,7 @@ describe("mock translator", () => {
       summary: null,
       body: "[EN] Cami **1176** yılında yapıldı.",
       period: "[EN] 12. yüzyıl",
+      coverImageAlt: null,
     });
   });
 });
@@ -117,7 +119,7 @@ describe("OpenAI translator", () => {
     const translator = createOpenAiTranslator({ apiKey: KEY, model: "m1", fetchImpl });
     const result = await translator.translate(text, { from: "tr", to: "en" });
 
-    expect(result).toEqual(translated);
+    expect(result).toEqual({ ...translated, coverImageAlt: null });
     const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("https://api.openai.com/v1/chat/completions");
     expect((init.headers as Record<string, string>).Authorization).toBe(`Bearer ${KEY}`);

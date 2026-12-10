@@ -8,6 +8,7 @@ const source: TranslatableText = {
   summary: "Dilimli kubbe ve minare ile öne çıkan Artuklu dönemi camisi.",
   body: "Cami, Artuklu döneminde yapılmıştır. Yapının dilimli kubbesi ve minaresi bu dönemin mimarisini yansıtır.\n\nŞar Mahallesi'nde bulunan bu yapı, bir medrese ile birleşir.",
   period: "12. yüzyıl",
+  coverImageAlt: null,
 };
 
 const english: TranslatableText = {
@@ -18,6 +19,7 @@ const english: TranslatableText = {
     "Standing in the Şar Mahallesi quarter, the building adjoins a medrese; the mihrab was restored for Kutbeddin İlgazi and later for Hüsameddin, " +
     "while the Cihangiroğlu family funded the repairs. İlgazi's name appears on the inscription.",
   period: "12th century",
+  coverImageAlt: null,
 };
 
 const rejected = (result: TranslatableText) => {
