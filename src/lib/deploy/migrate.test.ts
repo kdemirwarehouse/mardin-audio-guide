@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import { decideMigrate, runMigrateStep } from "./migrate";
+import { dbTarget, decideMigrate, runMigrateStep } from "./migrate";
 
 const SECRET = "postgres://user:s3cret-pass@db.example.neon.tech/neondb";
+const DEV_POOLED = "postgres://u:devpass@ep-dev-123-pooler.eu-central-1.aws.neon.tech/neondb?sslmode=require";
+const DEV_DIRECT = "postgres://u:devpass@ep-dev-123.eu-central-1.aws.neon.tech/neondb?sslmode=require";
+const PROD_DIRECT = "postgres://u:prodpass@ep-prod-999.eu-central-1.aws.neon.tech/neondb?sslmode=require";
+const preview = { VERCEL: "1", VERCEL_ENV: "preview", DIRECT_URL: DEV_DIRECT, DATABASE_URL: DEV_POOLED };
 const production = { VERCEL: "1", VERCEL_ENV: "production", DIRECT_URL: SECRET };
 
 describe("decideMigrate", () => {
@@ -9,9 +13,9 @@ describe("decideMigrate", () => {
     ["an empty environment (local)", {}],
     ["VERCEL=0", { ...production, VERCEL: "0" }],
     ["VERCEL unset but everything else set (CI)", { VERCEL_ENV: "production", DIRECT_URL: SECRET }],
-    ["a Vercel preview", { ...production, VERCEL_ENV: "preview" }],
     ["a Vercel development build", { ...production, VERCEL_ENV: "development" }],
     ["a preview without DIRECT_URL (the normal case)", { VERCEL: "1", VERCEL_ENV: "preview" }],
+    ["a preview with a blank DIRECT_URL", { VERCEL: "1", VERCEL_ENV: "preview", DIRECT_URL: "  ", DATABASE_URL: DEV_POOLED }],
     ["CI without DIRECT_URL", { VERCEL_ENV: "production" }],
   ])("skips for %s", (_name, env) => {
     expect(decideMigrate(env)).toMatchObject({ action: "skip" });
@@ -26,12 +30,68 @@ describe("decideMigrate", () => {
   });
 
   it("runs only for Vercel production with a DIRECT_URL", () => {
-    expect(decideMigrate(production)).toEqual({ action: "run" });
+    expect(decideMigrate(production)).toEqual({ action: "run", label: "Vercel production" });
   });
 
   it("gives a reason that names what is different", () => {
     expect(decideMigrate({})).toMatchObject({ reason: expect.stringContaining("not on Vercel") });
-    expect(decideMigrate({ ...production, VERCEL_ENV: "preview" })).toMatchObject({ reason: expect.stringContaining("preview") });
+    expect(decideMigrate({ VERCEL: "1", VERCEL_ENV: "preview" })).toMatchObject({ reason: expect.stringContaining("preview") });
+  });
+
+  it("keeps production exactly as before", () => {
+    // A production build ignores the preview guard: no DATABASE_URL needed, no PRODUCTION_DB_HOST needed.
+    expect(decideMigrate(production)).toEqual({ action: "run", label: "Vercel production" });
+    expect(decideMigrate({ ...production, DATABASE_URL: DEV_POOLED })).toEqual({ action: "run", label: "Vercel production" });
+  });
+});
+
+describe("decideMigrate on a Vercel preview with DIRECT_URL (T28)", () => {
+  it("runs when DIRECT_URL is the unpooled twin of the DATABASE_URL the preview serves", () => {
+    expect(decideMigrate(preview)).toEqual({ action: "run", label: "Vercel preview" });
+  });
+
+  it("runs when the production host is declared and differs", () => {
+    const env = { ...preview, PRODUCTION_DB_HOST: "ep-prod-999.eu-central-1.aws.neon.tech" };
+    expect(decideMigrate(env)).toEqual({ action: "run", label: "Vercel preview" });
+  });
+
+  it.each([
+    ["DIRECT_URL is another database than DATABASE_URL", { ...preview, DIRECT_URL: PROD_DIRECT }],
+    ["DATABASE_URL is missing", { ...preview, DATABASE_URL: undefined }],
+    ["DIRECT_URL is not a URL", { ...preview, DIRECT_URL: "not a url" }],
+    ["both strings are the declared production host", { ...preview, DIRECT_URL: PROD_DIRECT, DATABASE_URL: PROD_DIRECT.replace("ep-prod-999", "ep-prod-999-pooler"), PRODUCTION_DB_HOST: "ep-prod-999.eu-central-1.aws.neon.tech" }],
+    ["the declared production host is given in its pooled form", { ...preview, PRODUCTION_DB_HOST: "ep-dev-123-pooler.eu-central-1.aws.neon.tech" }],
+  ])("fails the build when %s", (_name, env) => {
+    expect(decideMigrate(env)).toMatchObject({ action: "fail", message: expect.stringMatching(/^preview migration refused, .* see docs\/deploy\.md$/) });
+  });
+
+  it("never puts a connection string or password into a message", () => {
+    const decision = decideMigrate({ ...preview, DIRECT_URL: PROD_DIRECT });
+    expect(JSON.stringify(decision)).not.toMatch(/prodpass|devpass|ep-prod|ep-dev|postgres:/);
+  });
+
+  it("the runner starts the migration for a good preview and nothing for a refused one", () => {
+    const run = vi.fn(() => 0);
+    const log = vi.fn();
+    expect(runMigrateStep({ env: preview, run, log })).toBe(0);
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(log).toHaveBeenCalledWith("prisma migrate deploy: running (Vercel preview)");
+
+    const run2 = vi.fn(() => 0);
+    expect(runMigrateStep({ env: { ...preview, DIRECT_URL: PROD_DIRECT }, run: run2, log: vi.fn() })).toBe(1);
+    expect(run2).not.toHaveBeenCalled();
+  });
+});
+
+describe("dbTarget", () => {
+  it("treats the pooled and the direct string of one branch as the same database", () => {
+    expect(dbTarget(DEV_POOLED)).toBe(dbTarget(DEV_DIRECT));
+    expect(dbTarget(DEV_DIRECT)).not.toBe(dbTarget(PROD_DIRECT));
+  });
+  it("returns null for blanks and non-URLs", () => {
+    expect(dbTarget(undefined)).toBeNull();
+    expect(dbTarget("")).toBeNull();
+    expect(dbTarget("nope")).toBeNull();
   });
 });
 

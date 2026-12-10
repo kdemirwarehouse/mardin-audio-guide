@@ -19,7 +19,8 @@ const levels = (production: Level, preview: Level, development: Level): Record<T
 
 export const ENV_KEYS: readonly EnvKey[] = [
   { key: "DATABASE_URL", levels: levels("required", "required", "required"), note: "Pooled Neon string for the app. The Neon integration sets it (per-preview branch on Preview)." },
-  { key: "DIRECT_URL", levels: levels("required", "never", "optional"), note: "Direct (unpooled) Neon string for `prisma migrate deploy`. Production only: on Preview it would point at a fixed branch (ADR-021)." },
+  { key: "DIRECT_URL", levels: levels("required", "optional", "optional"), note: "Direct (unpooled) Neon string for `prisma migrate deploy`. Required on Production. On Preview only if previews share one fixed dev database: the build then migrates it, but only when it is the same database as DATABASE_URL (ADR-021, T28)." },
+  { key: "PRODUCTION_DB_HOST", levels: levels("never", "optional", "never"), note: "Host name of the production Neon database (no password), set on Preview only. A preview build refuses to migrate if its database host equals it (ADR-021, T28)." },
   { key: "BLOB_READ_WRITE_TOKEN", levels: levels("required", "never", "optional"), note: "Vercel Blob token. Production only: a preview must not write to or delete from the live audio store. Empty locally = .local-audio/." },
   { key: "AUTH_SECRET", levels: levels("required", "optional", "optional"), note: "Signs the admin session cookie. Different value per environment. Empty = /admin says login is not configured." },
   { key: "AUTH_GITHUB_ID", levels: levels("required", "optional", "optional"), note: "GitHub OAuth app id. One OAuth app per environment; previews have changing URLs, so admin login is not expected there." },

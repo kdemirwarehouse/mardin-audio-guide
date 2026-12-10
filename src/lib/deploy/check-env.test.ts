@@ -36,10 +36,12 @@ describe("checkEnv", () => {
     expect(result.missingRequired).toBe(2);
   });
 
-  it("flags DIRECT_URL and the Blob token on Preview", () => {
+  it("flags the Blob token and PRODUCTION_DB_HOST on Production, but accepts DIRECT_URL on Preview (T28)", () => {
     const result = checkEnv({ DATABASE_URL: "x", NEXT_PUBLIC_SITE_URL: "x", DIRECT_URL: "x", BLOB_READ_WRITE_TOKEN: "x" }, "preview");
-    expect(result.unexpected).toBe(2);
-    expect(row(result, "DIRECT_URL").status).toBe("unexpected");
+    expect(result.unexpected).toBe(1);
+    expect(row(result, "BLOB_READ_WRITE_TOKEN").status).toBe("unexpected");
+    expect(row(result, "DIRECT_URL").status).not.toBe("unexpected");
+    expect(row(checkEnv({ PRODUCTION_DB_HOST: "x" }, "production"), "PRODUCTION_DB_HOST").status).toBe("unexpected");
   });
 
   it("needs nothing but a database locally", () => {

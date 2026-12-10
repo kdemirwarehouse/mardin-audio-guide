@@ -3,7 +3,8 @@
 This is the checklist for **Cabir** (task `T21`). Agents never touch the Vercel, Neon or Blob dashboards or CLIs
 (`AGENTS.md` §4); everything below is done by hand. The repo side is already prepared (ADR-021):
 
-- a Vercel *Production* build runs `prisma migrate deploy` and **fails if `DIRECT_URL` is missing**; local, CI and Preview builds skip the step and pass;
+- a Vercel *Production* build runs `prisma migrate deploy` and **fails if `DIRECT_URL` is missing**; local and CI builds skip the step and pass;
+- a Vercel *Preview* build migrates only if `DIRECT_URL` is set on Preview **and** it is the same database as `DATABASE_URL` (never the production host, see "Preview migrations" below); without `DIRECT_URL` it skips and passes;
 - `vercel.json` pins functions to `fra1` (Frankfurt, next to Neon and Blob);
 - the slow admin pages allow up to 300 s (`maxDuration`);
 - `npm run check:env` lists which keys are present or missing, without printing values.
@@ -54,7 +55,8 @@ Source of truth: `src/lib/deploy/env-keys.ts`; every key is also explained in `.
 | Key | Production | Preview | Where the value comes from |
 |---|---|---|---|
 | `DATABASE_URL` | required | required | Neon integration (step 2) |
-| `DIRECT_URL` | required | **—** | Neon `main`, unpooled (step 2.4) |
+| `DIRECT_URL` | required | optional | Neon `main`, unpooled (step 2.4); on Preview only with step 6b |
+| `PRODUCTION_DB_HOST` | **—** | optional | host of Neon `main` (step 6b) |
 | `BLOB_READ_WRITE_TOKEN` | required | **—** | Blob connection (step 3) |
 | `AUTH_SECRET` | required | optional | `npx auth secret` or `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`; a new value, not the local one |
 | `AUTH_GITHUB_ID` | required | optional | OAuth app (step 4) |
@@ -80,6 +82,18 @@ If you want to check your own `.env.local` against these rules first: `npm run c
    If the build stops with `prisma migrate deploy: FAILED, DIRECT_URL is required for Vercel production builds, see docs/deploy.md`, step 2.4 is missing (or the value is blank). Add `DIRECT_URL` for **Production** and redeploy. The same message is expected on the automatic deploy that Vercel starts the moment you import the project, before any variable exists: just ignore that one.
 3. If the migration (or the `DIRECT_URL` check) fails, the build stops and the previous deployment keeps serving. Read the Prisma error in the log (it contains no secrets), fix it, redeploy.
 
+## 6b. Preview migrations (only if previews share one fixed dev database)
+
+Skip this if every preview gets its own Neon branch (step 2.3): those start from a copy of the data and need no migration.
+It is for the case where previews use the fixed `dev` branch and a PR with a new migration broke the preview build (it happened in #38).
+
+1. Vercel → Settings → Environment Variables → **Preview** only (untick Production and Development), branch: all:
+   - `DATABASE_URL` = the pooled string of the Neon `dev` branch, if it is not already set that way for Preview;
+   - `DIRECT_URL` = the **unpooled** string of the **same** `dev` branch (Neon console → the `dev` branch → Connection details → untick "Pooled connection");
+   - `PRODUCTION_DB_HOST` = only the host of the production `main` branch, e.g. `ep-xxxx.eu-central-1.aws.neon.tech` (no `postgres://`, no password). Recommended: it is the second lock.
+2. Redeploy a preview. Its log must say `prisma migrate deploy: running (Vercel preview)`.
+3. The build refuses (exit 1, message `preview migration refused, …`) when `DIRECT_URL` is a different database than `DATABASE_URL`, when `DATABASE_URL` is missing, or when either host equals `PRODUCTION_DB_HOST`. Fix the variable named in the message; nothing was migrated.
+
 ## 7. Checklist after the first deploy
 
 - [ ] `https://<prod-domain>/` redirects to `/tr`; `/en` opens; `/xx` is a 404.
@@ -89,14 +103,14 @@ If you want to check your own `.env.local` against these rules first: `npm run c
 - [ ] The site shows the new place within a minute (publishing refreshes the cache); no stale empty list.
 - [ ] Review screen → audio: upload a small MP3 (or **Ses üret** if `TTS_PROVIDER=openai`). It plays on the place page. The URL is a Blob URL.
 - [ ] Admin → QR: a generated QR code scans on a phone and opens `https://<prod-domain>/p/<slug>`, not a preview or localhost URL.
-- [ ] Open any pull request: a **Preview** URL appears on it, its build log says `prisma migrate deploy: skipped (Vercel preview/development deployment …)`, and the preview shows a copy of the data, not the production database.
+- [ ] Open any pull request: a **Preview** URL appears on it, its build log says `prisma migrate deploy: skipped (Vercel preview without DIRECT_URL)` (or `running (Vercel preview)` if step 6b is set up), and the preview shows a copy of the data, not the production database.
 - [ ] Translation or audio generation that takes long (a long text) finishes without a timeout. If a 300 s limit is ever hit, tell the agent: the next step is a background job (ADR-020), or the Pro plan allows 800 s.
 
 İlk production deploy 2026-12-06; kontrol listesi 2026-12-07'de geçti.
 
 ## Things to know
 
-- **A PR that adds a migration:** its preview runs against a database branch that does *not* have the new tables (previews never migrate). Test such a PR locally with `npx prisma migrate dev`; the migration reaches production only after you merge, in that build.
+- **A PR that adds a migration:** its preview runs against a database branch that does *not* have the new tables (unless step 6b is set up, then the shared dev database is migrated by the preview build). Test such a PR locally with `npx prisma migrate dev`; the migration reaches production only after you merge, in that build.
 - **Rolling back code** (Vercel → Deployments → Promote an older one) does *not* roll the database back. Migrations here are written to be added to, not edited.
 - **Rotating a secret:** change it in Vercel, then redeploy; a leaked secret in git must be rotated, not just deleted (`AGENTS.md` §9).
 - **Files a route reads at runtime** (e.g. the QR sheet font, ADR-023) must be listed in `outputFileTracingIncludes` in `next.config.ts`. After `npm run build`, check the trace: `grep -o '[^"]*NotoSans[^"]*' .next/server/app/api/admin/qr/sheet/route.js.nft.json` must print the font path.
