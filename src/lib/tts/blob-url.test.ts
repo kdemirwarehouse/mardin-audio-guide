@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isBlobAudioUrl, isBlobPublicUrl } from "./blob-url";
+import { isBlobAudioUrl, isBlobCoverUrl, isBlobPublicUrl } from "./blob-url";
 
 const AUDIO = "https://kvz2nrbjgppdgnv6.public.blob.vercel-storage.com/tts/place-tr-AbC123.mp3";
 
@@ -35,5 +35,22 @@ describe("isBlobAudioUrl", () => {
   it("rejects foreign hosts", () => {
     expect(isBlobAudioUrl("https://evil.example/tts/a.mp3")).toBe(false);
     expect(isBlobAudioUrl("/api/tts-local/a.mp3")).toBe(false);
+  });
+});
+
+describe("isBlobCoverUrl", () => {
+  const COVER = "https://abc.public.blob.vercel-storage.com/covers/ulu-cami-AbC123.webp";
+
+  it("accepts a WebP in covers/ of our store", () => {
+    expect(isBlobCoverUrl(COVER)).toBe(true);
+    expect(isBlobCoverUrl(`${COVER}?v=2`)).toBe(true);
+  });
+
+  it("rejects audio, other folders, other types, subfolders and foreign hosts", () => {
+    expect(isBlobCoverUrl("https://abc.public.blob.vercel-storage.com/tts/a.mp3")).toBe(false);
+    expect(isBlobCoverUrl("https://abc.public.blob.vercel-storage.com/covers/a.png")).toBe(false);
+    expect(isBlobCoverUrl("https://abc.public.blob.vercel-storage.com/covers/sub/a.webp")).toBe(false);
+    expect(isBlobCoverUrl("https://evil.example/covers/a.webp")).toBe(false);
+    expect(isBlobCoverUrl("/api/cover-local/a.webp")).toBe(false);
   });
 });
