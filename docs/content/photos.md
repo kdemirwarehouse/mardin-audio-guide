@@ -1,4 +1,4 @@
-# Fotoğraf adayları — ilk beş yapı (T23)
+# Fotoğraf adayları — ilk beş yapı (T26)
 
 Bu belge, Mardin Sesli Rehber'in ilk beş yapısı için Wikimedia Commons üzerinde lisansı yeniden kullanıma ve dönüştürmeye (boyutlandırma, WebP) uygun fotoğraf adaylarını listeler. Repoya fotoğraf dosyası eklenmez; yalnızca doğrulanan Commons dosya bağlantıları ve künye bilgileri tutulur.
 

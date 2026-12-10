@@ -13,6 +13,11 @@ export interface TranslatableText {
    * before the photo existed (tests/e2e/seed.ts) keeps compiling; the translators always return it.
    */
   coverImageAlt?: string | null;
+  /**
+   * Alt texts of the 2nd to 5th photo, in photo order (ADR-027). Absent or empty when the place has at most one photo.
+   * Optional for the same reason as `coverImageAlt`.
+   */
+  extraImageAlts?: string[];
 }
 
 export interface TranslateOptions {

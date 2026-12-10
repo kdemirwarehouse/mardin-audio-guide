@@ -4,6 +4,7 @@ import type { ContentOrigin, TranslationJobStatus as JobStatus } from "../../gen
 import { locales } from "../../lib/i18n/config";
 import { hashCanonicalText } from "../../lib/translation";
 import type { Db } from "../admin/tx";
+import { imageFields, readImageTexts } from "./image-texts";
 
 export interface AdminTranslationView {
   locale: string;
@@ -42,7 +43,8 @@ export async function getTranslationsForAdmin(db: Db, placeId: string): Promise<
   if (!place) return [];
 
   const canonical = place.translations.find((t) => t.locale === place.canonicalLocale);
-  const canonicalHash = canonical ? hashCanonicalText(canonical) : null;
+  const images = await readImageTexts(db, placeId, place.canonicalLocale);
+  const canonicalHash = canonical ? hashCanonicalText({ ...canonical, ...imageFields(images.texts) }) : null;
 
   return locales
     .filter((locale) => locale !== place.canonicalLocale)

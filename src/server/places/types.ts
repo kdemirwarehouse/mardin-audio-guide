@@ -29,6 +29,19 @@ export interface PlaceLocationDTO {
   longitude: number;
 }
 
+/** One photo of a place in the language of the page (ADR-027). */
+export interface PlaceImageDTO {
+  url: string;
+  /** Alt text in this language; null while it is not translated yet (the page then uses the building's title). */
+  alt: string | null;
+  /** Credit line, e.g. "Foto: X, CC BY-SA 4.0". */
+  credit: string;
+  /** Optional https link to the photo's source or licence page. */
+  sourceUrl: string | null;
+  width: number | null;
+  height: number | null;
+}
+
 /** What list pages, cards and map markers need. */
 export interface PlaceSummaryDTO {
   slug: string;
@@ -39,6 +52,7 @@ export interface PlaceSummaryDTO {
   /** Localized period text, e.g. "12. yüzyıl" / "12th century". */
   period: string | null;
   category: PlaceCategory;
+  /** URL of the first photo (the cover), or null. Derived from `images` (ADR-027). */
   coverImageUrl: string | null;
   /**
    * The three photo texts are optional only so fixtures written before ADR-026 keep compiling; `toSummary` always sets them.
@@ -49,6 +63,11 @@ export interface PlaceSummaryDTO {
   coverImageCredit?: string | null;
   /** Optional https link to the photo's source or licence page. */
   coverImageSourceUrl?: string | null;
+  /**
+   * All photos of the place in order (0 to 5); the first one is the cover and is also given by the three `coverImage*`
+   * fields above. Optional only so fixtures written before ADR-027 keep compiling; `toSummary` always sets it.
+   */
+  images?: PlaceImageDTO[];
   /** Null when the place has no coordinates yet. Pass to `getDirectionsUrl()` in `src/lib/maps.ts`. */
   location: PlaceLocationDTO | null;
   /** True => the UI must show the "Machine-translated" label (AGENTS.md §8). */
@@ -84,8 +103,8 @@ export interface OfflineManifestEntryDTO {
   /** Fingerprint of everything visible or audible; differs whenever a saved copy is out of date. */
   version: string;
   audio: PlaceAudioDTO | null;
-  /** The cover photo, only when it is a file of our own Blob store (the only place the service worker may cache it from). */
-  coverImageUrl?: string | null;
+  /** The photos in order, only those that are files of our own Blob store (the only place the service worker may cache them from). */
+  imageUrls?: string[];
 }
 
 /** Which locales a place is publicly published in (QR route, sitemap). */

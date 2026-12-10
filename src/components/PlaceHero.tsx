@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { Locale } from "@/lib/i18n/config";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { PhotoCredit } from "./PhotoCredit";
+import { PhotoGallery, type GalleryImage } from "./PhotoGallery";
 import { PlaceImagePlaceholder } from "./PlaceCard";
 import { resolveCoverAlt } from "./cover";
 
@@ -18,6 +19,8 @@ export interface PlaceHeroProps {
   coverImageCredit?: string | null;
   /** Optional https link to the photo's source or licence page. */
   coverImageSourceUrl?: string | null;
+  /** All photos (ADR-027). Two or more: a swipeable gallery in the same frame. One or none: the cover fields above are used. */
+  images?: GalleryImage[];
   className?: string;
 }
 
@@ -48,21 +51,70 @@ export function PlaceHero({
   coverImageAlt,
   coverImageCredit,
   coverImageSourceUrl,
+  images,
   className = "",
 }: PlaceHeroProps) {
   const resolvedBackLabel =
     backLabel ?? (locale === "tr" ? "Yapı listesine dön" : "Back to places");
 
+  const nav = (
+    <nav
+      aria-label={
+        locale === "tr"
+          ? "Yapı sayfası üst gezinme"
+          : "Place page navigation"
+      }
+      className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between gap-3 p-4"
+    >
+      <Link
+        href={backHref}
+        aria-label={resolvedBackLabel}
+        className="pointer-events-auto inline-flex h-11 w-11 items-center justify-center rounded-full border border-border/80 bg-bg/92 text-ink backdrop-blur-[4px] transition-colors hover:bg-bg"
+      >
+        <BackArrowIcon />
+      </Link>
+
+      <div className="pointer-events-auto">
+        <LanguageSwitcher
+          locale={locale}
+          className="bg-surface/92 backdrop-blur-[4px]"
+        />
+      </div>
+    </nav>
+  );
+
+  const frameClass = [
+    "relative aspect-[16/10] w-full overflow-hidden border-b border-border/70 sm:mt-6 sm:aspect-[16/8.5] sm:max-h-[300px] sm:rounded-[8px] sm:border",
+    className,
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  if (images && images.length >= 2) {
+    return (
+      <PhotoGallery
+        images={images}
+        title={title}
+        locale={locale}
+        sizes="(max-width: 672px) 100vw, 672px"
+        frameClassName={frameClass}
+        priority
+        overlay={nav}
+        creditClassName="px-4 pt-2 sm:px-0"
+      />
+    );
+  }
+
+  // With exactly one photo in `images` (and no cover fields) that photo is the cover.
+  const only = images?.length === 1 ? images[0] : undefined;
+  coverImageUrl = coverImageUrl ?? only?.url ?? null;
+  coverImageAlt = coverImageAlt ?? only?.alt ?? null;
+  coverImageCredit = coverImageCredit ?? only?.credit ?? null;
+  coverImageSourceUrl = coverImageSourceUrl ?? only?.sourceUrl ?? null;
+
   return (
     <>
-      <div
-        className={[
-          "relative aspect-[16/10] w-full overflow-hidden border-b border-border/70 sm:mt-6 sm:aspect-[16/8.5] sm:max-h-[300px] sm:rounded-[8px] sm:border",
-          className,
-        ]
-          .filter(Boolean)
-          .join(" ")}
-      >
+      <div className={frameClass}>
         {coverImageUrl ? (
           <Image
             src={coverImageUrl}
@@ -78,30 +130,7 @@ export function PlaceHero({
         ) : (
           <PlaceImagePlaceholder label={title} />
         )}
-
-        <nav
-          aria-label={
-            locale === "tr"
-              ? "Yapı sayfası üst gezinme"
-              : "Place page navigation"
-          }
-          className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between gap-3 p-4"
-        >
-          <Link
-            href={backHref}
-            aria-label={resolvedBackLabel}
-            className="pointer-events-auto inline-flex h-11 w-11 items-center justify-center rounded-full border border-border/80 bg-bg/92 text-ink backdrop-blur-[4px] transition-colors hover:bg-bg"
-          >
-            <BackArrowIcon />
-          </Link>
-
-          <div className="pointer-events-auto">
-            <LanguageSwitcher
-              locale={locale}
-              className="bg-surface/92 backdrop-blur-[4px]"
-            />
-          </div>
-        </nav>
+        {nav}
       </div>
       {coverImageUrl && coverImageCredit && (
         <PhotoCredit

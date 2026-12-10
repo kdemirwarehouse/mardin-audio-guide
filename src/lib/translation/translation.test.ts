@@ -11,6 +11,7 @@ const text = {
   body: "Cami **1176** yılında yapıldı.",
   period: "12. yüzyıl",
   coverImageAlt: null,
+  extraImageAlts: [],
 };
 const KEY = "sk-test-secret-key-123456";
 
@@ -29,6 +30,7 @@ describe("mock translator", () => {
       body: "[EN] Cami **1176** yılında yapıldı.",
       period: "[EN] 12. yüzyıl",
       coverImageAlt: null,
+      extraImageAlts: [],
     });
   });
 });
@@ -69,6 +71,15 @@ describe("hashCanonicalText", () => {
     expect(hashCanonicalText({ ...text, coverImageAlt: "Taş cephe" })).not.toBe(legacy);
     expect(hashCanonicalText({ ...text, coverImageAlt: "Taş cephe" })).not.toBe(hashCanonicalText({ ...text, coverImageAlt: "Kemerli avlu" }));
   });
+  test("further photos' alt texts: absent or empty keeps the earlier hash, a list changes it and its order matters (ADR-027)", () => {
+    const one = { ...text, coverImageAlt: "Taş cephe" };
+    expect(hashCanonicalText({ ...one, extraImageAlts: [] })).toBe(hashCanonicalText(one));
+    expect(hashCanonicalText({ ...text, extraImageAlts: [] })).toBe(hashCanonicalText(text));
+    const two = hashCanonicalText({ ...one, extraImageAlts: ["Kemerli avlu"] });
+    expect(two).not.toBe(hashCanonicalText(one));
+    expect(hashCanonicalText({ ...one, extraImageAlts: ["Minare"] })).not.toBe(two);
+    expect(hashCanonicalText({ ...one, extraImageAlts: ["Kemerli avlu", "Minare"] })).not.toBe(hashCanonicalText({ ...one, extraImageAlts: ["Minare", "Kemerli avlu"] }));
+  });
   test("field boundaries and null vs empty are distinguished", () => {
     expect(hashCanonicalText({ ...text, title: "ab", summary: "c" })).not.toBe(hashCanonicalText({ ...text, title: "a", summary: "bc" }));
     expect(hashCanonicalText({ ...text, summary: null })).not.toBe(hashCanonicalText({ ...text, summary: "" }));
@@ -101,7 +112,43 @@ describe("translation prompt (ADR-018 §9: the rules must stay in the prompt)", 
   });
   test("the prompt names the alt text key and how to treat it", () => {
     expect(prompt).toContain('"coverImageAlt"');
-    expect(prompt).toMatch(/alt text of a photograph/);
+    expect(prompt).toMatch(/alt texts of photographs/);
+  });
+});
+
+describe("OpenAI translator: several photos (ADR-027)", () => {
+  const source = { ...text, coverImageAlt: "Taş cephe", extraImageAlts: ["Kemerli avlu", "Sivri minare"] };
+  const answer = { ...translated, coverImageAlt: "Stone facade", extraImageAlts: ["Arched courtyard", "Pointed minaret"] };
+  const run = (reply: unknown, input: Parameters<ReturnType<typeof createOpenAiTranslator>["translate"]>[0] = source) => {
+    const fetchImpl = vi.fn(async () => completion(reply));
+    return createOpenAiTranslator({ apiKey: KEY, fetchImpl: fetchImpl as unknown as typeof fetch }).translate(input, { from: "tr", to: "en" });
+  };
+
+  test("returns the translated list in order, and the schema requires it", async () => {
+    expect((await run(answer)).extraImageAlts).toEqual(["Arched courtyard", "Pointed minaret"]);
+    const fetchImpl = vi.fn(async () => completion(answer));
+    await createOpenAiTranslator({ apiKey: KEY, fetchImpl: fetchImpl as unknown as typeof fetch }).translate(source, { from: "tr", to: "en" });
+    const body = JSON.parse((fetchImpl.mock.calls[0] as unknown as [string, { body: string }])[1].body);
+    expect(body.response_format.json_schema.schema.required).toContain("extraImageAlts");
+    expect(JSON.parse(body.messages[1].content).extraImageAlts).toEqual(["Kemerli avlu", "Sivri minare"]);
+  });
+
+  test("a list of the wrong length, an empty entry or a non-list is refused", async () => {
+    await expect(run({ ...answer, extraImageAlts: ["Arched courtyard"] })).rejects.toBeInstanceOf(TranslationError);
+    await expect(run({ ...answer, extraImageAlts: ["Arched courtyard", " "] })).rejects.toBeInstanceOf(TranslationError);
+    await expect(run({ ...answer, extraImageAlts: "Arched courtyard" })).rejects.toBeInstanceOf(TranslationError);
+  });
+
+  test("no further photos: the list stays empty whatever the model sends", async () => {
+    expect((await run({ ...translated, extraImageAlts: ["Invented"] }, text)).extraImageAlts).toEqual([]);
+  });
+
+  test("the mock translator tags every alt text", async () => {
+    expect((await createMockTranslator().translate(source, { from: "tr", to: "en" })).extraImageAlts).toEqual(["[EN] Kemerli avlu", "[EN] Sivri minare"]);
+  });
+
+  test("the prompt explains the list", () => {
+    expect(buildSystemPrompt("tr", "en")).toMatch(/"extraImageAlts" must have exactly as many entries/);
   });
 });
 
@@ -154,7 +201,7 @@ describe("OpenAI translator", () => {
     const translator = createOpenAiTranslator({ apiKey: KEY, model: "m1", fetchImpl });
     const result = await translator.translate(text, { from: "tr", to: "en" });
 
-    expect(result).toEqual({ ...translated, coverImageAlt: null });
+    expect(result).toEqual({ ...translated, coverImageAlt: null, extraImageAlts: [] });
     const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("https://api.openai.com/v1/chat/completions");
     expect((init.headers as Record<string, string>).Authorization).toBe(`Bearer ${KEY}`);

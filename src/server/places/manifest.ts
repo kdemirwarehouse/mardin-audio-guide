@@ -21,6 +21,6 @@ export function toManifestEntry(place: PlaceDetailDTO): OfflineManifestEntryDTO 
     title: place.title,
     version: manifestVersion(place),
     audio: place.audio ? { url: place.audio.url, durationMs: place.audio.durationMs } : null,
-    coverImageUrl: place.coverImageUrl && isBlobCoverUrl(place.coverImageUrl) ? place.coverImageUrl : null,
+    imageUrls: (place.images ?? []).map((image) => image.url).filter(isBlobCoverUrl),
   };
 }

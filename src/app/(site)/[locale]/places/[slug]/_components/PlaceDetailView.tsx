@@ -50,6 +50,7 @@ export function PlaceDetailView({ place, locale }: PlaceDetailViewProps) {
           coverImageAlt={place.coverImageAlt}
           coverImageCredit={place.coverImageCredit}
           coverImageSourceUrl={place.coverImageSourceUrl}
+          images={place.images}
         />
       </div>
 

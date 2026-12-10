@@ -8,6 +8,7 @@ const AUDIO_A = "https://abc.public.blob.vercel-storage.com/tts/ulu-cami-aaaa111
 const AUDIO_B = "https://abc.public.blob.vercel-storage.com/tts/ulu-cami-bbbb2222.mp3";
 const COVER_A = "https://abc.public.blob.vercel-storage.com/covers/ulu-cami-cccc3333.webp";
 const COVER_B = "https://abc.public.blob.vercel-storage.com/covers/ulu-cami-dddd4444.webp";
+const COVER_C = "https://abc.public.blob.vercel-storage.com/covers/ulu-cami-eeee5555.webp";
 
 // --- a tiny in-memory Cache API ------------------------------------------------------------------------------------
 
@@ -79,8 +80,9 @@ function makeServer(): Server {
   return { files, requests: [] };
 }
 
-function entry(slug: string, version: string, audioUrl: string | null, coverImageUrl: string | null = null): ManifestEntry {
-  return { slug, locale: "tr", path: `/tr/places/${slug}`, title: slug, version, audio: audioUrl ? { url: audioUrl, durationMs: 1000 } : null, coverImageUrl };
+function entry(slug: string, version: string, audioUrl: string | null, images: string | string[] | null = null): ManifestEntry {
+  const imageUrls = images === null ? [] : typeof images === "string" ? [images] : images;
+  return { slug, locale: "tr", path: `/tr/places/${slug}`, title: slug, version, audio: audioUrl ? { url: audioUrl, durationMs: 1000 } : null, imageUrls };
 }
 
 let storage: FakeCacheStorage;
@@ -271,28 +273,28 @@ describe("refreshSaved", () => {
   });
 });
 
-describe("cover photo (ADR-026)", () => {
+describe("photos (ADR-026, ADR-027)", () => {
   it("saves the photo with the place, counts its bytes and records its URL", async () => {
     const record = await savePlace(entry("ulu-cami", "v1", null, COVER_A));
     expect(storage.get(CACHE_SAVED).paths()).toContain(COVER_A);
-    expect(record.coverUrl).toBe(COVER_A);
+    expect(record.imageUrls).toEqual([COVER_A]);
     expect(record.bytes).toBeGreaterThanOrEqual(512);
   });
 
   it("a place without a photo saves none", async () => {
-    expect((await savePlace(entry("hamam", "v1", null))).coverUrl).toBeNull();
+    expect((await savePlace(entry("hamam", "v1", null))).imageUrls).toEqual([]);
   });
 
   it("a foreign image URL in the manifest is never downloaded", async () => {
     const record = await savePlace(entry("hamam", "v1", null, "https://evil.example/covers/x.webp"));
-    expect(record.coverUrl).toBeNull();
+    expect(record.imageUrls).toEqual([]);
     expect(server.requests).not.toContain("https://evil.example/covers/x.webp");
   });
 
   it("a photo that cannot be downloaded does not fail the save", async () => {
     server.files.set(COVER_A, () => network("nope", { status: 500, type: "cors" }));
     const record = await savePlace(entry("ulu-cami", "v1", null, COVER_A));
-    expect(record.coverUrl).toBeNull();
+    expect(record.imageUrls).toEqual([]);
     expect(storage.get(CACHE_SAVED).paths()).toContain("/tr/places/ulu-cami");
     expect(storage.get(CACHE_SAVED).paths()).not.toContain(COVER_A);
   });
@@ -300,7 +302,7 @@ describe("cover photo (ADR-026)", () => {
   it("a response that is not an image is not stored", async () => {
     server.files.set(COVER_A, () => network("<html></html>", { status: 200, type: "cors", headers: { "Content-Type": "text/html" } }));
     const record = await savePlace(entry("ulu-cami", "v1", null, COVER_A));
-    expect(record.coverUrl).toBeNull();
+    expect(record.imageUrls).toEqual([]);
     expect(storage.get(CACHE_SAVED).paths()).not.toContain(COVER_A);
   });
 
@@ -327,16 +329,58 @@ describe("cover photo (ADR-026)", () => {
     expect(storage.get(CACHE_SAVED).paths()).not.toContain(COVER_A);
   });
 
-  it("a record saved before photos existed (no coverUrl) is still read and refreshed", async () => {
+  it("saves every photo of a place and records them in order", async () => {
+    server.files.set(COVER_C, () => network("c".repeat(300), { status: 200, type: "cors", headers: { "Content-Type": "image/webp" } }));
+    const record = await savePlace(entry("ulu-cami", "v1", null, [COVER_A, COVER_B, COVER_C]));
+    expect(record.imageUrls).toEqual([COVER_A, COVER_B, COVER_C]);
+    expect(storage.get(CACHE_SAVED).paths()).toEqual(expect.arrayContaining([COVER_A, COVER_B, COVER_C]));
+  });
+
+  it("one photo that fails is left out, the others are saved", async () => {
+    server.files.set(COVER_B, () => network("nope", { status: 500, type: "cors" }));
+    const record = await savePlace(entry("ulu-cami", "v1", null, [COVER_A, COVER_B]));
+    expect(record.imageUrls).toEqual([COVER_A]);
+  });
+
+  it("re-saving deletes only the photos that are gone and keeps those another saved place still uses", async () => {
+    await savePlace(entry("ulu-cami", "v1", null, [COVER_A, COVER_B]));
+    await savePlace(entry("ulu-cami", "v2", null, [COVER_B]));
+    const saved = storage.get(CACHE_SAVED).paths();
+    expect(saved).toContain(COVER_B);
+    expect(saved).not.toContain(COVER_A);
+  });
+
+  it("removing a place deletes all its photos", async () => {
+    await savePlace(entry("ulu-cami", "v1", null, [COVER_A, COVER_B]));
+    await removePlace("tr", "ulu-cami");
+    const saved = storage.get(CACHE_SAVED).paths();
+    expect(saved).not.toContain(COVER_A);
+    expect(saved).not.toContain(COVER_B);
+  });
+
+  it("a record saved under ADR-026 (single coverUrl) is still cleaned up when it is removed or refreshed", async () => {
+    await savePlace(entry("ulu-cami", "v1", null, COVER_A));
+    const saved = await storage.open(CACHE_SAVED);
+    const key = `${ORIGIN}/__offline/saved/tr/ulu-cami`;
+    const record = JSON.parse(await (await saved.match(key))!.text());
+    delete record.imageUrls;
+    record.coverUrl = COVER_A;
+    await saved.put(key, Response.json(record));
+    await refreshSaved([entry("ulu-cami", "v2", null, [COVER_B])]);
+    expect(storage.get(CACHE_SAVED).paths()).not.toContain(COVER_A);
+    expect((await listSaved())[0]).toMatchObject({ imageUrls: [COVER_B] });
+  });
+
+  it("a record saved before photos existed (no imageUrls) is still read and refreshed", async () => {
     await savePlace(entry("ulu-cami", "v1", null));
     const saved = await storage.open(CACHE_SAVED);
     const key = `${ORIGIN}/__offline/saved/tr/ulu-cami`;
     const record = JSON.parse(await (await saved.match(key))!.text());
-    delete record.coverUrl;
+    delete record.imageUrls;
     await saved.put(key, Response.json(record));
 
     const summary = await refreshSaved([entry("ulu-cami", "v2", null, COVER_A)]);
     expect(summary.updated).toBe(1);
-    expect((await listSaved())[0]).toMatchObject({ version: "v2", coverUrl: COVER_A });
+    expect((await listSaved())[0]).toMatchObject({ version: "v2", imageUrls: [COVER_A] });
   });
 });

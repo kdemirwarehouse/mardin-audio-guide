@@ -59,6 +59,8 @@ export function assertEnglishOutput(source: TranslatableText, result: Translatab
     unchanged(source.body, result.body) ||
     unchanged(source.summary, result.summary) ||
     unchanged(source.coverImageAlt ?? null, result.coverImageAlt ?? null) ||
+    (source.extraImageAlts ?? []).some((alt, index) => unchanged(alt, result.extraImageAlts?.[index] ?? null)) ||
+    (result.extraImageAlts ?? []).some((alt) => looksTurkish(alt)) ||
     looksTurkish(result.body) ||
     (result.summary !== null && looksTurkish(result.summary)) ||
     (!!result.coverImageAlt && looksTurkish(result.coverImageAlt));

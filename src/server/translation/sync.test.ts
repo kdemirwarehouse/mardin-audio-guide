@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { ContentStatus } from "../../generated/prisma/enums";
-import { createMockTranslator, TranslationError, type TranslatableText, type Translator } from "../../lib/translation";
+import { createMockTranslator, hashCanonicalText, TranslationError, type TranslatableText, type Translator } from "../../lib/translation";
 import { updatePlace } from "../admin/places";
 import { changeCanonicalStatus } from "../admin/status";
 import type { PlaceInput } from "../admin/validation";
@@ -324,35 +324,81 @@ describe("an English text edited by a person is never overwritten", () => {
   });
 });
 
-describe("cover photo alt text (ADR-026)", () => {
-  test("the English alt text is translated with the rest and stored on the English row", async () => {
-    const seed = seedPlace();
-    seed.translations[0].coverImageAlt = "Taş cepheli cami";
-    const env = createFakeDb(seed);
+/** A place with photos: `alts` are the Turkish alt texts in photo order (null = no alt text for that photo). */
+function withPhotos(alts: (string | null)[]) {
+  const seed = seedPlace();
+  const images: Record<string, unknown>[] = [];
+  const imageAlts: Record<string, unknown>[] = [];
+  alts.forEach((alt, position) => {
+    images.push({ id: `img-${position}`, placeId: "p1", position, url: `/x/${position}.webp`, credit: "Foto: A" });
+    if (alt) imageAlts.push({ id: `alt-tr-${position}`, imageId: `img-${position}`, locale: "tr", text: alt });
+  });
+  return createFakeDb({ ...seed, images: images as never, imageAlts: imageAlts as never });
+}
+const englishAlts = (store: ReturnType<typeof createFakeDb>["store"]) =>
+  Object.fromEntries(store.imageAlts.filter((a) => a.locale === "en").map((a) => [a.imageId, a.text]));
+
+describe("photo alt texts (ADR-026, ADR-027)", () => {
+  test("every photo's alt text is translated and stored for that photo, in order", async () => {
+    const env = withPhotos(["Taş cepheli cami", "Kemerli avlu", "Sivri minare"]);
     await publishTurkish(env, createMockTranslator());
-    expect(english(env.store)?.coverImageAlt).toBe("[EN] Taş cepheli cami");
+    expect(englishAlts(env.store)).toEqual({ "img-0": "[EN] Taş cepheli cami", "img-1": "[EN] Kemerli avlu", "img-2": "[EN] Sivri minare" });
+    expect(env.store.imageAlts.filter((a) => a.locale === "tr")).toHaveLength(3); // the Turkish texts are never touched
+  });
+
+  test("the provider gets the first alt text and the rest as a list", async () => {
+    const env = withPhotos(["Birinci", "İkinci", "Üçüncü"]);
+    const translator = counting(createMockTranslator());
+    await publishTurkish(env, translator);
+    expect(translator.calls.mock.calls[0]![0]).toMatchObject({ coverImageAlt: "Birinci", extraImageAlts: ["İkinci", "Üçüncü"] });
   });
 
   test("a changed Turkish alt text is translated again; an unchanged one makes no provider call", async () => {
-    const seed = seedPlace();
-    seed.translations[0].coverImageAlt = "Taş cepheli cami";
-    const env = createFakeDb(seed);
+    const env = withPhotos(["Taş cepheli cami", "Kemerli avlu"]);
     const translator = counting(createMockTranslator());
     await publishTurkish(env, translator);
-    expect(translator.calls).toHaveBeenCalledTimes(1);
-
     await syncMachineTranslations(env.db, translator, { placeId: "p1", admin }, now);
     expect(translator.calls).toHaveBeenCalledTimes(1);
 
-    turkish(env.store).coverImageAlt = "Kemerli avlu";
+    env.store.imageAlts.find((a) => a.id === "alt-tr-1")!.text = "Avlu ve havuz";
     await syncMachineTranslations(env.db, translator, { placeId: "p1", admin }, now);
     expect(translator.calls).toHaveBeenCalledTimes(2);
-    expect(english(env.store)?.coverImageAlt).toBe("[EN] Kemerli avlu");
+    expect(englishAlts(env.store)["img-1"]).toBe("[EN] Avlu ve havuz");
   });
 
-  test("a place without a photo keeps a null alt text and the hash it had before the photo feature", async () => {
+  test("a photo that has no Turkish alt text is skipped, the others keep their own text", async () => {
+    const env = withPhotos(["Birinci", null, "Üçüncü"]);
+    await publishTurkish(env, createMockTranslator());
+    expect(englishAlts(env.store)).toEqual({ "img-0": "[EN] Birinci", "img-2": "[EN] Üçüncü" });
+  });
+
+  test("removing a photo's alt text removes its stale English text on the next translation", async () => {
+    const env = withPhotos(["Birinci", "İkinci"]);
+    await publishTurkish(env, createMockTranslator());
+    env.store.imageAlts.splice(env.store.imageAlts.findIndex((a) => a.id === "alt-tr-1"), 1);
+    await syncMachineTranslations(env.db, createMockTranslator(), { placeId: "p1", admin }, now);
+    expect(englishAlts(env.store)).toEqual({ "img-0": "[EN] Birinci" });
+  });
+
+  test("a place without photos writes no alt texts and keeps its earlier hash", async () => {
     const env = createFakeDb(seedPlace());
     await publishTurkish(env, createMockTranslator());
-    expect(english(env.store)?.coverImageAlt).toBeNull();
+    expect(env.store.imageAlts).toEqual([]);
+    expect(english(env.store)?.sourceTextHash).toBe(hashCanonicalText({ title: "Ulu Cami", summary: "Mardin'in eski camisi", body: "Cami, şehrin en eski ibadethanelerinden biridir.", period: "12. yüzyıl" }));
+  });
+
+  test("the translation is thrown away when the alt texts change while it runs", async () => {
+    const env = withPhotos(["Birinci"]);
+    const racing: Translator = {
+      kind: "mock",
+      id: "mock",
+      translate: async (text, options) => {
+        env.store.imageAlts.find((a) => a.id === "alt-tr-0")!.text = "Değişti";
+        return createMockTranslator().translate(text, options);
+      },
+    };
+    const result = await publishTurkish(env, racing);
+    expect(result.outcomes[0]?.kind).toBe("discarded");
+    expect(englishAlts(env.store)).toEqual({});
   });
 });

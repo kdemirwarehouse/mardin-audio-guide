@@ -9,6 +9,7 @@ const source: TranslatableText = {
   body: "Cami, Artuklu döneminde yapılmıştır. Yapının dilimli kubbesi ve minaresi bu dönemin mimarisini yansıtır.\n\nŞar Mahallesi'nde bulunan bu yapı, bir medrese ile birleşir.",
   period: "12. yüzyıl",
   coverImageAlt: null,
+  extraImageAlts: [],
 };
 
 const english: TranslatableText = {
@@ -20,6 +21,7 @@ const english: TranslatableText = {
     "while the Cihangiroğlu family funded the repairs. İlgazi's name appears on the inscription.",
   period: "12th century",
   coverImageAlt: null,
+  extraImageAlts: [],
 };
 
 const rejected = (result: TranslatableText) => {
@@ -102,5 +104,19 @@ describe("assertEnglishOutput: photo alt text", () => {
   test("rejects an alt text that is still Turkish or identical to the source", () => {
     expect(() => assertEnglishOutput(withAlt, { ...english, coverImageAlt: withAlt.coverImageAlt })).toThrow(NOT_ENGLISH_MESSAGE);
     expect(() => assertEnglishOutput(withAlt, { ...english, coverImageAlt: "Taş cepheli cami ve avlu" })).toThrow(NOT_ENGLISH_MESSAGE);
+  });
+});
+
+describe("assertEnglishOutput: alt texts of further photos (ADR-027)", () => {
+  const withAlts = { ...source, coverImageAlt: "Taş cepheli cami", extraImageAlts: ["Kemerli avlu ve sivri minare", "Dilimli kubbe ve mihrap"] };
+  const goodEnglish = { ...english, coverImageAlt: "Stone mosque", extraImageAlts: ["Arched courtyard and pointed minaret", "Segmented dome and mihrab"] };
+
+  test("accepts English alt texts", () => {
+    expect(() => assertEnglishOutput(withAlts, goodEnglish)).not.toThrow();
+  });
+
+  test("rejects a further alt text that was returned unchanged or is still Turkish", () => {
+    expect(() => assertEnglishOutput(withAlts, { ...goodEnglish, extraImageAlts: [withAlts.extraImageAlts[0]!, "Segmented dome and mihrab"] })).toThrow(NOT_ENGLISH_MESSAGE);
+    expect(() => assertEnglishOutput(withAlts, { ...goodEnglish, extraImageAlts: ["Arched courtyard and pointed minaret", "Dilimli kubbe ve minare"] })).toThrow(NOT_ENGLISH_MESSAGE);
   });
 });

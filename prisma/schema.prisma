@@ -67,10 +67,10 @@ model Place {
   /// Approximate construction years for sorting/filtering; human-readable period text is PlaceTranslation.period.
   builtYearFrom       Int?
   builtYearTo         Int?
+  /// DEPRECATED (ADR-027): the photos live in PlaceImage now; the migration copied the cover to position 0. Nothing reads
+  /// or writes these three columns any more; they are dropped in a later cleanup migration.
   coverImageUrl       String?
-  /// Photo credit line, e.g. "Foto: X, CC BY-SA 4.0". Required whenever coverImageUrl is set (ADR-026).
   coverImageCredit    String?
-  /// Optional link to the photo's source or licence page (https only).
   coverImageSourceUrl String?
   /// Locale of the human-verified text that machine translations are generated from.
   canonicalLocale     String        @default("tr")
@@ -78,6 +78,8 @@ model Place {
   translations    PlaceTranslation[]
   sources         PlaceSource[]
   translationJobs TranslationJob[]
+  /// 0-5 ordered photos; position 0 is the cover (ADR-027).
+  images          PlaceImage[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -98,6 +100,7 @@ model PlaceTranslation {
   body          String
   /// Localized period text, e.g. "12. yüzyıl" / "12th century".
   period        String?
+  /// DEPRECATED (ADR-027): alt texts live in PlaceImageAlt now. Not read or written any more.
   /// Alt text of the cover photo in this locale. TR is written by the admin, other locales are machine-translated (ADR-026).
   coverImageAlt String?
 
@@ -202,4 +205,41 @@ model PlaceSource {
 
   @@id([placeId, sourceId])
   @@index([sourceId])
+}
+
+/// One photo of a place (T27, ADR-027). `position` 0 is the cover; at most 5 per place (enforced in src/server/gallery).
+/// The file is a WebP in Vercel Blob `covers/` (or the local dev folder), already resized and stripped of EXIF (ADR-026).
+model PlaceImage {
+  id        String  @id @default(cuid())
+  placeId   String
+  place     Place   @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  /// 0-based order. Reordering swaps two positions; removal closes the gap.
+  position  Int
+  url       String
+  /// Pixel size of the stored file. Null for a cover migrated from the single-photo columns (size unknown).
+  width     Int?
+  height    Int?
+  /// Credit line, e.g. "Foto: X, CC BY-SA 4.0". Always set.
+  credit    String
+  /// Optional https link to the photo's source or licence page.
+  sourceUrl String?
+
+  alts PlaceImageAlt[]
+
+  createdAt DateTime @default(now())
+
+  @@index([placeId, position])
+}
+
+/// Alt text of one photo in one language. TR is typed by the admin; other locales are machine-translated together with the
+/// place text (ADR-027) and replaced whenever the Turkish alt texts change.
+model PlaceImageAlt {
+  id      String     @id @default(cuid())
+  imageId String
+  image   PlaceImage @relation(fields: [imageId], references: [id], onDelete: Cascade)
+  /// BCP-47 code, validated in code like PlaceTranslation.locale.
+  locale  String
+  text    String
+
+  @@unique([imageId, locale])
 }

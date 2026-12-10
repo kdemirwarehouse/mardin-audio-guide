@@ -12,7 +12,7 @@ and the steps a human follows to check it. The reasons behind each choice are in
 |---|---|
 | Opened a place page | The page (text, sources, directions link). |
 | …and pressed **play** | The audio too, with seeking (the player asks for byte ranges; the worker answers them from the stored file). |
-| Pressed **Save for offline** on a place | Page, audio, the **cover photo** (ADR-026) and the files the page needs, even if you never opened it before. |
+| Pressed **Save for offline** on a place | Page, audio, **all photos** of the place (ADR-026, ADR-027) and the files the page needs, even if you never opened it before. |
 | Chose several places in **Offline route** on the home page | The same, for all chosen places, with progress for each. |
 | Opened the home page | The home page and the list of places as of the last visit. |
 | Scanned a QR code (`/p/{slug}`) while offline | The place in your language if it is saved or visited, else in the other language, else the offline page. |
@@ -22,8 +22,8 @@ Anything else shows the offline page (`/tr/offline`, `/en/offline`), which lists
 **Does not work offline** (v1, on purpose or by limit of the platform):
 
 - The **first visit ever** needs the network: a service worker controls pages only after it is installed.
-- **Map tiles** come from another host; they are not stored, so offline the map shows no tiles. **Cover photos** are
-  stored only for places you pressed "Save for offline" on (a place that was just opened shows no photo offline, a
+- **Map tiles** come from another host; they are not stored, so offline the map shows no tiles. **Photos** are
+  stored only for places you pressed "Save for offline" on (a place that was just opened shows no photos offline, a
   photo that failed to download does not fail the save). The text and audio are the guide.
 - A place that was **opened but never played or saved** has its text but no audio offline.
 - **Admin** (`/admin`, `/api/*`) is never stored and never works offline.

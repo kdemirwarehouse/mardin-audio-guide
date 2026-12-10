@@ -15,6 +15,7 @@ export function createMockTranslator(): Translator {
         body: prefix + text.body,
         period: tag(text.period),
         coverImageAlt: tag(text.coverImageAlt ?? null),
+        extraImageAlts: (text.extraImageAlts ?? []).map((alt) => prefix + alt),
       };
     },
   };
