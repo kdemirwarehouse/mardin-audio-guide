@@ -2,8 +2,8 @@
 // and the licence from the Commons API, accepts only licences that allow our use, and downloads the picture itself.
 //
 // Safety rules, because the server fetches a URL the admin typed:
-//  - requests go ONLY to commons.wikimedia.org (the API) and upload.wikimedia.org (the picture), over https, no port, no
-//    credentials in the URL, host compared exactly (not "ends with");
+//  - requests go ONLY to commons.wikimedia.org (the API) and Wikimedia's own photo hosts (the picture), over https, no port,
+//    no credentials in the URL, host compared exactly (not "ends with");
 //  - redirects are never followed (`redirect: "manual"`): a redirect to another host is a refusal;
 //  - the pasted text is never used as a URL for a request: only the file TITLE is taken from it, and the request URL is built here;
 //  - the picture URL comes from the API answer and is checked against the same host rule before it is fetched;
@@ -13,6 +13,13 @@ import { MAX_IMAGE_BYTES } from "./validate";
 
 export const COMMONS_HOST = "commons.wikimedia.org";
 export const UPLOAD_HOST = "upload.wikimedia.org";
+/**
+ * Wikimedia serves resized copies (the API's `thumburl`, which we ask for with `iiurlwidth`) from thumb.wikimedia.org, no longer
+ * from upload.wikimedia.org (seen in a live API answer, Dec 2026). It is Wikimedia's own photo host, same operator, https only;
+ * the exact-host, no-redirect and size rules apply to it as to the others. The original (`url`) stays on upload.wikimedia.org.
+ */
+export const THUMB_HOST = "thumb.wikimedia.org";
+const PICTURE_HOSTS: readonly string[] = [UPLOAD_HOST, THUMB_HOST];
 /** A generic client name, as Wikimedia asks for; it carries no personal data. */
 const USER_AGENT = "MardinAudioGuide/1.0 (photo import)";
 const TIMEOUT_MS = 15_000;
@@ -115,8 +122,12 @@ interface ImageInfo {
 }
 
 /** One request with a time limit; a redirect is a refusal, never followed. */
-async function getSafely(fetchImpl: FetchLike, url: URL, host: string, accept: string): Promise<Response> {
-  if (!isHost(url, host)) throw fail("Beklenmeyen bir adrese istek yapılamaz; yalnızca Wikimedia Commons kullanılabilir.");
+async function getSafely(fetchImpl: FetchLike, url: URL, hosts: readonly string[], accept: string): Promise<Response> {
+  if (!hosts.some((host) => isHost(url, host))) {
+    // Only the domain goes to the server log (never the path or query, never to the user), so a refusal can be diagnosed.
+    console.warn(`[commons] refused request to host "${url.hostname}"; allowed: ${hosts.join(", ")}`);
+    throw fail("Beklenmeyen bir adrese istek yapılamaz; yalnızca Wikimedia Commons kullanılabilir.");
+  }
   let response: Response;
   try {
     response = await fetchImpl(url.href, {
@@ -192,7 +203,7 @@ export async function importFromCommons(link: string, fetchImpl: FetchLike = fet
     titles: title,
   }).toString();
 
-  const apiResponse = await getSafely(fetchImpl, api, COMMONS_HOST, "application/json");
+  const apiResponse = await getSafely(fetchImpl, api, [COMMONS_HOST], "application/json");
   let page: { title?: unknown; missing?: unknown; imageinfo?: ImageInfo[] } | undefined;
   try {
     const bytes = await readLimited(apiResponse, API_MAX_BYTES);
@@ -222,7 +233,7 @@ export async function importFromCommons(link: string, fetchImpl: FetchLike = fet
   } catch {
     throw fail("Commons fotoğraf adresini vermedi.");
   }
-  const pictureResponse = await getSafely(fetchImpl, pictureUrl, UPLOAD_HOST, "image/*");
+  const pictureResponse = await getSafely(fetchImpl, pictureUrl, PICTURE_HOSTS, "image/*");
   const type = (pictureResponse.headers.get("content-type") ?? "").split(";")[0]!.trim().toLowerCase();
   const bytes = await readLimited(pictureResponse, MAX_IMAGE_BYTES);
 
