@@ -5,7 +5,7 @@ import type { Locale } from "@/lib/i18n/config";
 import { ContentOrigin, ContentStatus } from "@/generated/prisma/enums";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { toPublicAudio } from "./audio";
-import type { PlaceDetailDTO, PlaceSummaryDTO, SourceDTO } from "./types";
+import type { PlaceDetailDTO, PlaceImageDTO, PlaceSummaryDTO, SourceDTO } from "./types";
 
 let warnedNoDatabase = false;
 
@@ -33,6 +33,8 @@ export const placeTranslationInclude = {
       // Only used to verify the canonical translation is published too.
       translations: { where: { status: ContentStatus.PUBLISHED }, select: { locale: true } },
       sources: { include: { source: true }, orderBy: { createdAt: "asc" } },
+      // The photos in order, with the alt texts of every language (the one that is shown is picked in `toSummary`).
+      images: { orderBy: { position: "asc" }, include: { alts: true } },
     },
   },
 } satisfies Prisma.PlaceTranslationInclude;
@@ -60,8 +62,24 @@ export function isPubliclyVisible(row: PlaceTranslationRow): boolean {
   return translations.some((t) => t.locale === canonicalLocale);
 }
 
+export function toImages(row: PlaceTranslationRow): PlaceImageDTO[] {
+  const { place } = row;
+  return [...place.images]
+    .sort((a, b) => a.position - b.position)
+    .map((image) => ({
+      url: image.url,
+      alt: image.alts.find((alt) => alt.locale === row.locale)?.text.trim() || null,
+      credit: image.credit,
+      sourceUrl: image.sourceUrl,
+      width: image.width,
+      height: image.height,
+    }));
+}
+
 export function toSummary(row: PlaceTranslationRow, locale: Locale): PlaceSummaryDTO {
   const { place } = row;
+  const images = toImages(row);
+  const cover = images[0] ?? null;
   return {
     slug: place.slug,
     locale,
@@ -69,11 +87,12 @@ export function toSummary(row: PlaceTranslationRow, locale: Locale): PlaceSummar
     summary: row.summary,
     period: row.period,
     category: place.category,
-    coverImageUrl: place.coverImageUrl,
-    // Photo texts only ever travel with a photo.
-    coverImageAlt: place.coverImageUrl ? row.coverImageAlt : null,
-    coverImageCredit: place.coverImageUrl ? place.coverImageCredit : null,
-    coverImageSourceUrl: place.coverImageUrl ? place.coverImageSourceUrl : null,
+    // The cover is the first photo (ADR-027). The old single-cover columns are not read any more.
+    coverImageUrl: cover?.url ?? null,
+    coverImageAlt: cover?.alt ?? null,
+    coverImageCredit: cover?.credit ?? null,
+    coverImageSourceUrl: cover?.sourceUrl ?? null,
+    images,
     // Prisma returns Decimal objects; DTOs carry plain numbers so they are serializable.
     location:
       place.latitude !== null && place.longitude !== null
