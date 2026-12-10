@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, expect, test, vi } from "vitest";
 import { getTranslator, hashCanonicalText, TranslationError, translationProviderInfo } from "./index";
 import { createMockTranslator } from "./mock";
@@ -61,6 +62,13 @@ describe("hashCanonicalText", () => {
       expect(hashCanonicalText({ ...text, [key]: "değişti" })).not.toBe(hashCanonicalText(text));
     }
   });
+  test("the photo alt text changes the hash, and no alt text keeps the pre-photo hash (ADR-026)", () => {
+    const legacy = createHash("sha256").update(JSON.stringify([text.title, text.summary, text.body, text.period])).digest("hex");
+    expect(hashCanonicalText(text)).toBe(legacy);
+    expect(hashCanonicalText({ title: text.title, summary: text.summary, body: text.body, period: text.period })).toBe(legacy);
+    expect(hashCanonicalText({ ...text, coverImageAlt: "Taş cephe" })).not.toBe(legacy);
+    expect(hashCanonicalText({ ...text, coverImageAlt: "Taş cephe" })).not.toBe(hashCanonicalText({ ...text, coverImageAlt: "Kemerli avlu" }));
+  });
   test("field boundaries and null vs empty are distinguished", () => {
     expect(hashCanonicalText({ ...text, title: "ab", summary: "c" })).not.toBe(hashCanonicalText({ ...text, title: "a", summary: "bc" }));
     expect(hashCanonicalText({ ...text, summary: null })).not.toBe(hashCanonicalText({ ...text, summary: "" }));
@@ -87,8 +95,35 @@ describe("translation prompt (ADR-018 §9: the rules must stay in the prompt)", 
   test("names the languages", () => {
     expect(prompt).toContain("from Turkish into English");
   });
-  test("the user payload carries the four fields as JSON", () => {
+  test("the user payload carries the five fields as JSON, alt text included", () => {
     expect(JSON.parse(buildUserPayload(text))).toEqual(text);
+    expect(JSON.parse(buildUserPayload({ ...text, coverImageAlt: "Taş cephe" })).coverImageAlt).toBe("Taş cephe");
+  });
+  test("the prompt names the alt text key and how to treat it", () => {
+    expect(prompt).toContain('"coverImageAlt"');
+    expect(prompt).toMatch(/alt text of a photograph/);
+  });
+});
+
+describe("OpenAI translator: photo alt text", () => {
+  test("the strict JSON schema requires coverImageAlt and the answer's alt text is returned", async () => {
+    const fetchImpl = vi.fn(async () => completion({ ...translated, coverImageAlt: "Stone mosque with an arched courtyard" }));
+    const translator = createOpenAiTranslator({ apiKey: KEY, fetchImpl: fetchImpl as unknown as typeof fetch });
+    const result = await translator.translate({ ...text, coverImageAlt: "Taş cepheli cami" }, { from: "tr", to: "en" });
+    expect(result.coverImageAlt).toBe("Stone mosque with an arched courtyard");
+    const body = JSON.parse((fetchImpl.mock.calls[0] as unknown as [string, { body: string }])[1].body);
+    expect(body.response_format.json_schema.schema.required).toContain("coverImageAlt");
+  });
+  test("a filled alt text may not come back empty, and an empty one stays null", async () => {
+    const empty = vi.fn(async () => completion({ ...translated, coverImageAlt: "" }));
+    const translator = createOpenAiTranslator({ apiKey: KEY, fetchImpl: empty as unknown as typeof fetch });
+    await expect(translator.translate({ ...text, coverImageAlt: "Taş cepheli cami" }, { from: "tr", to: "en" })).rejects.toBeInstanceOf(TranslationError);
+    const invented = vi.fn(async () => completion({ ...translated, coverImageAlt: "Invented caption" }));
+    const strict = createOpenAiTranslator({ apiKey: KEY, fetchImpl: invented as unknown as typeof fetch });
+    expect((await strict.translate(text, { from: "tr", to: "en" })).coverImageAlt).toBeNull();
+  });
+  test("the mock translator tags the alt text", async () => {
+    expect((await createMockTranslator().translate({ ...text, coverImageAlt: "Taş cephe" }, { from: "tr", to: "en" })).coverImageAlt).toBe("[EN] Taş cephe");
   });
 });
 
