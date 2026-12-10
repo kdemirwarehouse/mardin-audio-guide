@@ -50,6 +50,8 @@ export interface ManifestEntry {
   /** Changes whenever the visible text or the audio of this place changes (see `manifestVersion`). */
   version: string;
   audio: { url: string; durationMs: number | null } | null;
+  /** The cover photo on our Blob store ("covers/*.webp", ADR-026), saved with the place. Absent or null: no photo to save. */
+  coverImageUrl?: string | null;
 }
 
 /** What is remembered about a saved place (JSON in `CACHE_SAVED` under `SAVED_RECORD_PREFIX`). */
@@ -62,7 +64,9 @@ export interface SavedRecord {
   /** Asset URLs this place's page needs (same-origin static files). */
   assets: string[];
   audioUrl: string | null;
-  /** Bytes of this place's own content (page + audio). The shared app files are not counted; the device total comes from `navigator.storage.estimate()`. */
+  /** The cover photo saved with this place (ADR-026). Absent in records saved before photos existed. */
+  coverUrl?: string | null;
+  /** Bytes of this place's own content (page + audio + photo). The shared app files are not counted; the device total comes from `navigator.storage.estimate()`. */
   bytes: number;
   savedAt: number;
 }

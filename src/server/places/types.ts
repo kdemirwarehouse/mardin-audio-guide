@@ -84,6 +84,8 @@ export interface OfflineManifestEntryDTO {
   /** Fingerprint of everything visible or audible; differs whenever a saved copy is out of date. */
   version: string;
   audio: PlaceAudioDTO | null;
+  /** The cover photo, only when it is a file of our own Blob store (the only place the service worker may cache it from). */
+  coverImageUrl?: string | null;
 }
 
 /** Which locales a place is publicly published in (QR route, sitemap). */
