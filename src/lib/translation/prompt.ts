@@ -25,9 +25,9 @@ export function buildSystemPrompt(from: string, to: string): string {
     "7. If a sentence is unclear, translate it as literally as the target language allows instead of guessing what it means.",
     `8. Every non-null field must be written entirely in ${target}. Only proper names (people, buildings, places) and the established terms of rule 4 stay as they are; descriptive ${source} phrases (for example "dilimli kubbe") MUST be translated. Returning the source text untranslated, in whole or in part, is forbidden.`,
     "",
-    '9. "coverImageAlt" is the alt text of a photograph, read aloud by screen readers. Translate it like the other fields into one short plain sentence; do not add what the photo might show beyond the source text.',
+    '9. "coverImageAlt" and every entry of "extraImageAlts" are alt texts of photographs, read aloud by screen readers. Translate each like the other fields into one short plain sentence; do not add what a photo might show beyond the source text. "extraImageAlts" must have exactly as many entries as the source, in the same order.',
     "",
-    'Reply with JSON only, with exactly these keys: "title", "summary", "body", "period", "coverImageAlt".',
+    'Reply with JSON only, with exactly these keys: "title", "summary", "body", "period", "coverImageAlt", "extraImageAlts".',
   ].join("\n");
 }
 
@@ -39,5 +39,6 @@ export function buildUserPayload(text: TranslatableText): string {
     body: text.body,
     period: text.period,
     coverImageAlt: text.coverImageAlt ?? null,
+    extraImageAlts: text.extraImageAlts ?? [],
   });
 }

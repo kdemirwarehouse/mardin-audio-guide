@@ -40,8 +40,9 @@ const OUTPUT_SCHEMA = {
     body: { type: "string" },
     period: { type: ["string", "null"] },
     coverImageAlt: { type: ["string", "null"] },
+    extraImageAlts: { type: "array", items: { type: "string" } },
   },
-  required: ["title", "summary", "body", "period", "coverImageAlt"],
+  required: ["title", "summary", "body", "period", "coverImageAlt", "extraImageAlts"],
   additionalProperties: false,
 } as const;
 
@@ -80,6 +81,16 @@ function readField(record: Record<string, unknown>, key: string, source: string 
   throw new TranslationError("BAD_OUTPUT", `Sağlayıcı dolu "${key}" alanını boş döndürdü.`);
 }
 
+/** The list of further alt texts: as long as the source's, every entry a non-empty string. An empty source list stays empty. */
+function readAltList(record: Record<string, unknown>, source: string[]): string[] {
+  const value = record.extraImageAlts;
+  if (source.length === 0) return [];
+  if (!Array.isArray(value) || value.length !== source.length || value.some((item) => typeof item !== "string" || item.trim() === "")) {
+    throw new TranslationError("BAD_OUTPUT", 'Sağlayıcı "extraImageAlts" alanını beklenen sayıda dolu metinle döndürmedi.');
+  }
+  return value as string[];
+}
+
 function parseOutput(content: unknown, source: TranslatableText): TranslatableText {
   if (typeof content !== "string") throw new TranslationError("BAD_OUTPUT", "Sağlayıcı boş yanıt döndürdü.");
   let data: unknown;
@@ -95,6 +106,7 @@ function parseOutput(content: unknown, source: TranslatableText): TranslatableTe
     body: readField(record, "body", source.body, true) as string,
     period: readField(record, "period", source.period, false),
     coverImageAlt: readField(record, "coverImageAlt", source.coverImageAlt ?? null, false),
+    extraImageAlts: readAltList(record, source.extraImageAlts ?? []),
   };
 }
 
