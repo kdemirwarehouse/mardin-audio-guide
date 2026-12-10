@@ -120,3 +120,52 @@ describe("assertEnglishOutput: alt texts of further photos (ADR-027)", () => {
     expect(() => assertEnglishOutput(withAlts, { ...goodEnglish, extraImageAlts: ["Arched courtyard and pointed minaret", "Dilimli kubbe ve minare"] })).toThrow(NOT_ENGLISH_MESSAGE);
   });
 });
+
+describe("assertEnglishOutput: title and period (T29)", () => {
+  const medrese: TranslatableText = { ...source, title: "Kasımiye Medresesi", period: "Artuklu ve Akkoyunlu dönemi, 15. yüzyılın ikinci yarısında tamamlandı" };
+  const check = (patch: Partial<TranslatableText>) => () => assertEnglishOutput(medrese, { ...english, ...patch });
+
+  test.each(["Kasımiye Madrasa", "Great Mosque of Mardin (Ulu Camii)", "Şehidiye Madrasa", "Mardin Museum", "Sultan Isa Madrasa (Zinciriye Medresesi)"])(
+    "accepts the English title %s",
+    (title) => {
+      expect(check({ title })).not.toThrow();
+    },
+  );
+
+  test.each(["Kasımiye Medresesi", "Ulu Camii", "Mardin Müzesi", "Şehidiye Medresesi (Şehidiye Madrasa)", "Zinciriye KERVANSARAYI", "Kasımiye Camii (Kasımiye Mosque)"])(
+    "rejects the title %s, which still has a Turkish type word outside brackets",
+    (title) => {
+      expect(check({ title })).toThrow(NOT_ENGLISH_MESSAGE);
+    },
+  );
+
+  test.each([
+    "Artuqid and Akkoyunlu period, completed in the second half of the 15th century",
+    "12th century",
+    "Late Artuqid period (1300s)",
+    "Ottoman period",
+  ])("accepts the English period %s", (period) => {
+    expect(check({ period })).not.toThrow();
+  });
+
+  test.each([
+    "Artuklu ve Akkoyunlu dönemi, 15. yüzyılın ikinci yarısında tamamlandı",
+    "12. yüzyıl",
+    "Artuqid dönemi",
+    "1465 yılında",
+    "15th yüzyıl",
+  ])("rejects the Turkish period %s", (period) => {
+    expect(check({ period })).toThrow(NOT_ENGLISH_MESSAGE);
+  });
+
+  test("a null period is fine, and the title and period alone make a translation fail", () => {
+    expect(check({ period: null })).not.toThrow();
+    expect(check({ title: "Kasımiye Medresesi", period: "15th century" })).toThrow();
+  });
+
+  test("the OpenAI translator refuses an answer whose title stayed Turkish", async () => {
+    const reply = vi.fn(async () => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ ...english, title: "Kasımiye Medresesi" }) } }] }), { status: 200 }));
+    const translator = createOpenAiTranslator({ apiKey: "sk-test-secret-key-123456", fetchImpl: reply });
+    await expect(translator.translate(medrese, { from: "tr", to: "en" })).rejects.toMatchObject({ code: "BAD_OUTPUT", message: NOT_ENGLISH_MESSAGE });
+  });
+});
