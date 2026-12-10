@@ -100,6 +100,12 @@ describe("translation prompt (ADR-018 §9: the rules must stay in the prompt)", 
     ["translate descriptive phrases", /descriptive Turkish phrases .* MUST be translated/],
     ["never return the source untranslated", /Returning the source text untranslated/],
     ["JSON only", /JSON only/],
+    ["rule 3 names its two exceptions", /Exactly two things are translated.*type word.*title.*period/],
+    ["title: type word translated, name kept", /Kasımiye Medresesi" becomes "Kasımiye Madrasa"/],
+    ["title: every listed type word", /Medresesi -> Madrasa, Camii -> Mosque, Kilisesi -> Church, Müzesi -> Museum, Konağı -> Mansion, Hamamı -> Bath, Kervansarayı -> Caravanserai, Kalesi -> Castle, Manastırı -> Monastery/],
+    ["title: established English name with the original in brackets", /Great Mosque of Mardin \(Ulu Camii\)/],
+    ["title: bracketed names stay", /Names inside brackets stay exactly as written/],
+    ["period: whole phrase translated, numbers stay", /second half of the 15th century/],
   ])("%s", (_name, pattern) => {
     expect(prompt).toMatch(pattern);
   });

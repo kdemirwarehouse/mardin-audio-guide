@@ -11,6 +11,20 @@ const TURKISH_WORDS = new Set([
   "ve", "bir", "bu", "şu", "ile", "olarak", "için", "da", "de", "ise", "ancak", "daha", "gibi", "kadar", "sonra",
   "tarafından", "olan", "çok", "veya", "ama", "fakat", "her", "ki", "mi", "değil", "yapılmıştır", "edilmiştir",
 ]);
+/**
+ * Turkish type words of buildings in their title forms ("Kasımiye Medresesi", "Ulu Camii"). They must be English in a title
+ * (ADR-025, T29). Only these exact forms: the bare architectural terms of the prompt's rule 4 (medrese, han, kümbet) are legal English text.
+ */
+const TURKISH_TYPE_WORDS = new Set([
+  "medresesi", "camii", "cami", "camisi", "mescidi", "kilisesi", "manastırı", "müzesi", "konağı", "hamamı", "kervansarayı",
+  "kalesi", "sarayı", "köşkü", "türbesi", "kümbeti", "külliyesi", "çeşmesi", "hanı", "evi", "şehitliği",
+]);
+/** Turkish words of a period phrase ("15. yüzyılın ikinci yarısında", "Artuklu ve Akkoyunlu dönemi"). Names and numbers are not in here. */
+const TURKISH_PERIOD_WORDS = new Set([
+  "ve", "ile", "bir", "olarak", "yüzyıl", "yüzyılın", "yüzyılda", "yüzyılı", "yy", "dönem", "dönemi", "döneminde", "dönemine", "yıl", "yılı", "yılında", "yılları", "yıllarında",
+  "yarısı", "yarısında", "ikinci", "birinci", "ilk", "başı", "başında", "sonu", "sonunda", "ortası", "ortasında", "çeyreği",
+  "tamamlandı", "yapıldı", "inşa", "arası", "arasında", "öncesi", "sonrası", "sonrasında", "itibaren", "kadar", "civarı", "civarında",
+]);
 const TURKISH_LETTERS = /[çğışöüÇĞİŞÖÜ]/g;
 
 /** Share of Turkish function words among the words (0.08 = 8 %). Turkish prose is around 15 %+, English with names ~0 %. */
@@ -53,7 +67,25 @@ function unchanged(source: string | null, result: string | null): boolean {
   return words(a).length >= MIN_WORDS_FOR_IDENTITY && a === normalize(result);
 }
 
-/** Throws BAD_OUTPUT when the "English" body, summary or photo alt text is the source text or still reads as Turkish. */
+/** Letters and words of `text` without anything in brackets: a name kept in brackets ("Great Mosque (Ulu Camii)") is allowed. */
+function outsideBrackets(text: string): string[] {
+  return words(text.replace(/\([^)]*\)/g, " "));
+}
+
+/** A title still carrying a Turkish building type word outside brackets ("Kasımiye Medresesi"). Short text: a word list, no ratios. */
+function titleStillTurkish(title: string): boolean {
+  return outsideBrackets(title).some((word) => TURKISH_TYPE_WORDS.has(word.toLocaleLowerCase("tr")));
+}
+
+/** A period phrase with a Turkish word left in it. Numbers, dynasty names and English words pass. */
+function periodStillTurkish(period: string): boolean {
+  return outsideBrackets(period).some((word) => {
+    const lower = word.toLocaleLowerCase("tr");
+    return TURKISH_PERIOD_WORDS.has(lower) || TURKISH_WORDS.has(lower);
+  });
+}
+
+/** Throws BAD_OUTPUT when the "English" title, period, body, summary or photo alt text is the source text or still reads as Turkish. */
 export function assertEnglishOutput(source: TranslatableText, result: TranslatableText): void {
   const bad =
     unchanged(source.body, result.body) ||
@@ -61,6 +93,8 @@ export function assertEnglishOutput(source: TranslatableText, result: Translatab
     unchanged(source.coverImageAlt ?? null, result.coverImageAlt ?? null) ||
     (source.extraImageAlts ?? []).some((alt, index) => unchanged(alt, result.extraImageAlts?.[index] ?? null)) ||
     (result.extraImageAlts ?? []).some((alt) => looksTurkish(alt)) ||
+    titleStillTurkish(result.title) ||
+    (result.period !== null && periodStillTurkish(result.period)) ||
     looksTurkish(result.body) ||
     (result.summary !== null && looksTurkish(result.summary)) ||
     (!!result.coverImageAlt && looksTurkish(result.coverImageAlt));
