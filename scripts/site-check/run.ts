@@ -4,13 +4,13 @@ import { auditSite, liveSite, type SiteAudit } from "./audit";
 
 const reportFile = "docs/content/site-check.md";
 
-function formatReport({ slugs, rows, problem }: SiteAudit) {
+function formatReport({ slugs, rows, problem, warnings: discoveryWarnings = [] }: SiteAudit) {
   const table = [
     "| Yapı | Dil | Sayfa | Başlık | Dönem | Gövde | Özet | Ses | Kapak | Kaynaklar | QR |",
     "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
   ];
   let errors = problem ? 1 : 0;
-  let warnings = 0;
+  let warnings = discoveryWarnings.length;
 
   for (const { slug, locale, checks } of rows) {
     const cells = checks.map((check) => {
@@ -26,7 +26,10 @@ function formatReport({ slugs, rows, problem }: SiteAudit) {
     table.push(`| ${[slug, locale.toUpperCase(), ...cells].join(" | ")} |`);
   }
 
-  const details = problem ? [problem] : table;
+  const details = problem ? [`Hata: ${problem}`] : table;
+  if (discoveryWarnings.length) {
+    details.push("", ...discoveryWarnings.map((warning) => `- Uyarı: ${warning}`));
+  }
   const summary = `${slugs.length} yapı, ${rows.length} dil sayfası denetlendi. ${errors} hata, ${warnings} uyarı.`;
   return { errors, text: [...details, "", summary].join("\n") };
 }

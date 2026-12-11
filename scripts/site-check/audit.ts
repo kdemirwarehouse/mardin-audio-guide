@@ -1,7 +1,7 @@
 import { load } from "cheerio";
 
 import { getSiteCopy } from "../../src/app/(site)/[locale]/_lib/copy";
-import { isLocale, locales, type Locale } from "../../src/lib/i18n/config";
+import { defaultLocale, isLocale, locales, type Locale } from "../../src/lib/i18n/config";
 import { assertEnglishOutput } from "../../src/lib/translation/language-guard";
 import { TranslationError, type TranslatableText } from "../../src/lib/translation/types";
 
@@ -32,6 +32,7 @@ export interface SiteAudit {
   slugs: string[];
   rows: AuditRow[];
   problem?: string;
+  warnings?: string[];
 }
 
 type Get = (url: URL, init?: RequestInit) => Promise<Response>;
@@ -55,28 +56,78 @@ function siteOrigin(value: string): string | undefined {
   return url.origin;
 }
 
-async function discoverSlugs(get: Get, site: string): Promise<{ slugs: string[]; problem?: string }> {
+function collectSlugs(hrefs: string[], base: URL, allowOtherOrigin = false): Set<string> {
+  const slugs = new Set<string>();
+  for (const href of hrefs) {
+    if (!URL.canParse(href, base)) continue;
+    const url = new URL(href, base);
+    if (!allowOtherOrigin && url.origin !== base.origin) continue;
+    const match = url.pathname.match(/^\/([^/]+)\/places\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/);
+    if (match && isLocale(match[1])) slugs.add(match[2]);
+  }
+  return slugs;
+}
+
+async function readDiscoverySource(
+  get: Get,
+  url: URL,
+  label: string,
+  read: (html: string) => Set<string> | undefined,
+): Promise<{ slugs: Set<string> } | { warning: string }> {
   try {
-    const response = await get(new URL("/sitemap.xml", site));
+    const response = await get(url);
     if (response.status !== 200) {
       await discardBody(response);
-      return { slugs: [], problem: `sitemap.xml HTTP ${response.status} döndü.` };
+      return { warning: `${label} HTTP ${response.status} döndü.` };
     }
-    const $ = load(await response.text(), { xml: true });
-    const slugs = new Set<string>();
-    $("urlset > url > loc").each((_, location) => {
-      const href = $(location).text().trim();
-      if (!href || !URL.canParse(href, site)) return;
-      // Preview sitemaps can use the production hostname. Probe each path on the selected site.
-      const match = new URL(href, site).pathname.match(/^\/([^/]+)\/places\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/);
-      if (match && isLocale(match[1])) slugs.add(match[2]);
-    });
-    return slugs.size
-      ? { slugs: [...slugs].sort() }
-      : { slugs: [], problem: "sitemap.xml dosyasında yayımlanmış yapı bulunamadı." };
+    const slugs = read(await response.text());
+    return slugs ? { slugs } : { warning: `${label} içindeki yapı listesi okunamadı.` };
   } catch {
-    return { slugs: [], problem: "sitemap.xml okunamadı." };
+    return { warning: `${label} okunamadı.` };
   }
+}
+
+async function discoverSlugs(get: Get, site: string) {
+  const sitemapUrl = new URL("/sitemap.xml", site);
+  const homeUrl = new URL(`/${defaultLocale}`, site);
+  const [sitemap, home] = await Promise.all([
+    readDiscoverySource(get, sitemapUrl, "sitemap.xml", (xml) => {
+      const $ = load(xml, { xml: true });
+      const urlset = $("urlset");
+      if (!urlset.length) return;
+      const hrefs = urlset.find("url > loc").map((_, loc) => $(loc).text().trim()).get();
+      // Preview sitemaps can use the production hostname. Probe each path on the selected site.
+      return collectSlugs(hrefs, sitemapUrl, true);
+    }),
+    readDiscoverySource(get, homeUrl, "Ana sayfa", (html) => {
+      const $ = load(html);
+      const catalog = $('main section[aria-labelledby="home-places-heading"]').first();
+      if (!catalog.length) return;
+      const hrefs = catalog.find("a[href]").map((_, link) => $(link).attr("href")).get();
+      return collectSlugs(hrefs, homeUrl);
+    }),
+  ]);
+
+  const warnings: string[] = [];
+  if ("warning" in sitemap) warnings.push(sitemap.warning);
+  if ("warning" in home) warnings.push(home.warning);
+  if ("slugs" in sitemap && "slugs" in home) {
+    const sitemapOnly = [...sitemap.slugs].filter((slug) => !home.slugs.has(slug)).sort();
+    const homeOnly = [...home.slugs].filter((slug) => !sitemap.slugs.has(slug)).sort();
+    if (sitemapOnly.length || homeOnly.length) {
+      warnings.push(
+        `Yapı listeleri farklı. Yalnızca sitemap.xml: ${sitemapOnly.join(", ") || "yok"}. ` +
+        `Yalnızca ana sayfa: ${homeOnly.join(", ") || "yok"}.`,
+      );
+    }
+  }
+
+  const slugs = [...new Set([
+    ...("slugs" in sitemap ? sitemap.slugs : []),
+    ...("slugs" in home ? home.slugs : []),
+  ])].sort();
+  const problem = slugs.length ? undefined : "sitemap.xml ve ana sayfa listesinde yayımlanmış yapı bulunamadı.";
+  return { slugs, problem, warnings };
 }
 
 function readPlace(html: string, locale: Locale): PlacePage {
@@ -172,7 +223,7 @@ export async function auditSite(siteUrl: string, fetcher: typeof fetch): Promise
     signal: AbortSignal.timeout(15_000),
     ...init,
   });
-  const { slugs, problem } = await discoverSlugs(get, site);
+  const { slugs, problem, warnings } = await discoverSlugs(get, site);
   const rows: AuditRow[] = [];
   for (const slug of slugs) {
     const pages = await Promise.all(locales.map(async (locale) => {
@@ -207,5 +258,5 @@ export async function auditSite(siteUrl: string, fetcher: typeof fetch): Promise
     }));
     rows.push(...placeRows);
   }
-  return { site, slugs, rows, problem };
+  return { site, slugs, rows, problem, warnings };
 }
