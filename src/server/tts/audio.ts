@@ -4,6 +4,7 @@
 // "Current" means audioTextHash equals the hash of the text that is READ today (src/lib/tts/script.ts). So when the
 // Turkish text changes, its audio is stale at once; English becomes stale when its re-translation changes its text.
 // Relative imports and a `db` parameter on purpose, like src/server/admin: Vitest runs this against a fake database.
+import { ContentStatus } from "../../generated/prisma/enums";
 import { buildSpeechScript, hashSpeechText, TtsError } from "../../lib/tts";
 import { describeError } from "../../lib/tts/redact";
 import type { AudioStorage } from "../../lib/tts/storage";
@@ -27,6 +28,7 @@ type Client = Db | Tx;
 
 interface Row {
   id: string;
+  status: ContentStatus;
   title: string;
   summary: string | null;
   body: string;
@@ -39,7 +41,7 @@ async function readRow(client: Client, { placeId, locale }: Target): Promise<{ s
   if (!place) return null;
   const row = await client.placeTranslation.findUnique({
     where: { placeId_locale: { placeId, locale } },
-    select: { id: true, title: true, summary: true, body: true, audioUrl: true, audioTextHash: true },
+    select: { id: true, status: true, title: true, summary: true, body: true, audioUrl: true, audioTextHash: true },
   });
   return row ? { slug: place.slug, row } : null;
 }
@@ -73,7 +75,7 @@ async function removeQuietly(storage: AudioStorage, url: string | null): Promise
  * transaction that re-reads the text. If the text changed meanwhile (`expectedHash` no longer matches) nothing is
  * saved and the new file is deleted; the old file is deleted only after the row points at the new one.
  */
-async function storeAudio(db: Db, storage: AudioStorage, target: Target, audio: TtsAudio, expectedHash: string): Promise<AdminResult<string>> {
+async function storeAudio(db: Db, storage: AudioStorage, target: Target, audio: TtsAudio, expectedHash: string, requireNoAudio = false): Promise<AdminResult<string>> {
   let url: string;
   try {
     ({ url } = await storage.put(`${target.placeId}-${target.locale}`, audio.bytes));
@@ -89,6 +91,8 @@ async function storeAudio(db: Db, storage: AudioStorage, target: Target, audio: 
       const current = await readRow(tx, target);
       if (!current) return fail("NOT_FOUND", NOT_FOUND);
       if (hashSpeechText(current.row) !== expectedHash) return fail("CONFLICT", CHANGED);
+      // Bulk "missing" mode: someone else voiced it while we were generating; never replace their file.
+      if (requireNoAudio && current.row.audioUrl) return fail("CONFLICT", "Bu dil için ses bu arada başka biri tarafından eklendi; yenisi kaydedilmedi.");
       previousUrl = current.row.audioUrl;
       await tx.placeTranslation.update({
         where: { id: current.row.id },
@@ -110,7 +114,17 @@ async function storeAudio(db: Db, storage: AudioStorage, target: Target, audio: 
 }
 
 /**
- * "Generate audio" with a generating provider (the mock today). If the stored audio is already current for the text,
+ * How `generateAudio` treats audio that is already there (T30, ADR-028):
+ *  - "auto" (default, the single-place button): generate when there is none or it is out of date; current audio is kept.
+ *  - "missing": the bulk page. Only a PUBLISHED translation WITHOUT any audio is voiced; existing audio (even out of date)
+ *    is never touched, so a bulk run can not overwrite or double-pay anything.
+ *  - "regenerate": the bulk page's separate, confirmed action. Voices a PUBLISHED translation again even if its audio is
+ *    current (the old file is deleted after the new one is saved); with no audio yet it is refused.
+ */
+export type GenerateMode = "auto" | "missing" | "regenerate";
+
+/**
+ * "Generate audio" with a generating provider. In the default mode, if the stored audio is already current for the text,
  * the provider is NOT called: audio is made once per text (ADR-009), so unchanged text costs nothing.
  */
 export async function generateAudio(
@@ -118,11 +132,17 @@ export async function generateAudio(
   provider: GeneratingTtsProvider,
   storage: AudioStorage,
   target: Target,
+  mode: GenerateMode = "auto",
 ): Promise<AdminResult<AudioChange>> {
   const found = await readRow(db, target);
   if (!found) return fail("NOT_FOUND", NOT_FOUND);
   const hash = hashSpeechText(found.row);
-  if (found.row.audioUrl && found.row.audioTextHash === hash) {
+  if (mode !== "auto" && found.row.status !== ContentStatus.PUBLISHED) {
+    return fail("INVALID_TRANSITION", "Yalnızca yayındaki metinler için toplu ses üretilir.");
+  }
+  if (mode === "missing" && found.row.audioUrl) return ok({ slug: found.slug, outcome: "unchanged" });
+  if (mode === "regenerate" && !found.row.audioUrl) return fail("NOT_FOUND", "Bu dilde yeniden üretilecek bir ses yok.");
+  if (mode === "auto" && found.row.audioUrl && found.row.audioTextHash === hash) {
     return ok({ slug: found.slug, outcome: "unchanged" });
   }
 
@@ -134,7 +154,7 @@ export async function generateAudio(
     return fail("AUDIO_FAILED", messageOf(error));
   }
 
-  const stored = await storeAudio(db, storage, target, audio, hash);
+  const stored = await storeAudio(db, storage, target, audio, hash, mode === "missing");
   return stored.ok ? ok({ slug: stored.value, outcome: "generated" }) : stored;
 }
 

@@ -38,6 +38,7 @@ export const ENV_KEYS: readonly EnvKey[] = [
   },
   { key: "TTS_MODEL", levels: levels("optional", "optional", "optional"), note: "OpenAI audio model override. Empty = the code default." },
   { key: "TTS_VOICE", levels: levels("optional", "optional", "optional"), note: "OpenAI voice override. Empty = the code default." },
+  { key: "TTS_PRICE_PER_1K_CHARS_USD", levels: levels("optional", "optional", "optional"), note: "Dollars per 1 000 characters of speech, for the cost estimate on the bulk audio page (T30). Empty = no estimate." },
   { key: "NEXT_PUBLIC_SITE_URL", levels: levels("required", "required", "optional"), note: "Canonical site URL for QR codes and hreflang. Baked in at build time: the production URL on Production and Preview. Empty locally = http://localhost:3000." },
 ];
 
