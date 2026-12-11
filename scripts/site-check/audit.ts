@@ -1,5 +1,6 @@
 import { load } from "cheerio";
 
+import { getSiteCopy } from "../../src/app/(site)/[locale]/_lib/copy";
 import { isLocale, locales, type Locale } from "../../src/lib/i18n/config";
 import { assertEnglishOutput } from "../../src/lib/translation/language-guard";
 import { TranslationError, type TranslatableText } from "../../src/lib/translation/types";
@@ -13,9 +14,7 @@ interface Check {
 
 interface PlacePage {
   status: Check;
-  content?: {
-    body: string;
-    summary: string | null;
+  content?: TranslatableText & {
     audio: string | undefined;
     cover: boolean;
     sources: boolean;
@@ -90,10 +89,15 @@ function readPlace(html: string, locale: Locale): PlacePage {
   // Match PlaceDetailView's rendered summary and MarkdownContent within the article.
   const body = article.find("div.space-y-4.text-body.text-ink").first();
   const summary = normalize(article.find('p[class~="text-[17px]"]').first().text()) || null;
+  const periodLine = normalize(article.find("header p.text-sm.leading-5.text-ink-muted").first().text());
+  const periodPrefix = getSiteCopy(locale).place.periodPrefix;
+  const period = periodLine.startsWith(periodPrefix) ? periodLine.slice(periodPrefix.length).trim() : periodLine;
   body.find("p, li, h2, h3, h4, br").after(" ");
   return {
     status: ok("200"),
     content: {
+      title: normalize(article.find("h1").first().text()),
+      period: period || null,
       body: normalize(body.text()),
       summary,
       audio: article.find("audio[src], audio source[src]").first().attr("src")?.trim(),
@@ -143,12 +147,14 @@ async function checkQr(get: Get, qrUrl: URL, expected: URL, locale: Locale): Pro
   }
 }
 
-function checkEnglish(text: string | null, turkish: string | null, required: boolean): Check {
+type TextField = "title" | "period" | "body" | "summary";
+
+function checkEnglish(field: TextField, text: string | null, turkish: string | null, required: boolean): Check {
   if (!text) return required ? fail("yok") : ok("yok");
-  const context: TranslatableText = { title: "", period: null, summary: null, body: turkish ?? "" };
+  const empty: TranslatableText = { title: "", period: null, body: "", summary: null };
   try {
     // Apply the guard separately so the report identifies which field still reads as Turkish.
-    assertEnglishOutput(context, { ...context, body: text });
+    assertEnglishOutput({ ...empty, [field]: turkish ?? empty[field] }, { ...empty, [field]: text });
     return ok("İngilizce");
   } catch (error) {
     if (error instanceof TranslationError && error.code === "BAD_OUTPUT") return fail("Türkçe");
@@ -181,16 +187,22 @@ export async function auditSite(siteUrl: string, fetcher: typeof fetch): Promise
         checkQr(get, qrUrl, url, locale),
         content ? checkAudio(get, url, content.audio) : null,
       ]);
-      if (!content) return { slug, locale, checks: [status, null, null, null, null, null, qr] };
+      if (!content) return { slug, locale, checks: [status, null, null, null, null, null, null, null, qr] };
 
+      const title = locale === "en"
+        ? checkEnglish("title", content.title, turkish?.title ?? null, true)
+        : content.title ? ok("var") : fail("yok");
+      const period = locale === "en"
+        ? checkEnglish("period", content.period, turkish?.period ?? null, Boolean(turkish?.period))
+        : presence(Boolean(content.period));
       const body = locale === "en"
-        ? checkEnglish(content.body, turkish?.body ?? null, true)
+        ? checkEnglish("body", content.body, turkish?.body ?? null, true)
         : content.body ? ok("var") : fail("yok");
       const summary = locale === "en"
-        ? checkEnglish(content.summary, turkish?.summary ?? null, Boolean(turkish?.summary))
+        ? checkEnglish("summary", content.summary, turkish?.summary ?? null, Boolean(turkish?.summary))
         : presence(Boolean(content.summary));
       const sources = content.sources ? ok("var") : fail("yok");
-      return { slug, locale, checks: [status, body, summary, audio, presence(content.cover), sources, qr] };
+      return { slug, locale, checks: [status, title, period, body, summary, audio, presence(content.cover), sources, qr] };
     }));
     rows.push(...placeRows);
   }

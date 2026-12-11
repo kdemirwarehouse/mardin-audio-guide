@@ -6,8 +6,8 @@ const reportFile = "docs/content/site-check.md";
 
 function formatReport({ slugs, rows, problem }: SiteAudit) {
   const table = [
-    "| Yapı | Dil | Sayfa | Gövde | Özet | Ses | Kapak | Kaynaklar | QR |",
-    "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+    "| Yapı | Dil | Sayfa | Başlık | Dönem | Gövde | Özet | Ses | Kapak | Kaynaklar | QR |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
   ];
   let errors = problem ? 1 : 0;
 
