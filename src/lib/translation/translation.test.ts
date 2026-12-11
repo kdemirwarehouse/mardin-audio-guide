@@ -71,6 +71,14 @@ describe("hashCanonicalText", () => {
     expect(hashCanonicalText({ ...text, coverImageAlt: "Taş cephe" })).not.toBe(legacy);
     expect(hashCanonicalText({ ...text, coverImageAlt: "Taş cephe" })).not.toBe(hashCanonicalText({ ...text, coverImageAlt: "Kemerli avlu" }));
   });
+  test("a place with photos keeps the exact hash layout stored on its translations, so dropping the old cover columns makes none stale (T30)", () => {
+    const sha = (fields: unknown[]) => createHash("sha256").update(JSON.stringify(fields)).digest("hex");
+    const { title, summary, body, period } = text;
+    expect(hashCanonicalText({ ...text, coverImageAlt: "Taş cephe" })).toBe(sha([title, summary, body, period, "Taş cephe"]));
+    expect(hashCanonicalText({ ...text, coverImageAlt: "Taş cephe", extraImageAlts: ["Avlu"] })).toBe(
+      sha([title, summary, body, period, "Taş cephe", ["Avlu"]]),
+    );
+  });
   test("further photos' alt texts: absent or empty keeps the earlier hash, a list changes it and its order matters (ADR-027)", () => {
     const one = { ...text, coverImageAlt: "Taş cephe" };
     expect(hashCanonicalText({ ...one, extraImageAlts: [] })).toBe(hashCanonicalText(one));

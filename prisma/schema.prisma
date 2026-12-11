@@ -67,11 +67,6 @@ model Place {
   /// Approximate construction years for sorting/filtering; human-readable period text is PlaceTranslation.period.
   builtYearFrom       Int?
   builtYearTo         Int?
-  /// DEPRECATED (ADR-027): the photos live in PlaceImage now; the migration copied the cover to position 0. Nothing reads
-  /// or writes these three columns any more; they are dropped in a later cleanup migration.
-  coverImageUrl       String?
-  coverImageCredit    String?
-  coverImageSourceUrl String?
   /// Locale of the human-verified text that machine translations are generated from.
   canonicalLocale     String        @default("tr")
 
@@ -100,9 +95,6 @@ model PlaceTranslation {
   body          String
   /// Localized period text, e.g. "12. yüzyıl" / "12th century".
   period        String?
-  /// DEPRECATED (ADR-027): alt texts live in PlaceImageAlt now. Not read or written any more.
-  /// Alt text of the cover photo in this locale. TR is written by the admin, other locales are machine-translated (ADR-026).
-  coverImageAlt String?
 
   status ContentStatus @default(DRAFT)
   origin ContentOrigin @default(HUMAN)

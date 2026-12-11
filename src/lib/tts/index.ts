@@ -65,6 +65,8 @@ export function ttsProviderInfo(env: Env = process.env): TtsProviderInfo {
   return { kind, canGenerate: kind !== "unconfigured", label, problem: provider.problem ?? null, requested };
 }
 
+export { BULK_UNREACHABLE, runBulk, type BulkRunCallbacks, type BulkRunItem, type BulkRunResult, type BulkRunStatus } from "./bulk-run";
+export { estimateTtsCostUsd, ttsPricing, type TtsPricing } from "./pricing";
 export { looksLikeMp3 } from "./mp3";
 export { createMockTtsProvider } from "./mock";
 export { createOpenAiTtsProvider, DEFAULT_OPENAI_TTS_MODEL, DEFAULT_OPENAI_TTS_VOICE } from "./openai";
