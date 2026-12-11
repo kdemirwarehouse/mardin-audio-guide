@@ -11,6 +11,7 @@ import { signOutAdmin } from "../actions";
 const NAV = [
   { href: "/admin/places", label: "Yapılar" },
   { href: "/admin/sources", label: "Kaynaklar" },
+  { href: "/admin/audio", label: "Eksik sesler" },
   // The page itself is built by Codex (T10b); until it is merged this link answers 404.
   { href: "/admin/qr", label: "QR etiketleri" },
 ];
