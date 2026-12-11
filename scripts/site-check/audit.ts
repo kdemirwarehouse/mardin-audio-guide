@@ -1,6 +1,7 @@
 import { load } from "cheerio";
 
-import { isLocale, locales, type Locale } from "../../src/lib/i18n/config";
+import { getSiteCopy } from "../../src/app/(site)/[locale]/_lib/copy";
+import { defaultLocale, isLocale, locales, type Locale } from "../../src/lib/i18n/config";
 import { assertEnglishOutput } from "../../src/lib/translation/language-guard";
 import { TranslationError, type TranslatableText } from "../../src/lib/translation/types";
 
@@ -8,14 +9,12 @@ export const liveSite = "https://mardin-audio-guide.vercel.app";
 
 interface Check {
   label: string;
-  failed: boolean;
+  level: "ok" | "warning" | "error";
 }
 
 interface PlacePage {
   status: Check;
-  content?: {
-    body: string;
-    summary: string | null;
+  content?: TranslatableText & {
     audio: string | undefined;
     cover: boolean;
     sources: boolean;
@@ -33,12 +32,14 @@ export interface SiteAudit {
   slugs: string[];
   rows: AuditRow[];
   problem?: string;
+  warnings?: string[];
 }
 
 type Get = (url: URL, init?: RequestInit) => Promise<Response>;
 
-const ok = (label: string): Check => ({ label, failed: false });
-const fail = (label: string): Check => ({ label, failed: true });
+const ok = (label: string): Check => ({ label, level: "ok" });
+const warn = (label: string): Check => ({ label, level: "warning" });
+const fail = (label: string): Check => ({ label, level: "error" });
 const presence = (present: boolean): Check => ok(present ? "var" : "yok");
 const normalize = (text: string) => text.replace(/\s+/g, " ").trim();
 
@@ -55,28 +56,78 @@ function siteOrigin(value: string): string | undefined {
   return url.origin;
 }
 
-async function discoverSlugs(get: Get, site: string): Promise<{ slugs: string[]; problem?: string }> {
+function collectSlugs(hrefs: string[], base: URL, allowOtherOrigin = false): Set<string> {
+  const slugs = new Set<string>();
+  for (const href of hrefs) {
+    if (!URL.canParse(href, base)) continue;
+    const url = new URL(href, base);
+    if (!allowOtherOrigin && url.origin !== base.origin) continue;
+    const match = url.pathname.match(/^\/([^/]+)\/places\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/);
+    if (match && isLocale(match[1])) slugs.add(match[2]);
+  }
+  return slugs;
+}
+
+async function readDiscoverySource(
+  get: Get,
+  url: URL,
+  label: string,
+  read: (html: string) => Set<string> | undefined,
+): Promise<{ slugs: Set<string> } | { warning: string }> {
   try {
-    const response = await get(new URL("/sitemap.xml", site));
+    const response = await get(url);
     if (response.status !== 200) {
       await discardBody(response);
-      return { slugs: [], problem: `sitemap.xml HTTP ${response.status} döndü.` };
+      return { warning: `${label} HTTP ${response.status} döndü.` };
     }
-    const $ = load(await response.text(), { xml: true });
-    const slugs = new Set<string>();
-    $("urlset > url > loc").each((_, location) => {
-      const href = $(location).text().trim();
-      if (!href || !URL.canParse(href, site)) return;
-      // Preview sitemaps can use the production hostname. Probe each path on the selected site.
-      const match = new URL(href, site).pathname.match(/^\/([^/]+)\/places\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/);
-      if (match && isLocale(match[1])) slugs.add(match[2]);
-    });
-    return slugs.size
-      ? { slugs: [...slugs].sort() }
-      : { slugs: [], problem: "sitemap.xml dosyasında yayımlanmış yapı bulunamadı." };
+    const slugs = read(await response.text());
+    return slugs ? { slugs } : { warning: `${label} içindeki yapı listesi okunamadı.` };
   } catch {
-    return { slugs: [], problem: "sitemap.xml okunamadı." };
+    return { warning: `${label} okunamadı.` };
   }
+}
+
+async function discoverSlugs(get: Get, site: string) {
+  const sitemapUrl = new URL("/sitemap.xml", site);
+  const homeUrl = new URL(`/${defaultLocale}`, site);
+  const [sitemap, home] = await Promise.all([
+    readDiscoverySource(get, sitemapUrl, "sitemap.xml", (xml) => {
+      const $ = load(xml, { xml: true });
+      const urlset = $("urlset");
+      if (!urlset.length) return;
+      const hrefs = urlset.find("url > loc").map((_, loc) => $(loc).text().trim()).get();
+      // Preview sitemaps can use the production hostname. Probe each path on the selected site.
+      return collectSlugs(hrefs, sitemapUrl, true);
+    }),
+    readDiscoverySource(get, homeUrl, "Ana sayfa", (html) => {
+      const $ = load(html);
+      const catalog = $('main section[aria-labelledby="home-places-heading"]').first();
+      if (!catalog.length) return;
+      const hrefs = catalog.find("a[href]").map((_, link) => $(link).attr("href")).get();
+      return collectSlugs(hrefs, homeUrl);
+    }),
+  ]);
+
+  const warnings: string[] = [];
+  if ("warning" in sitemap) warnings.push(sitemap.warning);
+  if ("warning" in home) warnings.push(home.warning);
+  if ("slugs" in sitemap && "slugs" in home) {
+    const sitemapOnly = [...sitemap.slugs].filter((slug) => !home.slugs.has(slug)).sort();
+    const homeOnly = [...home.slugs].filter((slug) => !sitemap.slugs.has(slug)).sort();
+    if (sitemapOnly.length || homeOnly.length) {
+      warnings.push(
+        `Yapı listeleri farklı. Yalnızca sitemap.xml: ${sitemapOnly.join(", ") || "yok"}. ` +
+        `Yalnızca ana sayfa: ${homeOnly.join(", ") || "yok"}.`,
+      );
+    }
+  }
+
+  const slugs = [...new Set([
+    ...("slugs" in sitemap ? sitemap.slugs : []),
+    ...("slugs" in home ? home.slugs : []),
+  ])].sort();
+  const problem = slugs.length ? undefined : "sitemap.xml ve ana sayfa listesinde yayımlanmış yapı bulunamadı.";
+  return { slugs, problem, warnings };
 }
 
 function readPlace(html: string, locale: Locale): PlacePage {
@@ -90,10 +141,15 @@ function readPlace(html: string, locale: Locale): PlacePage {
   // Match PlaceDetailView's rendered summary and MarkdownContent within the article.
   const body = article.find("div.space-y-4.text-body.text-ink").first();
   const summary = normalize(article.find('p[class~="text-[17px]"]').first().text()) || null;
+  const periodLine = normalize(article.find("header p.text-sm.leading-5.text-ink-muted").first().text());
+  const periodPrefix = getSiteCopy(locale).place.periodPrefix;
+  const period = periodLine.startsWith(periodPrefix) ? periodLine.slice(periodPrefix.length).trim() : periodLine;
   body.find("p, li, h2, h3, h4, br").after(" ");
   return {
     status: ok("200"),
     content: {
+      title: normalize(article.find("h1").first().text()),
+      period: period || null,
       body: normalize(body.text()),
       summary,
       audio: article.find("audio[src], audio source[src]").first().attr("src")?.trim(),
@@ -118,7 +174,7 @@ async function checkPage(get: Get, url: URL, locale: Locale): Promise<PlacePage>
 }
 
 async function checkAudio(get: Get, pageUrl: URL, src: string | undefined): Promise<Check> {
-  if (!src) return fail("yok");
+  if (!src) return warn("yok");
   try {
     const audioUrl = new URL(src, pageUrl);
     if (audioUrl.protocol !== "https:" && audioUrl.protocol !== "http:") return fail("Geçersiz adres");
@@ -143,12 +199,14 @@ async function checkQr(get: Get, qrUrl: URL, expected: URL, locale: Locale): Pro
   }
 }
 
-function checkEnglish(text: string | null, turkish: string | null, required: boolean): Check {
+type TextField = "title" | "period" | "body" | "summary";
+
+function checkEnglish(field: TextField, text: string | null, turkish: string | null, required: boolean): Check {
   if (!text) return required ? fail("yok") : ok("yok");
-  const context: TranslatableText = { title: "", period: null, summary: null, body: turkish ?? "" };
+  const empty: TranslatableText = { title: "", period: null, body: "", summary: null };
   try {
     // Apply the guard separately so the report identifies which field still reads as Turkish.
-    assertEnglishOutput(context, { ...context, body: text });
+    assertEnglishOutput({ ...empty, [field]: turkish ?? empty[field] }, { ...empty, [field]: text });
     return ok("İngilizce");
   } catch (error) {
     if (error instanceof TranslationError && error.code === "BAD_OUTPUT") return fail("Türkçe");
@@ -165,7 +223,7 @@ export async function auditSite(siteUrl: string, fetcher: typeof fetch): Promise
     signal: AbortSignal.timeout(15_000),
     ...init,
   });
-  const { slugs, problem } = await discoverSlugs(get, site);
+  const { slugs, problem, warnings } = await discoverSlugs(get, site);
   const rows: AuditRow[] = [];
   for (const slug of slugs) {
     const pages = await Promise.all(locales.map(async (locale) => {
@@ -181,18 +239,24 @@ export async function auditSite(siteUrl: string, fetcher: typeof fetch): Promise
         checkQr(get, qrUrl, url, locale),
         content ? checkAudio(get, url, content.audio) : null,
       ]);
-      if (!content) return { slug, locale, checks: [status, null, null, null, null, null, qr] };
+      if (!content) return { slug, locale, checks: [status, null, null, null, null, null, null, null, qr] };
 
+      const title = locale === "en"
+        ? checkEnglish("title", content.title, turkish?.title ?? null, true)
+        : content.title ? ok("var") : fail("yok");
+      const period = locale === "en"
+        ? checkEnglish("period", content.period, turkish?.period ?? null, Boolean(turkish?.period))
+        : presence(Boolean(content.period));
       const body = locale === "en"
-        ? checkEnglish(content.body, turkish?.body ?? null, true)
+        ? checkEnglish("body", content.body, turkish?.body ?? null, true)
         : content.body ? ok("var") : fail("yok");
       const summary = locale === "en"
-        ? checkEnglish(content.summary, turkish?.summary ?? null, Boolean(turkish?.summary))
+        ? checkEnglish("summary", content.summary, turkish?.summary ?? null, Boolean(turkish?.summary))
         : presence(Boolean(content.summary));
       const sources = content.sources ? ok("var") : fail("yok");
-      return { slug, locale, checks: [status, body, summary, audio, presence(content.cover), sources, qr] };
+      return { slug, locale, checks: [status, title, period, body, summary, audio, presence(content.cover), sources, qr] };
     }));
     rows.push(...placeRows);
   }
-  return { site, slugs, rows, problem };
+  return { site, slugs, rows, problem, warnings };
 }
