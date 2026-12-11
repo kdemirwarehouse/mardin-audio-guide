@@ -9,7 +9,7 @@ export const liveSite = "https://mardin-audio-guide.vercel.app";
 
 interface Check {
   label: string;
-  failed: boolean;
+  level: "ok" | "warning" | "error";
 }
 
 interface PlacePage {
@@ -36,8 +36,9 @@ export interface SiteAudit {
 
 type Get = (url: URL, init?: RequestInit) => Promise<Response>;
 
-const ok = (label: string): Check => ({ label, failed: false });
-const fail = (label: string): Check => ({ label, failed: true });
+const ok = (label: string): Check => ({ label, level: "ok" });
+const warn = (label: string): Check => ({ label, level: "warning" });
+const fail = (label: string): Check => ({ label, level: "error" });
 const presence = (present: boolean): Check => ok(present ? "var" : "yok");
 const normalize = (text: string) => text.replace(/\s+/g, " ").trim();
 
@@ -122,7 +123,7 @@ async function checkPage(get: Get, url: URL, locale: Locale): Promise<PlacePage>
 }
 
 async function checkAudio(get: Get, pageUrl: URL, src: string | undefined): Promise<Check> {
-  if (!src) return fail("yok");
+  if (!src) return warn("yok");
   try {
     const audioUrl = new URL(src, pageUrl);
     if (audioUrl.protocol !== "https:" && audioUrl.protocol !== "http:") return fail("Geçersiz adres");

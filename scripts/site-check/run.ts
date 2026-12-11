@@ -10,11 +10,16 @@ function formatReport({ slugs, rows, problem }: SiteAudit) {
     "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
   ];
   let errors = problem ? 1 : 0;
+  let warnings = 0;
 
   for (const { slug, locale, checks } of rows) {
     const cells = checks.map((check) => {
       if (!check) return "—";
-      if (!check.failed) return check.label;
+      if (check.level === "ok") return check.label;
+      if (check.level === "warning") {
+        warnings++;
+        return `Uyarı (${check.label})`;
+      }
       errors++;
       return `Hata (${check.label})`;
     });
@@ -22,7 +27,7 @@ function formatReport({ slugs, rows, problem }: SiteAudit) {
   }
 
   const details = problem ? [problem] : table;
-  const summary = `${slugs.length} yapı, ${rows.length} dil sayfası denetlendi. ${errors} hata.`;
+  const summary = `${slugs.length} yapı, ${rows.length} dil sayfası denetlendi. ${errors} hata, ${warnings} uyarı.`;
   return { errors, text: [...details, "", summary].join("\n") };
 }
 
