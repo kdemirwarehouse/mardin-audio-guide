@@ -76,6 +76,20 @@ model Place {
   /// 0-5 ordered photos; position 0 is the cover (ADR-027).
   images          PlaceImage[]
 
+  // Optional Google Street View point (T33, ADR-029). All six empty = the place has no Street View. The point is where the
+  // camera stands, which is usually in the street and not the building's own latitude / longitude above. Only a reference:
+  // the imagery itself is never stored (Google Maps Platform terms), it is shown in an iframe on request.
+  /// Google panorama id (the `!1s…` part of a Street View link). When set, the embed asks for exactly this panorama.
+  streetViewPanoId    String?
+  streetViewLatitude  Decimal? @db.Decimal(9, 6)
+  streetViewLongitude Decimal? @db.Decimal(9, 6)
+  /// Compass heading of the camera in degrees clockwise from north (-180..360).
+  streetViewHeading   Float?
+  /// Camera angle in degrees, -90 (down) .. 90 (up), as the Embed API wants it (not the `t` value of a Google link).
+  streetViewPitch     Float?
+  /// Horizontal field of view in degrees, 10..100 (smaller = more zoom).
+  streetViewFov       Float?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
