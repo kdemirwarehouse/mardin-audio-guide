@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, expect, test } from "vitest";
 import { manifestVersion, toManifestEntry } from "./manifest";
 import type { PlaceDetailDTO } from "./types";
@@ -72,5 +73,17 @@ describe("manifestVersion", () => {
 
   test.each(changes)("changes when %s changes", (_name, change) => {
     expect(manifestVersion({ ...place, ...change })).not.toBe(manifestVersion(place));
+  });
+
+  test("does not change when the Street View point changes or appears (it is never saved offline, T33)", () => {
+    const point = { panoId: "7NhGKbSm5N2tGJ5Sx2SKRg", latitude: 37.31, longitude: 40.73, heading: 10, pitch: 0, fov: 80 };
+    expect(manifestVersion({ ...place, streetView: point })).toBe(manifestVersion(place));
+    expect(manifestVersion({ ...place, streetView: null })).toBe(manifestVersion(place));
+    expect(manifestVersion({ ...place, streetView: { ...point, heading: 200 } })).toBe(manifestVersion({ ...place, streetView: point }));
+  });
+
+  test("keeps the fingerprint layout of before T33: saved places on visitors' devices are not suddenly out of date", () => {
+    const before = createHash("sha256").update(JSON.stringify(place)).digest("hex").slice(0, 16);
+    expect(manifestVersion({ ...place, streetView: null })).toBe(before);
   });
 });
