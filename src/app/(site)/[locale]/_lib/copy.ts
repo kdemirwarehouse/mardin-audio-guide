@@ -5,6 +5,7 @@ export interface SiteCopy {
     heroTitle: string;
     heroSubtitle: string;
     heroVisualLabel: string;
+    explore3dAction: string;
     sectionHeading: string;
     formatCount: (count: number) => string;
   };
@@ -36,6 +37,7 @@ const COPY: Record<Locale, SiteCopy> = {
       heroTitle: "Mardin'in taşları konuşuyor",
       heroSubtitle: "Şehri dinle, taşın izini sür.",
       heroVisualLabel: "Mardin taş mimarisi yer tutucusu",
+      explore3dAction: "Keşfet · 3D",
       sectionHeading: "Yapıları keşfet",
       formatCount: (count) => `${count} yapı`,
     },
@@ -66,6 +68,7 @@ const COPY: Record<Locale, SiteCopy> = {
       heroTitle: "The stones of Mardin speak",
       heroSubtitle: "Listen to the city, follow the stone.",
       heroVisualLabel: "Mardin stone architecture placeholder",
+      explore3dAction: "Explore 3D",
       sectionHeading: "Explore places",
       formatCount: (count) => `${count} ${count === 1 ? "place" : "places"}`,
     },

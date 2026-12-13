@@ -14,6 +14,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     alternates: { languages: Object.fromEntries(locales.map((l) => [l, abs(`/${l}`)])) },
   }));
 
+  const explores: MetadataRoute.Sitemap = locales.map((locale) => ({
+    url: abs(`/${locale}/explore`),
+    alternates: { languages: Object.fromEntries(locales.map((l) => [l, abs(`/${l}/explore`)])) },
+  }));
+
   const places = await getPublishedPlaceIndex();
   const placeEntries: MetadataRoute.Sitemap = places.flatMap((place) => {
     const languages = Object.fromEntries(place.locales.map((l) => [l, abs(`/${l}/places/${place.slug}`)]));
@@ -24,5 +29,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }));
   });
 
-  return [...homes, ...placeEntries];
+  return [...homes, ...explores, ...placeEntries];
 }

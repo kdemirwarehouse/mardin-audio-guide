@@ -5,6 +5,7 @@ export interface MapCopy {
   metaDescription: string;
   heading: string;
   subtitle: string;
+  explore3dLinkLabel: string;
   viewToggleLabel: string;
   mapViewLabel: string;
   listViewLabel: string;
@@ -37,6 +38,7 @@ const MAP_COPY: Record<Locale, MapCopy> = {
       "Mardin'in yayınlanmış tarihi yapılarını harita veya liste görünümünde keşfedin.",
     heading: "Mardin Haritası",
     subtitle: "Yayınlanmış yapıları haritada görün veya erişilebilir liste görünümüne geçin.",
+    explore3dLinkLabel: "Keşfet · 3D",
     viewToggleLabel: "Görünüm seçimi",
     mapViewLabel: "Harita",
     listViewLabel: "Liste",
@@ -71,6 +73,7 @@ const MAP_COPY: Record<Locale, MapCopy> = {
       "Explore Mardin's published historic places on an interactive map or in a list view.",
     heading: "Mardin Map",
     subtitle: "Browse published places on the map or switch to an accessible list view.",
+    explore3dLinkLabel: "Explore 3D",
     viewToggleLabel: "View mode",
     mapViewLabel: "Map",
     listViewLabel: "List",
