@@ -32,6 +32,24 @@ describe("classifyRequest: never handled", () => {
     expect(plan("https://abc.public.blob.vercel-storage.com/images/a.png", { mode: "no-cors" })).toEqual({ kind: "bypass" });
   });
 
+  // T33 (ADR-029): Google's Street View frame and everything it loads. Google's terms forbid storing the imagery, and the
+  // worker must not even see these requests. Every request shape is tried: the frame itself (navigate), scripts / tiles / photos
+  // it loads (cors, no-cors), with and without the RSC flag.
+  it.each([
+    "https://www.google.com/maps/embed/v1/streetview?key=test-embed-key&pano=7NhGKbSm5N2tGJ5Sx2SKRg&heading=10&pitch=0&fov=80",
+    "https://www.google.com/maps/embed/v1/streetview?key=test-embed-key&location=37.31,40.73",
+    "https://www.google.com/maps/vt?pb=!1m4!1m3!1i15!2i18000!3i12000",
+    "https://maps.googleapis.com/maps/api/js?key=test-embed-key",
+    "https://maps.gstatic.com/maps-api-v3/api/js/60/1/main.js",
+    "https://streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=7NhGKbSm5N2tGJ5Sx2SKRg",
+    "https://lh3.googleusercontent.com/p/AF1QipPlaceholderPhotoSphereId0123456789ab=w203-h100-k-no-pi-0-ya350-ro0-fo100",
+  ])("Google Street View addresses are never handled: %s", (url) => {
+    for (const mode of ["navigate", "cors", "no-cors"]) {
+      expect(plan(url, { mode })).toEqual({ kind: "bypass" });
+      expect(plan(url, { mode, isRsc: true })).toEqual({ kind: "bypass" });
+    }
+  });
+
   it("files opened as a page, and non-page fetches", () => {
     expect(plan("/sitemap.xml")).toEqual({ kind: "bypass" });
     expect(plan("/sw.js")).toEqual({ kind: "bypass" });
