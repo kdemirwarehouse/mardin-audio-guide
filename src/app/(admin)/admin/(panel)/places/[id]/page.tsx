@@ -9,6 +9,7 @@ import { ActionForm, SelectField, TextField } from "../../_components/form";
 import { PlaceFields } from "../../_components/PlaceFields";
 import { SourceFields } from "../../_components/SourceFields";
 import { GalleryPanel } from "./GalleryPanel";
+import { StreetViewPanel } from "./StreetViewPanel";
 import { NoDatabase, PageLoading, StatusBadge, linkClass } from "../../_components/ui";
 import { adminDb } from "../../_lib/db";
 import { SOURCE_TYPE_LABELS } from "../../_lib/labels";
@@ -91,6 +92,8 @@ async function EditPlace({ params }: { params: PageProps<"/admin/places/[id]">["
           }}
         />
       )}
+
+      <StreetViewPanel placeId={place.id} saved={place.streetView} />
     </>
   );
 }
