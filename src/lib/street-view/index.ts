@@ -20,3 +20,11 @@ export {
   publicPointFromColumns,
   type StreetViewColumns,
 } from "./row";
+export {
+  EMPTY_FIELDS,
+  fieldsFromPoint,
+  pointFromFields,
+  readPastedLink,
+  type LinkReading,
+  type StreetViewFields,
+} from "./fields";
