@@ -76,7 +76,7 @@ describe("diorama procedural generation", () => {
     expect(starsA).toEqual(starsB);
     expect(starsA.length).toBe(180);
     for (let i = 0; i < 60; i++) {
-      expect(starsA[i * 3 + 1]).toBeGreaterThan(5);
+      expect(starsA[i * 3 + 1]).toBeGreaterThan(-1);
     }
   });
 });

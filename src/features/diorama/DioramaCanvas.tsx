@@ -46,9 +46,16 @@ export interface DioramaCanvasProps {
   onContextLost: () => void;
 }
 
-const DEFAULT_CAMERA_POS = new THREE.Vector3(8.6, 10.2, 13.8);
-const DEFAULT_TARGET = new THREE.Vector3(0, 0.85, -0.35);
+const DEFAULT_CAMERA_POS = new THREE.Vector3(12.0, 12.6, 17.8);
+const DEFAULT_TARGET = new THREE.Vector3(0, 0.55, -0.2);
 const LIGHT_TRANSITION_SECONDS = 1.2;
+
+function getResponsiveCameraPos(aspect: number): THREE.Vector3 {
+  if (aspect >= 1) return DEFAULT_CAMERA_POS.clone();
+  // Pull back smoothly on portrait mobile screens so the entire floating cutaway island fits comfortably
+  const scale = THREE.MathUtils.clamp(1.15 / Math.max(aspect, 0.52), 1.08, 1.58);
+  return DEFAULT_CAMERA_POS.clone().multiplyScalar(scale);
+}
 
 function easeInOutCubic(t: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -256,6 +263,7 @@ interface SceneContentProps {
   prefersReducedMotion: boolean;
   tokens: DesignTokens;
   shadowsEnabled: boolean;
+  portalRef: React.RefObject<HTMLElement | null>;
 }
 
 function SceneContent({
@@ -268,8 +276,9 @@ function SceneContent({
   prefersReducedMotion,
   tokens,
   shadowsEnabled,
+  portalRef,
 }: SceneContentProps) {
-  const { camera, invalidate } = useThree();
+  const { camera, invalidate, size } = useThree();
   const copy = getDioramaCopy(locale);
 
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
@@ -297,7 +306,7 @@ function SceneContent({
     () => generateDioramaLayout(projectedPlaces),
     [projectedPlaces]
   );
-  const starPositions = useMemo(() => generateStarPositions(150, 46), []);
+  const starPositions = useMemo(() => generateStarPositions(180, 34), []);
 
   // Dispose procedural geometries & shader material cleanly on unmount
   useEffect(() => {
@@ -372,11 +381,28 @@ function SceneContent({
     invalidate();
   }, [selectedSlug, projectedPlaces, prefersReducedMotion, camera, invalidate]);
 
+  // Adapt initial framing to viewport aspect (desktop vs portrait mobile) before user interaction
+  const initialFramedRef = useRef<boolean>(false);
+  useEffect(() => {
+    if (initialFramedRef.current || size.height <= 0) return;
+    initialFramedRef.current = true;
+    const aspect = size.width / size.height;
+    const initialPos = getResponsiveCameraPos(aspect);
+    camera.position.copy(initialPos);
+    if (controlsRef.current) {
+      controlsRef.current.target.copy(DEFAULT_TARGET);
+      controlsRef.current.update();
+    }
+    invalidate();
+  }, [camera, invalidate, size.width, size.height]);
+
   // Reset camera overview on explicit button press
   useEffect(() => {
     if (resetSignal === 0) return;
+    const aspect = size.height > 0 ? size.width / size.height : 1.5;
+    const overviewPos = getResponsiveCameraPos(aspect);
     if (prefersReducedMotion) {
-      camera.position.copy(DEFAULT_CAMERA_POS);
+      camera.position.copy(overviewPos);
       if (controlsRef.current) {
         controlsRef.current.target.copy(DEFAULT_TARGET);
         controlsRef.current.update();
@@ -384,11 +410,11 @@ function SceneContent({
       cameraGoalPosRef.current = null;
       cameraGoalTargetRef.current = null;
     } else {
-      cameraGoalPosRef.current = DEFAULT_CAMERA_POS.clone();
+      cameraGoalPosRef.current = overviewPos;
       cameraGoalTargetRef.current = DEFAULT_TARGET.clone();
     }
     invalidate();
-  }, [resetSignal, prefersReducedMotion, camera, invalidate]);
+  }, [resetSignal, prefersReducedMotion, camera, invalidate, size.width, size.height]);
 
   // Stop auto-orbit & camera focus glide on first manual user interaction
   const handleControlsStart = useCallback(() => {
@@ -563,7 +589,7 @@ function SceneContent({
 
   return (
     <>
-      <fog ref={fogRef} attach="fog" args={[presets.sunset.fogColor, 22, 54]} />
+      <fog ref={fogRef} attach="fog" args={[presets.sunset.fogColor, 34, 72]} />
 
       {/* Warm atmospheric gradient sky dome */}
       <mesh material={skyMaterial} scale={[55, 55, 55]}>
@@ -581,8 +607,9 @@ function SceneContent({
         <pointsMaterial
           ref={starMaterialRef}
           color={tokens.paleLimestone}
-          size={0.28}
+          size={0.4}
           sizeAttenuation
+          fog={false}
           transparent
           opacity={0}
           depthWrite={false}
@@ -736,6 +763,7 @@ function SceneContent({
               </group>
 
               <Html
+                portal={portalRef as React.RefObject<HTMLElement>}
                 position={[0, pinOffsetY, 0]}
                 center
                 zIndexRange={[10, 0]}
@@ -750,7 +778,7 @@ function SceneContent({
                   onClick={() =>
                     onSelectPlace(isSelected ? null : projected.place.slug)
                   }
-                  className="group flex min-h-[44px] min-w-[44px] cursor-pointer flex-col items-center justify-end gap-1 rounded-[6px] px-1 py-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary"
+                  className="pointer-events-auto group flex min-h-[44px] min-w-[44px] cursor-pointer flex-col items-center justify-end gap-1 rounded-[6px] px-1 py-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary"
                 >
                   <span
                     className={[
@@ -801,8 +829,8 @@ function SceneContent({
         zoomSpeed={0.85}
         minPolarAngle={0.36}
         maxPolarAngle={1.16}
-        minDistance={7.8}
-        maxDistance={23.5}
+        minDistance={8.5}
+        maxDistance={34}
         onStart={handleControlsStart}
         onChange={() => invalidate()}
       />
@@ -835,6 +863,7 @@ export default function DioramaCanvas({
   const [dpr, setDpr] = useState<number>(() => Math.min(maxDpr, 1.5));
   const [shadowsEnabled, setShadowsEnabled] = useState<boolean>(true);
   const contextLostCleanupRef = useRef<(() => void) | null>(null);
+  const portalRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     return () => {
@@ -848,16 +877,16 @@ export default function DioramaCanvas({
       <Canvas
         frameloop="demand"
         dpr={[1, dpr]}
-        shadows={shadowsEnabled}
+        shadows={shadowsEnabled ? "percentage" : false}
         camera={{
           position: [
             DEFAULT_CAMERA_POS.x,
             DEFAULT_CAMERA_POS.y,
             DEFAULT_CAMERA_POS.z,
           ],
-          fov: 37,
+          fov: 38,
           near: 0.25,
-          far: 120,
+          far: 140,
         }}
         gl={{
           antialias: true,
@@ -901,8 +930,13 @@ export default function DioramaCanvas({
           prefersReducedMotion={prefersReducedMotion}
           tokens={tokens}
           shadowsEnabled={shadowsEnabled}
+          portalRef={portalRef}
         />
       </Canvas>
+      <div
+        ref={portalRef}
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+      />
     </div>
   );
 }

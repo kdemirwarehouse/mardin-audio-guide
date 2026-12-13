@@ -412,10 +412,10 @@ export function generateDioramaLayout(
   };
 }
 
-/** Deterministic star positions distributed across the upper sky dome for night mode. */
+/** Deterministic star positions distributed across the upper sky backdrop for night mode. */
 export function generateStarPositions(
   count: number = 140,
-  radius: number = 46,
+  radius: number = 36,
   seed: number = DEFAULT_DIORAMA_SEED + 99
 ): Float32Array {
   const rand = createSeededRandom(seed);
@@ -423,13 +423,14 @@ export function generateStarPositions(
 
   for (let i = 0; i < count; i++) {
     const theta = rand() * Math.PI * 2;
-    // Concentrate in upper dome above horizon
-    const phi = Math.acos(0.18 + rand() * 0.8);
-    const r = radius * (0.9 + rand() * 0.15);
+    // Span from horizon band up into the sky dome so stars remain visible at three-quarter overhead pitch
+    const elev = -0.15 + rand() * 0.78;
+    const horiz = Math.sqrt(Math.max(0.05, 1 - elev * elev));
+    const r = radius * (0.88 + rand() * 0.18);
 
-    positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-    positions[i * 3 + 1] = r * Math.cos(phi) + 2;
-    positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+    positions[i * 3] = r * horiz * Math.cos(theta);
+    positions[i * 3 + 1] = r * elev + 6.5;
+    positions[i * 3 + 2] = r * horiz * Math.sin(theta);
   }
 
   return positions;
