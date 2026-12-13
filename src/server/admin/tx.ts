@@ -16,6 +16,11 @@ export function isUniqueViolation(error: unknown): boolean {
   return errorCode(error) === "P2002";
 }
 
+/** `update` / `delete` of a row that does not exist (Prisma P2025), e.g. a place removed in another tab. */
+export function isRecordNotFound(error: unknown): boolean {
+  return errorCode(error) === "P2025";
+}
+
 /**
  * Runs `work` as one Serializable transaction. Rules like "published places keep >= 1 source" read a number and then
  * write based on it; under Serializable, two admins (or two tabs) racing each other cannot both pass the check -

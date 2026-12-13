@@ -14,3 +14,9 @@ export {
   isEmptyStreetView,
   type StreetViewPoint,
 } from "./types";
+export {
+  columnsFromPoint,
+  pointFromColumns,
+  publicPointFromColumns,
+  type StreetViewColumns,
+} from "./row";

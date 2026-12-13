@@ -2,6 +2,7 @@
 // Messages are Turkish because the admin UI is Turkish. Relative imports on purpose (no Vitest alias config).
 import { z } from "zod";
 import { ContentStatus, PlaceCategory, SourceType } from "../../generated/prisma/enums";
+import { PANO_ID_PATTERN, STREET_VIEW_LIMITS, type StreetViewPoint } from "../../lib/street-view/types";
 import { fail, ok, type AdminResult } from "./result";
 
 // Same pattern as the QR route (src/app/p/[slug]/route.ts) and the importer: a slug that passes here is a valid /p/{slug}.
@@ -113,6 +114,46 @@ export function parsePlaceForm(formData: FormData): AdminResult<PlaceInput> {
     summary: field(formData, "summary"),
     body: field(formData, "body"),
     period: field(formData, "period"),
+  });
+}
+
+// ---------- Street View point (T33, ADR-029) ----------
+
+const NEEDS_POSITION = "Panorama kimliği ya da enlem ile boylam birlikte girilmeli.";
+const EMPTY_POINT = "Street View bilgisi boş. Kaldırmak için \"Kaldır\" düğmesini kullanın.";
+
+export const streetViewSchema = z
+  .object({
+    panoId: z
+      .string()
+      .trim()
+      .refine((value) => value === "" || PANO_ID_PATTERN.test(value), "Panorama kimliği yalnızca harf, rakam, - ve _ içerebilir (10-200 karakter).")
+      .transform((value) => (value === "" ? null : value)),
+    latitude: optionalNumber("Enlem", STREET_VIEW_LIMITS.latitude.min, STREET_VIEW_LIMITS.latitude.max),
+    longitude: optionalNumber("Boylam", STREET_VIEW_LIMITS.longitude.min, STREET_VIEW_LIMITS.longitude.max),
+    heading: optionalNumber("Yön", STREET_VIEW_LIMITS.heading.min, STREET_VIEW_LIMITS.heading.max),
+    pitch: optionalNumber("Eğim", STREET_VIEW_LIMITS.pitch.min, STREET_VIEW_LIMITS.pitch.max),
+    fov: optionalNumber("Görüş açısı", STREET_VIEW_LIMITS.fov.min, STREET_VIEW_LIMITS.fov.max),
+  })
+  .superRefine((value, ctx) => {
+    if ((value.latitude === null) !== (value.longitude === null)) {
+      ctx.addIssue({ code: "custom", path: ["longitude"], message: "Enlem ve boylam birlikte girilmeli." });
+      return;
+    }
+    const hasPosition = value.panoId !== null || value.latitude !== null;
+    const hasAngle = value.heading !== null || value.pitch !== null || value.fov !== null;
+    if (!hasPosition && !hasAngle) ctx.addIssue({ code: "custom", path: ["panoId"], message: EMPTY_POINT });
+    else if (!hasPosition) ctx.addIssue({ code: "custom", path: ["panoId"], message: NEEDS_POSITION });
+  });
+
+export function parseStreetViewForm(formData: FormData): AdminResult<StreetViewPoint> {
+  return validate(streetViewSchema, {
+    panoId: field(formData, "panoId"),
+    latitude: numberField(formData, "latitude"),
+    longitude: numberField(formData, "longitude"),
+    heading: numberField(formData, "heading"),
+    pitch: numberField(formData, "pitch"),
+    fov: numberField(formData, "fov"),
   });
 }
 
