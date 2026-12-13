@@ -1,4 +1,5 @@
 // Public API of the Street View helpers (T33, ADR-029). Pure functions and plain types: safe in the browser and on the server.
+export { STREET_VIEW_EMBED_ORIGIN, buildStreetViewEmbedUrl, getStreetViewEmbedKey } from "./embed";
 export {
   STREET_VIEW_LINK_MESSAGES,
   parseStreetViewLink,
