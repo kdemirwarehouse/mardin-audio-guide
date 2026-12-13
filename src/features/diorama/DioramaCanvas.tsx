@@ -269,10 +269,11 @@ function SceneContent({
   tokens,
   shadowsEnabled,
 }: SceneContentProps) {
-  const { camera, invalidate, scene } = useThree();
+  const { camera, invalidate } = useThree();
   const copy = getDioramaCopy(locale);
 
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
+  const fogRef = useRef<THREE.Fog | null>(null);
   const sunLightRef = useRef<THREE.DirectionalLight | null>(null);
   const rimLightRef = useRef<THREE.DirectionalLight | null>(null);
   const hemiLightRef = useRef<THREE.HemisphereLight | null>(null);
@@ -397,14 +398,6 @@ function SceneContent({
     cameraGoalTargetRef.current = null;
   }, []);
 
-  // Configure warm atmospheric fog on the scene
-  useEffect(() => {
-    scene.fog = new THREE.Fog(presets.sunset.fogColor, 22, 54);
-    return () => {
-      scene.fog = null;
-    };
-  }, [scene, presets]);
-
   // Trigger initial frame so auto-orbit starts cleanly in demand mode
   useEffect(() => {
     invalidate();
@@ -448,11 +441,11 @@ function SceneContent({
     scratchColorB.set(night.bgBottom);
     (skyMaterial.uniforms.uBottomColor.value as THREE.Color).copy(scratchColorA).lerp(scratchColorB, mix);
 
-    if (scene.fog instanceof THREE.Fog) {
+    if (fogRef.current) {
       scratchColorA.set(sunset.fogColor);
       scratchColorB.set(night.fogColor);
       scratchFog.copy(scratchColorA).lerp(scratchColorB, mix);
-      scene.fog.color.copy(scratchFog);
+      fogRef.current.color.copy(scratchFog);
     }
 
     // Update lights
@@ -570,6 +563,8 @@ function SceneContent({
 
   return (
     <>
+      <fog ref={fogRef} attach="fog" args={[presets.sunset.fogColor, 22, 54]} />
+
       {/* Warm atmospheric gradient sky dome */}
       <mesh material={skyMaterial} scale={[55, 55, 55]}>
         <sphereGeometry args={[1, 24, 16]} />

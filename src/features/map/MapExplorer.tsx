@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
 import { CategoryFilterBar } from "@/components/CategoryFilterBar";
 import type { CategoryFilterValue } from "@/components/categories";
@@ -169,11 +170,42 @@ export function MapExplorer({ places, locale }: MapExplorerProps) {
 
   return (
     <section aria-labelledby="map-page-heading" className="space-y-4">
-      <header className="space-y-1.5">
-        <h1 id="map-page-heading" className="text-display-h1 text-ink">
-          {copy.heading}
-        </h1>
-        <p className="text-body text-ink-muted">{copy.subtitle}</p>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div className="space-y-1.5">
+          <h1 id="map-page-heading" className="text-display-h1 text-ink">
+            {copy.heading}
+          </h1>
+          <p className="text-body text-ink-muted">{copy.subtitle}</p>
+        </div>
+
+        <Link
+          href={`/${locale}/explore`}
+          prefetch={false}
+          className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-[6px] border border-border-strong bg-surface px-4 text-sm font-medium text-ink transition-colors hover:border-primary hover:bg-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary"
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            aria-hidden="true"
+            className="text-primary"
+          >
+            <path
+              d="M12 3L20 7.5V16.5L12 21L4 16.5V7.5L12 3Z"
+              stroke="currentColor"
+              strokeWidth="1.65"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M12 12L20 7.5M12 12L4 7.5M12 12V21"
+              stroke="currentColor"
+              strokeWidth="1.65"
+              strokeLinejoin="round"
+            />
+          </svg>
+          <span>{copy.explore3dLinkLabel}</span>
+        </Link>
       </header>
 
       <CategoryFilterBar

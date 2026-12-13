@@ -3,7 +3,6 @@
 import dynamic from "next/dynamic";
 import {
   Component,
-  type ErrorInfo,
   type ReactNode,
   useCallback,
   useMemo,
@@ -91,7 +90,7 @@ class CanvasErrorBoundary extends Component<
     return { hasError: true };
   }
 
-  componentDidCatch(_error: Error, _info: ErrorInfo) {
+  componentDidCatch() {
     this.props.onError();
   }
 
