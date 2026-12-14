@@ -29,3 +29,13 @@ export {
   type StreetViewFields,
 } from "./fields";
 export { buildStreetViewMapsUrl } from "./maps-url";
+export {
+  ANDROID_MAPS_PACKAGE,
+  ANDROID_STREET_VIEW_SCHEME,
+  buildStreetViewAndroidIntentUrl,
+  fovToAndroidStreetViewZoom,
+  isAndroidUserAgent,
+  pitchToAndroidStreetViewTilt,
+  resolveStreetViewMapsLink,
+  type ResolvedStreetViewMapsLink,
+} from "./android-intent";
