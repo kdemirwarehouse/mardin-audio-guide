@@ -80,18 +80,15 @@ export function MiniAudioPlayerBar({
       aria-hidden={isExiting ? "true" : undefined}
       inert={isExiting || undefined}
       style={{ bottom: bottomOffset }}
-      className={[
-        "!m-0 fixed inset-x-0 z-20 pointer-events-none",
-        isExiting ? "mini-player-exit" : "mini-player-enter",
-      ].join(" ")}
-      onAnimationEnd={onAnimationEnd}
+      className="!m-0 fixed inset-x-0 z-20 pointer-events-none"
     >
       <div className="mx-auto w-full max-w-2xl px-3 sm:px-6">
         <section
           aria-label={copy.miniRegionLabel(title)}
+          onAnimationEnd={onAnimationEnd}
           className={[
-            "overflow-hidden rounded-[8px] border border-border-strong/45 bg-surface/95 shadow-md backdrop-blur-md",
-            isExiting ? "pointer-events-none" : "pointer-events-auto",
+            "overflow-hidden rounded-[8px] border border-border-strong/50 bg-surface/[0.97] shadow-md backdrop-blur-md",
+            isExiting ? "mini-player-exit pointer-events-none" : "mini-player-enter pointer-events-auto",
           ].join(" ")}
         >
           {/* Display-only progress line along the top edge (scrubbing stays on the full player) */}
