@@ -38,6 +38,8 @@ describe("classifyRequest: never handled", () => {
   it.each([
     "https://www.google.com/maps/embed/v1/streetview?key=test-embed-key&pano=7NhGKbSm5N2tGJ5Sx2SKRg&heading=10&pitch=0&fov=80",
     "https://www.google.com/maps/embed/v1/streetview?key=test-embed-key&location=37.31,40.73",
+    // The keyless link of T33b: a normal link the visitor follows, but if it were ever fetched by the page it must be left alone too.
+    "https://www.google.com/maps/@?api=1&map_action=pano&pano=7NhGKbSm5N2tGJ5Sx2SKRg&viewpoint=37.31,40.73&heading=10&pitch=0&fov=80",
     "https://www.google.com/maps/vt?pb=!1m4!1m3!1i15!2i18000!3i12000",
     "https://maps.googleapis.com/maps/api/js?key=test-embed-key",
     "https://maps.gstatic.com/maps-api-v3/api/js/60/1/main.js",
