@@ -83,6 +83,7 @@ export function BottomNav({
   return (
     <nav
       aria-label={locale === "tr" ? "Ana gezinme" : "Primary navigation"}
+      data-bottom-nav={position === "fixed" ? "true" : undefined}
       className={[
         position === "fixed"
           ? "fixed inset-x-0 bottom-0 z-30 border-t border-border bg-bg/95 backdrop-blur-sm pb-[env(safe-area-inset-bottom)]"

@@ -19,6 +19,10 @@
   --border-strong: #8d7b6d;
   --placeholder-from: #e5d8c5;
   --placeholder-to: #d8c8b1;
+  /* Layout chrome heights (BottomNav: 56px min button + 16px py-2 + 1px border-t = 73px) */
+  --bottom-nav-height: 73px;
+  --mini-player-height: 72px;
+  --mini-player-gap: 8px;
   color-scheme: light;
 }
 
@@ -110,10 +114,18 @@
     outline-offset: 2px;
   }
 
-  /* Keep keyboard-focused elements clear of sticky mobile controls and bottom nav */
+  /* Keep keyboard-focused elements clear of bottom nav and floating mini audio player */
   :where(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])) {
-    scroll-margin-top: 5.5rem;
-    scroll-margin-bottom: 6rem;
+    scroll-margin-top: 1.5rem;
+    scroll-margin-bottom: calc(
+      var(--bottom-nav-height) + var(--mini-player-height) + var(--mini-player-gap) +
+        env(safe-area-inset-bottom, 0px) + 1rem
+    );
+  }
+
+  /* Ensure the bottom of the page clears the floating mini audio player when visible */
+  :root[data-mini-player-open="true"] body {
+    padding-bottom: calc(var(--mini-player-height) + var(--mini-player-gap) + 1rem);
   }
 }
 
@@ -218,6 +230,37 @@
 .audio-scrubber:not(:disabled):hover::-moz-range-thumb,
 .audio-scrubber:not(:disabled):focus-visible::-moz-range-thumb {
   transform: scale(1.15);
+}
+
+/* Floating mini audio player enter/exit motion (disabled under prefers-reduced-motion) */
+@keyframes mini-player-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes mini-player-exit {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+.mini-player-enter {
+  animation: mini-player-enter 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mini-player-exit {
+  animation: mini-player-exit 180ms ease-in both;
 }
 
 @media (prefers-reduced-motion: reduce) {

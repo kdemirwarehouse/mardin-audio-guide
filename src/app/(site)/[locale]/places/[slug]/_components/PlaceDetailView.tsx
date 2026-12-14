@@ -10,7 +10,7 @@ import {
   PlaceHero,
   SourcesList,
 } from "@/components";
-import { StickyAudioSlot, durationMsToSeconds } from "@/features/audio-player";
+import { durationMsToSeconds } from "@/features/audio-player";
 import { SaveOfflineButton } from "@/features/offline/SaveOfflineButton";
 import { StreetViewSection } from "@/features/street-view";
 import { getSiteCopy } from "../../../_lib/copy";
@@ -31,7 +31,8 @@ function resolveDirectionsUrl(location: PlaceLocationDTO | null): string | null 
 
 /**
  * Full place detail article layout matching `docs/design/03-place.png`.
- * AudioPlayer renders only when `place.audio?.url` exists and sticks on mobile while scrolling.
+ * AudioPlayer renders only when `place.audio?.url` exists, scrolls in normal flow,
+ * and shows a floating mini player bar once playback starts and the inline player leaves view.
  */
 export function PlaceDetailView({ place, locale }: PlaceDetailViewProps) {
   const copy = getSiteCopy(locale);
@@ -78,17 +79,16 @@ export function PlaceDetailView({ place, locale }: PlaceDetailViewProps) {
         </header>
 
         {audioUrl && (
-          <StickyAudioSlot>
-            <AudioPlayer
-              title={place.title}
-              locale={locale}
-              audioUrl={audioUrl}
-              placeSlug={place.slug}
-              compact
-              statusMeta={copy.place.audioMeta}
-              durationSeconds={audioDurationSeconds}
-            />
-          </StickyAudioSlot>
+          <AudioPlayer
+            title={place.title}
+            locale={locale}
+            audioUrl={audioUrl}
+            placeSlug={place.slug}
+            compact
+            enableMiniPlayer
+            statusMeta={copy.place.audioMeta}
+            durationSeconds={audioDurationSeconds}
+          />
         )}
 
         <SaveOfflineButton entry={toManifestEntry(place)} locale={locale} />
