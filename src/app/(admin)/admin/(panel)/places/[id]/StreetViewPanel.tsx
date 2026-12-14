@@ -159,7 +159,7 @@ function StreetViewFormFields({ saved, embedKey }: { saved: StreetViewPoint; emb
         <Field
           name="panoId"
           label="Panorama kimliği (isteğe bağlı)"
-          hint="Bağlantıdaki !1s… kısmı. Doluysa tam bu görüntü açılır; boşsa enlem/boylama en yakın görüntü."
+          hint="Bağlantıdaki !1s… kısmı. Doluysa önce bu görüntü denenir; Google kimlikleri kalıcı saymaz, bu yüzden kimlik bulunamazsa enlem/boylama en yakın görüntü açılır. Boşsa doğrudan enlem/boylam kullanılır."
           value={fields.panoId}
           error={errors.panoId}
           onChange={(value) => setField("panoId", value)}
