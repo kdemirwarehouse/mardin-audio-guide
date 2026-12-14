@@ -15,7 +15,16 @@ export interface AudioPlayerCopy {
   scrubberValueText: (elapsed: number, duration: number) => string;
   speedButtonLabel: (rate: number) => string;
   speedChangedAnnouncement: (rate: number) => string;
+  playingAnnouncement: string;
+  pausedAnnouncement: string;
   regionLabel: (title: string) => string;
+  miniRegionLabel: (title: string) => string;
+  miniPlayingLabel: string;
+  miniPausedLabel: string;
+  miniLoadingLabel: string;
+  miniCloseLabel: string;
+  miniExpandLabel: (title: string) => string;
+  miniDismissedAnnouncement: string;
   mediaArtist: string;
   errorNetwork: string;
   errorDecode: string;
@@ -39,7 +48,16 @@ const AUDIO_COPY: Record<Locale, AudioPlayerCopy> = {
       `${formatAudioTime(elapsed)} / ${formatAudioTime(duration)}`,
     speedButtonLabel: (rate) => `Oynatma hızı: ${formatPlaybackRate(rate)}`,
     speedChangedAnnouncement: (rate) => `Oynatma hızı ${formatPlaybackRate(rate)} olarak ayarlandı`,
+    playingAnnouncement: "Sesli anlatım oynatılıyor",
+    pausedAnnouncement: "Sesli anlatım duraklatıldı",
     regionLabel: (title) => `Sesli anlatım oynatıcı: ${title}`,
+    miniRegionLabel: (title) => `Mini oynatıcı: ${title}`,
+    miniPlayingLabel: "Şimdi çalıyor",
+    miniPausedLabel: "Duraklatıldı",
+    miniLoadingLabel: "Yükleniyor",
+    miniCloseLabel: "Mini oynatıcıyı kapat",
+    miniExpandLabel: (title) => `Büyük oynatıcıya git: ${title}`,
+    miniDismissedAnnouncement: "Ses duraklatıldı, mini oynatıcı kapatıldı",
     mediaArtist: "Mardin Sesli Rehber",
     errorNetwork: "Ses dosyası yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.",
     errorDecode: "Ses dosyası çözümlenemedi. Sayfayı okumaya devam edebilirsiniz.",
@@ -61,7 +79,16 @@ const AUDIO_COPY: Record<Locale, AudioPlayerCopy> = {
       `${formatAudioTime(elapsed)} / ${formatAudioTime(duration)}`,
     speedButtonLabel: (rate) => `Playback speed: ${formatPlaybackRate(rate)}`,
     speedChangedAnnouncement: (rate) => `Playback speed set to ${formatPlaybackRate(rate)}`,
+    playingAnnouncement: "Audio guide playing",
+    pausedAnnouncement: "Audio guide paused",
     regionLabel: (title) => `Audio player: ${title}`,
+    miniRegionLabel: (title) => `Mini player: ${title}`,
+    miniPlayingLabel: "Now playing",
+    miniPausedLabel: "Paused",
+    miniLoadingLabel: "Loading",
+    miniCloseLabel: "Close mini player",
+    miniExpandLabel: (title) => `Go to full audio player: ${title}`,
+    miniDismissedAnnouncement: "Audio paused, mini player closed",
     mediaArtist: "Mardin Audio Guide",
     errorNetwork: "Could not load audio. Check your connection and try again.",
     errorDecode: "This audio file could not be decoded. You can keep reading the guide.",
