@@ -1,5 +1,6 @@
 "use client";
 
+import type { Ref } from "react";
 import { PauseIcon, PlayIcon } from "./AudioIcons";
 import { formatPlaybackRate } from "./format";
 
@@ -11,6 +12,7 @@ export interface AudioControlsProps {
   pauseVerb: string;
   speedButtonLabel: string;
   compact?: boolean;
+  playButtonRef?: Ref<HTMLButtonElement>;
   onTogglePlay: () => void;
   onCycleSpeed: () => void;
 }
@@ -23,12 +25,14 @@ export function AudioControls({
   pauseVerb,
   speedButtonLabel,
   compact = false,
+  playButtonRef,
   onTogglePlay,
   onCycleSpeed,
 }: AudioControlsProps) {
   return (
     <div className={[compact ? "mt-3.5" : "mt-5", "flex items-center justify-between gap-4"].join(" ")}>
       <button
+        ref={playButtonRef}
         type="button"
         aria-pressed={isPlaying}
         aria-busy={isLoading}

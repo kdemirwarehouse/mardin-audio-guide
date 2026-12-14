@@ -1,6 +1,6 @@
 export { AudioControls, type AudioControlsProps } from "./AudioControls";
 export { AudioErrorBanner, type AudioErrorBannerProps } from "./AudioErrorBanner";
-export { PauseIcon, PlayIcon, RetryIcon } from "./AudioIcons";
+export { CloseIcon, PauseIcon, PlayIcon, RetryIcon } from "./AudioIcons";
 export { AudioScrubber, type AudioScrubberProps } from "./AudioScrubber";
 export {
   AUDIO_STORAGE_PREFIX,
@@ -26,13 +26,26 @@ export {
   type MediaSessionMetadataOptions,
 } from "./media-session";
 export {
+  INITIAL_MINI_PLAYER_STATE,
+  miniPlayerReducer,
+  shouldShowMiniPlayer,
+  type MiniPlayerAction,
+  type MiniPlayerState,
+  type MiniPlayerVisibilityInput,
+} from "./mini-player";
+export {
+  MiniAudioPlayer,
+  MiniAudioPlayerBar,
+  type MiniAudioPlayerBarProps,
+  type MiniAudioPlayerProps,
+} from "./MiniAudioPlayer";
+export {
   calculateProgressPercent,
   calculateRelativeSeek,
   clampAudioTime,
   isNearEnd,
 } from "./seek";
 export { getNextPlaybackSpeed, normalizeSpeeds, resolveInitialSpeed } from "./speed";
-export { StickyAudioSlot, type StickyAudioSlotProps } from "./StickyAudioSlot";
 export {
   buildAudioStorageKey,
   clearSavedAudioPosition,
@@ -53,4 +66,3 @@ export {
   type UseAudioPlayerOptions,
   type UseAudioPlayerResult,
 } from "./useAudioPlayer";
-export { useStickyPinned } from "./useStickyPinned";

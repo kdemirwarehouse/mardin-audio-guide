@@ -31,6 +31,8 @@ export interface UseAudioPlayerOptions {
   /** Fallback duration in seconds before audio metadata loads (from DTO durationMs). */
   durationHintSeconds?: number;
   speeds?: readonly number[];
+  /** Invoked whenever playback starts (used to activate / re-enable the mini player). */
+  onPlaybackStart?: () => void;
 }
 
 export interface UseAudioPlayerResult {
@@ -45,7 +47,7 @@ export interface UseAudioPlayerResult {
   liveAnnouncement: string;
   togglePlay: () => void;
   play: () => void;
-  pause: () => void;
+  pause: (announcement?: string) => void;
   startScrub: () => void;
   scrubTo: (seconds: number) => void;
   endScrub: (seconds: number) => void;
@@ -68,6 +70,7 @@ export function useAudioPlayer({
   initialElapsedSeconds = 0,
   durationHintSeconds = 0,
   speeds = DEFAULT_PLAYBACK_SPEEDS,
+  onPlaybackStart,
 }: UseAudioPlayerOptions): UseAudioPlayerResult {
   const normalizedUrl = audioUrl?.trim() || "";
   const isRealAudio = normalizedUrl.length > 0;
@@ -144,6 +147,8 @@ export function useAudioPlayer({
   const currentTimeRef = useRef(currentTime);
   const durationRef = useRef(duration);
   const playbackRateRef = useRef(playbackRate);
+  const onPlaybackStartRef = useRef(onPlaybackStart);
+  const pendingPauseAnnouncementRef = useRef<string | null>(null);
 
   useEffect(() => {
     currentTimeRef.current = currentTime;
@@ -156,6 +161,10 @@ export function useAudioPlayer({
   useEffect(() => {
     playbackRateRef.current = playbackRate;
   }, [playbackRate]);
+
+  useEffect(() => {
+    onPlaybackStartRef.current = onPlaybackStart;
+  }, [onPlaybackStart]);
 
   // Only pause/reset playback when the actual track/place/locale changes, never on mid-playback saves.
   useEffect(() => {
@@ -294,9 +303,12 @@ export function useAudioPlayer({
 
     const handlePlay = () => {
       audio.playbackRate = playbackRateRef.current;
+      pendingPauseAnnouncementRef.current = null;
       setError(null);
       setIsPlaying(true);
       setStatus("playing");
+      setLiveAnnouncement(copy.playingAnnouncement);
+      onPlaybackStartRef.current?.();
       syncMediaSessionState({
         isPlaying: true,
         duration: durationRef.current,
@@ -320,6 +332,11 @@ export function useAudioPlayer({
       setIsPlaying(false);
       setIsLoading(false);
       setStatus((prev) => (prev === "ended" || prev === "error" ? prev : "paused"));
+      const customAnnouncement = pendingPauseAnnouncementRef.current;
+      pendingPauseAnnouncementRef.current = null;
+      if (!audio.ended && !audio.error) {
+        setLiveAnnouncement(customAnnouncement ?? copy.pausedAnnouncement);
+      }
       const stoppedAt = Number.isFinite(audio.currentTime)
         ? audio.currentTime
         : currentTimeRef.current;
@@ -391,12 +408,24 @@ export function useAudioPlayer({
       audio.removeEventListener("ended", handleEnded);
       audio.removeEventListener("error", handleError);
     };
-  }, [audioRef, isRealAudio, normalizedUrl, locale, placeSlug, applyPendingRestore, persistPosition]);
+  }, [
+    audioRef,
+    isRealAudio,
+    normalizedUrl,
+    locale,
+    placeSlug,
+    copy.playingAnnouncement,
+    copy.pausedAnnouncement,
+    applyPendingRestore,
+    persistPosition,
+  ]);
 
   const play = useCallback(() => {
     if (!isRealAudio) {
       setIsPlaying(true);
       setStatus("playing");
+      setLiveAnnouncement(copy.playingAnnouncement);
+      onPlaybackStartRef.current?.();
       return;
     }
 
@@ -453,20 +482,34 @@ export function useAudioPlayer({
       setStatus("error");
       setError(createAudioError("playback", locale));
     }
-  }, [audioRef, isRealAudio, status, locale, applyPendingRestore]);
+  }, [audioRef, isRealAudio, status, locale, copy.playingAnnouncement, applyPendingRestore]);
 
-  const pause = useCallback(() => {
-    if (!isRealAudio) {
-      setIsPlaying(false);
-      setStatus("paused");
-      return;
-    }
-    const audio = audioRef.current;
-    if (!audio) {
-      return;
-    }
-    audio.pause();
-  }, [audioRef, isRealAudio]);
+  const pause = useCallback(
+    (announcement?: string) => {
+      if (!isRealAudio) {
+        setIsPlaying(false);
+        setStatus("paused");
+        setLiveAnnouncement(announcement ?? copy.pausedAnnouncement);
+        return;
+      }
+      const audio = audioRef.current;
+      if (!audio) {
+        if (announcement) {
+          setLiveAnnouncement(announcement);
+        }
+        return;
+      }
+      if (audio.paused) {
+        if (announcement) {
+          setLiveAnnouncement(announcement);
+        }
+        return;
+      }
+      pendingPauseAnnouncementRef.current = announcement ?? null;
+      audio.pause();
+    },
+    [audioRef, isRealAudio, copy.pausedAnnouncement],
+  );
 
   const togglePlay = useCallback(() => {
     if (isPlaying) {
