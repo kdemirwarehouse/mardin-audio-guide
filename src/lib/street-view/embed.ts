@@ -23,8 +23,10 @@ function formatNumber(value: number): string {
 }
 
 /**
- * `https://www.google.com/maps/embed/v1/streetview?key=…&pano=…` when the point has a panorama id, else `…&location=lat,lng`,
- * followed by `&heading=…&pitch=…&fov=…` for each one that is set. `null` without a key or without a usable point.
+ * `https://www.google.com/maps/embed/v1/streetview?key=…` followed by `&pano=…` when the point has a panorama id AND
+ * `&location=lat,lng` when it has both coordinates, then `&heading=…&pitch=…&fov=…` for each one that is set.
+ * Both are sent on purpose: Google does not promise that a panorama id stays valid (not beyond a user session), and the Embed
+ * API uses `location` only when it cannot find the `pano` (ADR-029). `null` without a key or without a usable point.
  */
 export function buildStreetViewEmbedUrl(point: StreetViewPoint | null | undefined, key: string | null | undefined): string | null {
   const apiKey = key?.trim();
@@ -33,7 +35,8 @@ export function buildStreetViewEmbedUrl(point: StreetViewPoint | null | undefine
   const parts = [`key=${encodeURIComponent(apiKey)}`];
   if (point.panoId !== null && PANO_ID_PATTERN.test(point.panoId)) {
     parts.push(`pano=${encodeURIComponent(point.panoId)}`);
-  } else if (point.latitude !== null && point.longitude !== null) {
+  }
+  if (point.latitude !== null && point.longitude !== null) {
     parts.push(`location=${formatNumber(point.latitude)},${formatNumber(point.longitude)}`);
   }
   if (point.heading !== null) parts.push(`heading=${formatNumber(point.heading)}`);

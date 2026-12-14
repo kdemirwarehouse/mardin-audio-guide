@@ -6,7 +6,7 @@
  * A usable point has a `panoId`, or both `latitude` and `longitude` (see `hasStreetView`).
  */
 export interface StreetViewPoint {
-  /** Google panorama id (the `!1s…` part of a Street View link). Preferred over the coordinates when set. */
+  /** Google panorama id (the `!1s…` part of a Street View link). Sent first; the coordinates are the fallback if Google cannot find it. */
   panoId: string | null;
   latitude: number | null;
   longitude: number | null;

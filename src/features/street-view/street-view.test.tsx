@@ -9,7 +9,7 @@ import { StreetViewView, type StreetViewViewProps } from "./StreetViewView";
 const KEY = "test-embed-key"; // a placeholder, not a real key
 const PANO = "7NhGKbSm5N2tGJ5Sx2SKRg";
 const POINT = { panoId: PANO, latitude: 37.311248, longitude: 40.734311, heading: 262.35, pitch: -0.28, fov: 75 };
-const EMBED = `https://www.google.com/maps/embed/v1/streetview?key=${KEY}&pano=${PANO}&heading=262.35&pitch=-0.28&fov=75`;
+const EMBED = `https://www.google.com/maps/embed/v1/streetview?key=${KEY}&pano=${PANO}&location=37.311248,40.734311&heading=262.35&pitch=-0.28&fov=75`;
 const EMBED_IN_HTML = EMBED.replaceAll("&", "&amp;");
 
 function view(overrides: Partial<StreetViewViewProps> = {}, locale: "tr" | "en" = "tr"): string {

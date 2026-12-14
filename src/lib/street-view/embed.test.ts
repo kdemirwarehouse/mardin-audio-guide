@@ -9,8 +9,16 @@ const BASE = "https://www.google.com/maps/embed/v1/streetview";
 const full: StreetViewPoint = { panoId: PANO, latitude: 37.311248, longitude: 40.734311, heading: 262.35, pitch: -0.28, fov: 75 };
 
 describe("buildStreetViewEmbedUrl", () => {
-  test("with a panorama id: pano, then heading, pitch and fov (the coordinates are not sent)", () => {
-    expect(buildStreetViewEmbedUrl(full, KEY)).toBe(`${BASE}?key=${KEY}&pano=${PANO}&heading=262.35&pitch=-0.28&fov=75`);
+  test("with a panorama id AND coordinates: both are sent, pano first (Google uses location only if the pano is not found)", () => {
+    expect(buildStreetViewEmbedUrl(full, KEY)).toBe(
+      `${BASE}?key=${KEY}&pano=${PANO}&location=37.311248,40.734311&heading=262.35&pitch=-0.28&fov=75`,
+    );
+  });
+
+  test("a panorama id without coordinates: pano only; coordinates without an id: location only", () => {
+    expect(buildStreetViewEmbedUrl({ ...full, latitude: null, longitude: null }, KEY)).toBe(
+      `${BASE}?key=${KEY}&pano=${PANO}&heading=262.35&pitch=-0.28&fov=75`,
+    );
   });
 
   test("without a panorama id: location=lat,lng", () => {
