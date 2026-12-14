@@ -28,3 +28,4 @@ export {
   type LinkReading,
   type StreetViewFields,
 } from "./fields";
+export { buildStreetViewMapsUrl } from "./maps-url";

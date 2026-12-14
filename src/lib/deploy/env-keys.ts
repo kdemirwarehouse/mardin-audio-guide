@@ -39,7 +39,7 @@ export const ENV_KEYS: readonly EnvKey[] = [
   { key: "TTS_MODEL", levels: levels("optional", "optional", "optional"), note: "OpenAI audio model override. Empty = the code default." },
   { key: "TTS_VOICE", levels: levels("optional", "optional", "optional"), note: "OpenAI voice override. Empty = the code default." },
   { key: "TTS_PRICE_PER_1K_CHARS_USD", levels: levels("optional", "optional", "optional"), note: "Dollars per 1 000 characters of speech, for the cost estimate on the bulk audio page (T30). Empty = no estimate." },
-  { key: "NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY", levels: levels("optional", "optional", "optional"), note: "Google Maps Embed API key for the Street View button (T33, ADR-029). Public by design (it reaches the browser): protect it in Google Cloud with an HTTP-referrer and an API restriction. Empty = no Street View button anywhere, no error. Baked in at build time: change it, then redeploy." },
+  { key: "NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY", levels: levels("optional", "optional", "optional"), note: "OPTIONAL Google Maps Embed API key: with it the Street View opens inside the place page (T33, ADR-029). Empty (the default) = a free \"Street view in Google Maps\" link that opens Google Maps in a new tab (T33b), no error. Public by design (it reaches the browser): protect it in Google Cloud with an HTTP-referrer and an API restriction. Baked in at build time: change it, then redeploy." },
   { key: "NEXT_PUBLIC_SITE_URL", levels: levels("required", "required", "optional"), note: "Canonical site URL for QR codes and hreflang. Baked in at build time: the production URL on Production and Preview. Empty locally = http://localhost:3000." },
 ];
 
