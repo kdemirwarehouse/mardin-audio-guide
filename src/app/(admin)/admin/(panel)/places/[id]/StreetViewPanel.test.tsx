@@ -46,14 +46,34 @@ describe("StreetViewPanel", () => {
     expect(html).not.toContain("google.com/maps/embed");
     expect(html).toContain("Önizlemeyi göster");
     expect(html).not.toContain("anahtarı ayarlı değil");
+    // With a key the preview stays the in-page one: no Google Maps link.
+    expect(html).not.toContain("Google Haritalar&#x27;da önizle");
+    expect(html).not.toContain("map_action=pano");
   });
 
-  test("without a key the screen says so, and shows no address with a key in it", () => {
+  test("without a key: no iframe preview and no 'show preview' button, but a Google Maps link for the stored point", () => {
     vi.stubEnv("NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY", "");
     const html = render(SAVED);
     expect(html).toContain("NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY");
     expect(html).toContain("anahtarı ayarlı değil");
     expect(html).not.toContain("<iframe");
+    expect(html).not.toContain("Önizlemeyi göster");
+    expect(html).toContain("Google Haritalar&#x27;da önizle");
+    expect(html).toContain(
+      `href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;pano=${PANO}&amp;viewpoint=37.311248,40.734311&amp;heading=262.35&amp;pitch=-0.28&amp;fov=75"`,
+    );
+    expect(html).toContain('target="_blank"');
+    expect(html).toContain('rel="noopener noreferrer"');
+    expect(html).toContain("yeni sekmede açılır");
+    expect(html).not.toMatch(/key=/i);
+  });
+
+  test("without a key and without values to show: a hint instead of a link", () => {
+    vi.stubEnv("NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY", "");
+    const html = render(EMPTY_STREET_VIEW);
+    expect(html).not.toContain("Google Haritalar&#x27;da önizle");
+    expect(html).not.toContain("map_action=pano");
+    expect(html).toContain("Önizleme için panorama kimliği ya da enlem ve boylam girin.");
   });
 
   test("the hint tells that shortened links are not opened", () => {

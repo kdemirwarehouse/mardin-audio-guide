@@ -8,6 +8,7 @@
 import { useId, useState } from "react";
 import {
   buildStreetViewEmbedUrl,
+  buildStreetViewMapsUrl,
   EMPTY_FIELDS,
   fieldsFromPoint,
   getStreetViewEmbedKey,
@@ -38,16 +39,19 @@ export function StreetViewPanel({ placeId, saved }: { placeId: string; saved: St
         Sokak görünümü
       </h2>
       <p className="mt-1 text-sm opacity-70">
-        İsteğe bağlı. Doluysa yapı sayfasında &quot;Sokak görünümü&quot; düğmesi çıkar; görüntü Google&apos;dan, ziyaretçi düğmeye bastığında yüklenir
-        (kaydedilmez, çevrimdışı çalışmaz). Düğme yalnızca yapı yayında ve site için bir Maps Embed anahtarı ayarlıysa görünür.
+        İsteğe bağlı. Doluysa (ve yapı yayındaysa) yapı sayfasında Street View için bir düğme çıkar. Site için bir Maps Embed anahtarı ayarlıysa
+        &quot;Sokak görünümü&quot; düğmesi görüntüyü Google&apos;dan sayfanın içinde, ziyaretçi bastığında yükler; anahtar yoksa
+        &quot;Google Haritalar&apos;da sokak görünümü&quot; bağlantısı Google Haritalar&apos;ı yeni sekmede açar (telefonda çoğunlukla uygulamada). Görüntü
+        hiçbir zaman kaydedilmez ve çevrimdışı çalışmaz.
       </p>
       <p className="mt-2 text-sm">
         Durum: <strong>{hasSaved ? "Bu yapı için Street View noktası kayıtlı." : "Street View noktası yok."}</strong>
       </p>
       {embedKey === null && (
-        <p className="mt-3 rounded border border-amber-600/50 px-4 py-3 text-sm">
-          Maps Embed anahtarı ayarlı değil (<code>NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY</code>): önizleme gösterilemez ve ziyaretçiler düğmeyi görmez. Alanları
-          yine de kaydedebilirsiniz. Anahtarı almak için PR açıklamasındaki adımlara bakın (<code>docs/deploy.md</code>).
+        <p className="mt-3 rounded border px-4 py-3 text-sm">
+          Maps Embed anahtarı ayarlı değil (<code>NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY</code>), bu yüzden görüntü sayfaya gömülmez: aşağıdaki önizleme
+          ve ziyaretçilerin gördüğü düğme Google Haritalar&apos;ı yeni sekmede açan bir bağlantıdır. Anahtar isteğe bağlıdır; eklenirse görüntü
+          sayfa içinde açılır (<code>docs/deploy.md</code>).
         </p>
       )}
 
@@ -95,12 +99,14 @@ function StreetViewFormFields({ saved, embedKey }: { saved: StreetViewPoint; emb
     setLinkMessage(null);
   }
 
+  // With a key the preview is the in-page iframe; without one it is a link to Google Maps, worked out from the fields as they are now.
+  const mapsPreviewUrl = embedKey === null ? buildStreetViewMapsUrl(pointFromFields(fields)) : null;
+
   function showPreview(next: StreetViewFields): void {
+    if (embedKey === null) return;
     const url = buildStreetViewEmbedUrl(pointFromFields(next), embedKey);
     setPreviewUrl(url);
-    if (url) setPreviewNote(null);
-    else if (embedKey === null) setPreviewNote("Önizleme için Maps Embed anahtarı gerekli (yukarıdaki not).");
-    else setPreviewNote("Önizleme için panorama kimliği ya da enlem ve boylam girin.");
+    setPreviewNote(url ? null : "Önizleme için panorama kimliği ya da enlem ve boylam girin.");
   }
 
   function onLinkChange(value: string): void {
@@ -209,32 +215,69 @@ function StreetViewFormFields({ saved, embedKey }: { saved: StreetViewPoint; emb
         </div>
       </div>
 
-      <div className="grid gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <button type="button" onClick={() => showPreview(fields)} className={buttonClass}>
-            {previewUrl ? "Önizlemeyi güncelle" : "Önizlemeyi göster"}
-          </button>
-          <p className="text-xs opacity-70">Önizleme kaydetmeden önce görüntüyü gösterir; görüntü Google&apos;dan yüklenir.</p>
-        </div>
-        {previewNote && (
-          <p role="status" className="text-sm">
-            {previewNote}
-          </p>
-        )}
-        {previewUrl && (
-          <iframe
-            title="Street View önizlemesi"
-            src={previewUrl}
-            width="600"
-            height="300"
-            loading="lazy"
-            allowFullScreen
-            referrerPolicy="strict-origin-when-cross-origin"
-            className="h-72 w-full max-w-xl rounded border"
-          />
-        )}
-      </div>
+      {embedKey === null ? (
+        <MapsPreview url={mapsPreviewUrl} />
+      ) : (
+        <EmbedPreview
+          url={previewUrl}
+          note={previewNote}
+          onShow={() => showPreview(fields)}
+        />
+      )}
     </>
+  );
+}
+
+/** With an Embed key: the in-page iframe preview, loaded only when asked for (and right after a link was read). */
+function EmbedPreview({ url, note, onShow }: { url: string | null; note: string | null; onShow: () => void }) {
+  return (
+    <div className="grid gap-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" onClick={onShow} className={buttonClass}>
+          {url ? "Önizlemeyi güncelle" : "Önizlemeyi göster"}
+        </button>
+        <p className="text-xs opacity-70">Önizleme kaydetmeden önce görüntüyü gösterir; görüntü Google&apos;dan yüklenir.</p>
+      </div>
+      {note && (
+        <p role="status" className="text-sm">
+          {note}
+        </p>
+      )}
+      {url && (
+        <iframe
+          title="Street View önizlemesi"
+          src={url}
+          width="600"
+          height="300"
+          loading="lazy"
+          allowFullScreen
+          referrerPolicy="strict-origin-when-cross-origin"
+          className="h-72 w-full max-w-xl rounded border"
+        />
+      )}
+    </div>
+  );
+}
+
+/** Without an Embed key: no iframe, a link that opens the point in Google Maps (what visitors get too), so it can be checked before saving. */
+function MapsPreview({ url }: { url: string | null }) {
+  return (
+    <div className="grid gap-2">
+      {url ? (
+        <p>
+          <a href={url} target="_blank" rel="noopener noreferrer" className={`${buttonClass} inline-block`}>
+            Google Haritalar&apos;da önizle<span className="sr-only"> (yeni sekmede açılır)</span>
+          </a>
+        </p>
+      ) : (
+        <p role="status" className="text-sm">
+          Önizleme için panorama kimliği ya da enlem ve boylam girin.
+        </p>
+      )}
+      <p className="text-xs opacity-70">
+        Bağlantı, alanlardaki güncel değerlerle (kaydetmeden) noktayı ve açıyı Google Haritalar&apos;da yeni sekmede açar. Görüntü bu sayfaya gömülmez.
+      </p>
+    </div>
   );
 }
 
