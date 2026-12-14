@@ -14,6 +14,8 @@ export interface StreetViewCopy {
   mapsLink: string;
   /** Read out after the link text: it leaves the site, in a new tab. */
   newTab: string;
+  /** Read out after the link text on Android: it opens in the Google Maps app (T33c). */
+  mapsApp: string;
   /** `title` of the iframe, read out by screen readers. */
   frameTitle: (placeTitle: string) => string;
 }
@@ -26,6 +28,7 @@ const COPY: Record<Locale, StreetViewCopy> = {
     needsConnection: "Sokak görünümü için internet gerekiyor.",
     mapsLink: "Google Haritalar'da sokak görünümü",
     newTab: "(yeni sekmede açılır)",
+    mapsApp: "(Google Haritalar uygulamasında açılır)",
     frameTitle: (placeTitle) => `${placeTitle} için sokak görünümü (Google Street View)`,
   },
   en: {
@@ -35,6 +38,7 @@ const COPY: Record<Locale, StreetViewCopy> = {
     needsConnection: "Street view needs an internet connection.",
     mapsLink: "Street view in Google Maps",
     newTab: "(opens in a new tab)",
+    mapsApp: "(opens in the Google Maps app)",
     frameTitle: (placeTitle) => `Street view of ${placeTitle} (Google Street View)`,
   },
 };

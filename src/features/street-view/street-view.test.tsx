@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { EMPTY_STREET_VIEW } from "@/lib/street-view";
+import { EMPTY_STREET_VIEW, buildStreetViewAndroidIntentUrl } from "@/lib/street-view";
 import { getStreetViewCopy } from "./copy";
 import { INITIAL_STREET_VIEW_STATE, streetViewReducer } from "./state";
 import { StreetViewSection } from "./StreetViewSection";
@@ -113,10 +113,19 @@ describe("StreetViewView: open", () => {
 
 const MAPS = `https://www.google.com/maps/@?api=1&map_action=pano&pano=${PANO}&viewpoint=37.311248,40.734311&heading=262.35&pitch=-0.28&fov=75`;
 const MAPS_IN_HTML = MAPS.replaceAll("&", "&amp;");
+const ANDROID_INTENT = buildStreetViewAndroidIntentUrl(POINT) as string;
+const ANDROID_INTENT_IN_HTML = ANDROID_INTENT.replaceAll("&", "&amp;");
 
 describe("StreetViewMapsLinkView (no key): a real link to Google Maps", () => {
-  const link = (online: boolean, locale: "tr" | "en" = "tr") =>
-    renderToStaticMarkup(<StreetViewMapsLinkView copy={getStreetViewCopy(locale)} href={MAPS} online={online} />);
+  const link = (online: boolean, locale: "tr" | "en" = "tr", opensInAndroidApp = false) =>
+    renderToStaticMarkup(
+      <StreetViewMapsLinkView
+        copy={getStreetViewCopy(locale)}
+        href={opensInAndroidApp ? ANDROID_INTENT : MAPS}
+        online={online}
+        opensInAndroidApp={opensInAndroidApp}
+      />,
+    );
 
   test("online: an <a> with the address, opening in a new tab, safely", () => {
     const html = link(true);
@@ -141,7 +150,25 @@ describe("StreetViewMapsLinkView (no key): a real link to Google Maps", () => {
     expect(html).toContain('<span class="sr-only">(opens in a new tab)</span>');
   });
 
-  test("offline: the 'needs internet' message instead of the link, in both languages", () => {
+  test("Android app intent: still a real <a>, no target=_blank, and app-specific screen-reader text in TR/EN (T33c)", () => {
+    const tr = link(true, "tr", true);
+    expect(tr).toMatch(/^<a /);
+    expect(tr).toContain(`href="${ANDROID_INTENT_IN_HTML}"`);
+    expect(tr).not.toContain('target="_blank"');
+    expect(tr).not.toContain("<button");
+    expect(tr).not.toContain("<iframe");
+    expect(tr).toContain("Google Haritalar&#x27;da sokak görünümü");
+    expect(tr).toContain('<span class="sr-only">(Google Haritalar uygulamasında açılır)</span>');
+
+    const en = link(true, "en", true);
+    expect(en).toMatch(/^<a /);
+    expect(en).toContain(`href="${ANDROID_INTENT_IN_HTML}"`);
+    expect(en).not.toContain('target="_blank"');
+    expect(en).toContain("Street view in Google Maps");
+    expect(en).toContain('<span class="sr-only">(opens in the Google Maps app)</span>');
+  });
+
+  test("offline: the 'needs internet' message instead of the link, in both languages (including Android)", () => {
     const tr = link(false);
     expect(tr).not.toContain("<a ");
     expect(tr).not.toContain("google.com");
@@ -150,10 +177,15 @@ describe("StreetViewMapsLinkView (no key): a real link to Google Maps", () => {
     const en = link(false, "en");
     expect(en).not.toContain("<a ");
     expect(en).toContain("Street view needs an internet connection.");
+    const androidOffline = link(false, "tr", true);
+    expect(androidOffline).not.toContain("<a ");
+    expect(androidOffline).not.toContain("intent:");
+    expect(androidOffline).toContain("Sokak görünümü için internet gerekiyor.");
   });
 
   test("the address has no key in it", () => {
     expect(link(true)).not.toMatch(/key=/i);
+    expect(link(true, "tr", true)).not.toMatch(/key=/i);
   });
 });
 
@@ -174,6 +206,8 @@ describe("StreetViewSection: which Street View there is", () => {
       const html = render({ embedKey });
       expect(html, String(embedKey)).toContain(`href="${MAPS_IN_HTML}"`);
       expect(html).toContain('target="_blank"');
+      // Server render stays device-neutral (no intent: in SSR HTML; Android upgrades after hydration).
+      expect(html).not.toContain("intent:");
       expect(html).not.toContain("<button");
       expect(html).not.toContain("<iframe");
       expect(html).not.toContain(KEY);
