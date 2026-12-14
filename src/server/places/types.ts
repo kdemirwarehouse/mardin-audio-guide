@@ -4,6 +4,7 @@
 // DTOs are plain JSON-friendly objects (Decimal -> number, Date -> ISO string) so they can be cached with
 // `'use cache'` and passed to client components such as the map.
 import type { Locale } from "@/lib/i18n/config";
+import type { StreetViewPoint } from "@/lib/street-view/types";
 
 // Single source of truth for these enums is prisma/schema.prisma.
 export type { PlaceCategory, SourceType } from "@/generated/prisma/enums";
@@ -42,6 +43,12 @@ export interface PlaceImageDTO {
   height: number | null;
 }
 
+/**
+ * Where the Google Street View iframe of a place looks (T33, ADR-029). Same shape as the admin form: a panorama id and / or a
+ * coordinate pair, plus optional heading, pitch and field of view. Only a value that can show something is ever public.
+ */
+export type PlaceStreetViewDTO = StreetViewPoint;
+
 /** What list pages, cards and map markers need. */
 export interface PlaceSummaryDTO {
   slug: string;
@@ -72,6 +79,12 @@ export interface PlaceSummaryDTO {
   location: PlaceLocationDTO | null;
   /** True => the UI must show the "Machine-translated" label (AGENTS.md §8). */
   isMachineTranslated: boolean;
+  /**
+   * The place's Street View point, or null when it has none (T33, ADR-029). Optional only so fixtures written before T33 keep
+   * compiling; `toSummary` always sets it. The 3D explore page (T34) can use it as it is. It is not part of the offline
+   * fingerprint (`manifestVersion`): Street View is never saved offline, so changing it must not make saved places "out of date".
+   */
+  streetView?: PlaceStreetViewDTO | null;
 }
 
 export interface PlaceAudioDTO {

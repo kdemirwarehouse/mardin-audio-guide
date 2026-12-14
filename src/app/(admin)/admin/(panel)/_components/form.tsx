@@ -7,6 +7,11 @@ import type { FormState } from "../_lib/form-state";
 
 const StateContext = createContext<FormState | null>(null);
 
+/** The state of the enclosing `ActionForm` (its last result and field errors), for fields that draw themselves. */
+export function useFormState(): FormState | null {
+  return useContext(StateContext);
+}
+
 type Action = (previous: FormState | null, formData: FormData) => Promise<FormState>;
 
 const buttonBase =

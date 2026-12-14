@@ -50,6 +50,8 @@ export function classifyRequest(request: RequestInfo, origin: string): RequestPl
   if (!url) return BYPASS;
 
   if (url.origin !== origin) {
+    // Only audio and photos of our own Blob store are ever handled. Everything else is left to the browser and never stored: map
+    // tiles, and Google's Street View frame with all it loads (T33, ADR-029: Google's terms forbid keeping the imagery).
     if (isBlobAudioUrl(request.url)) return { kind: "audio" };
     return isBlobCoverUrl(request.url) ? { kind: "image" } : BYPASS;
   }

@@ -10,7 +10,11 @@ import type { OfflineManifestEntryDTO, PlaceDetailDTO } from "./types";
  * It is NOT `updatedAt`: that column also moves for edits nobody sees, and sources live in another table.
  */
 export function manifestVersion(place: PlaceDetailDTO): string {
-  return createHash("sha256").update(JSON.stringify(place)).digest("hex").slice(0, 16);
+  // Street View (T33) is shown from Google on request and never saved, so it is not part of what a saved copy contains. Leaving it
+  // out also keeps every fingerprint from before T33 unchanged: no visitor's saved places are suddenly "out of date".
+  const saved: Partial<PlaceDetailDTO> = { ...place };
+  delete saved.streetView;
+  return createHash("sha256").update(JSON.stringify(saved)).digest("hex").slice(0, 16);
 }
 
 export function toManifestEntry(place: PlaceDetailDTO): OfflineManifestEntryDTO {

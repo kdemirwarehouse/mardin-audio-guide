@@ -4,6 +4,7 @@ import { getDb, isDatabaseConfigured } from "@/lib/db";
 import type { Locale } from "@/lib/i18n/config";
 import { ContentOrigin, ContentStatus } from "@/generated/prisma/enums";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
+import { publicPointFromColumns } from "../../lib/street-view/row";
 import { toPublicAudio } from "./audio";
 import type { PlaceDetailDTO, PlaceImageDTO, PlaceSummaryDTO, SourceDTO } from "./types";
 
@@ -99,6 +100,8 @@ export function toSummary(row: PlaceTranslationRow, locale: Locale): PlaceSummar
         ? { latitude: Number(place.latitude), longitude: Number(place.longitude) }
         : null,
     isMachineTranslated: row.origin === ContentOrigin.MACHINE_TRANSLATED,
+    // Null unless the stored values can show something (a panorama id, or both coordinates).
+    streetView: publicPointFromColumns(place),
   };
 }
 

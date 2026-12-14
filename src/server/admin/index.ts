@@ -22,6 +22,7 @@ export {
   type AdminSourceDetail,
   type AdminSourceListItem,
 } from "./sources";
+export { removeStreetView, saveStreetView, type StreetViewChange, type StreetViewOutcome } from "./street-view";
 export { allowedTargets } from "./transitions";
 export { invalidateAfterAction, invalidateAfterRoute } from "./cache";
 export { httpStatusFor, type AdminFailure, type AdminResult } from "./result";
@@ -30,6 +31,7 @@ export {
   parsePlaceForm,
   parseSourceForm,
   parseStatusBody,
+  parseStreetViewForm,
   type LinkInput,
   type PlaceInput,
   type SourceInput,

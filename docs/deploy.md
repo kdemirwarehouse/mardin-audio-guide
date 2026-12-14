@@ -69,6 +69,7 @@ Source of truth: `src/lib/deploy/env-keys.ts`; every key is also explained in `.
 | `TTS_API_KEY` | required if `TTS_PROVIDER=openai` | same | separate OpenAI key (set a spending limit on it) |
 | `TTS_MODEL`, `TTS_VOICE` | optional | optional | leave empty |
 | `TTS_PRICE_PER_1K_CHARS_USD` | optional | optional | dollars per 1 000 characters, from the provider's price page; only used for the cost estimate on `/admin/audio` (empty = no estimate) |
+| `NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY` | optional | optional | Google Maps **Embed API** key for the Street View button (T33, ADR-029). Empty = no button, no error. Public by design: restrict it in Google Cloud by HTTP referrer and to the Maps Embed API only. Baked in at build time: change it, then redeploy |
 | `NEXT_PUBLIC_SITE_URL` | required | required | `https://<prod-domain>` for **both** (QR codes must never point at a preview). Baked in at build time: change it, then redeploy |
 
 Preview keeps the translation and TTS keys optional because without them it falls back to the harmless mock; Production never does.

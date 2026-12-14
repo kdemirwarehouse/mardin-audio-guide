@@ -12,6 +12,7 @@ import {
 } from "@/components";
 import { StickyAudioSlot, durationMsToSeconds } from "@/features/audio-player";
 import { SaveOfflineButton } from "@/features/offline/SaveOfflineButton";
+import { StreetViewSection } from "@/features/street-view";
 import { getSiteCopy } from "../../../_lib/copy";
 
 export interface PlaceDetailViewProps {
@@ -104,6 +105,8 @@ export function PlaceDetailView({ place, locale }: PlaceDetailViewProps) {
           heading={copy.place.sourcesHeading}
           className="mt-2"
         />
+
+        <StreetViewSection streetView={place.streetView} placeTitle={place.title} locale={locale} />
 
         {directionsUrl && (
           <div className="pt-2">

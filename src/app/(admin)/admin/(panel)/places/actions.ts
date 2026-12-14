@@ -14,6 +14,9 @@ import {
   parsePlaceForm,
   parseSourceForm,
   parseStatusBody,
+  parseStreetViewForm,
+  removeStreetView,
+  saveStreetView,
   unlinkSource,
   updatePlace,
 } from "@/server/admin";
@@ -367,4 +370,37 @@ export async function removeImageAction(_previous: FormState | null, formData: F
 
   const result = await removeImage(db, getCoverStorage(), formString(formData, "imageId"));
   return galleryState(db, admin, formString(formData, "placeId"), result, formData);
+}
+
+// ---- Street View (T33, ADR-029) ----------------------------------------------------------------------------------------
+// The fields are validated here on the server (ranges, pano id alphabet, "id or both coordinates"); the browser's own checks and
+// its link reader are a convenience, not a guard. Saving or removing must show on the public page at once: the cache is invalidated.
+
+export async function saveStreetViewAction(_previous: FormState | null, formData: FormData): Promise<FormState> {
+  await requireAdmin();
+  const db = adminDb();
+  if (!db) return NO_DATABASE_STATE;
+
+  const point = parseStreetViewForm(formData);
+  if (!point.ok) return failureState(point, formData);
+
+  const saved = await saveStreetView(db, formString(formData, "placeId"), point.value);
+  if (!saved.ok) return failureState(saved, formData);
+
+  invalidateAfterAction([saved.value.slug]);
+  refresh();
+  return successState("Sokak görünümü kaydedildi.");
+}
+
+export async function removeStreetViewAction(_previous: FormState | null, formData: FormData): Promise<FormState> {
+  await requireAdmin();
+  const db = adminDb();
+  if (!db) return NO_DATABASE_STATE;
+
+  const removed = await removeStreetView(db, formString(formData, "placeId"));
+  if (!removed.ok) return failureState(removed);
+
+  invalidateAfterAction([removed.value.slug]);
+  refresh();
+  return successState("Sokak görünümü kaldırıldı.");
 }

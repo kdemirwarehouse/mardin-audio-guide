@@ -47,6 +47,17 @@ describe("extractStaticUrls", () => {
   });
 });
 
+describe("extractStaticUrls: Google addresses (T33)", () => {
+  it("the Street View embed address in a page's data is never taken for a file to save", () => {
+    const html = [
+      '<script src="/_next/static/chunks/app-1a2b.js" async></script>',
+      // The server component hands this address to the client component, so it appears in the page's data stream.
+      '<script>self.__next_f.push([1,"{\\"embedUrl\\":\\"https://www.google.com/maps/embed/v1/streetview?key=test-embed-key&pano=7NhGKbSm5N2tGJ5Sx2SKRg&heading=1\\"}"])</script>',
+    ].join("");
+    expect(extractStaticUrls(html)).toEqual(["/_next/static/chunks/app-1a2b.js"]);
+  });
+});
+
 describe("normalizeStaticPath", () => {
   it("drops query and hash", () => {
     expect(normalizeStaticPath("/_next/static/a.js?dpl=1")).toBe("/_next/static/a.js");

@@ -13,6 +13,7 @@ export type {
   PlaceAudioDTO,
   PlaceCategory,
   PlaceDetailDTO,
+  PlaceStreetViewDTO,
   OfflineManifestEntryDTO,
   PlaceLocationDTO,
   PlacePublicationDTO,

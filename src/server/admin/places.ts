@@ -1,6 +1,8 @@
 // Reading and writing places and their canonical (Turkish) text for the admin (T12, ADR-017).
 // Status is NOT written here (only status.ts does that) - with one exception: a new place starts as DRAFT.
 import { ContentOrigin, ContentStatus, type PlaceCategory, type SourceType } from "../../generated/prisma/enums";
+import { pointFromColumns } from "../../lib/street-view/row";
+import type { StreetViewPoint } from "../../lib/street-view/types";
 import { fail, ok, type AdminResult } from "./result";
 import { isUniqueViolation, serializable, type Db } from "./tx";
 import type { PlaceInput } from "./validation";
@@ -59,6 +61,8 @@ export interface AdminPlaceDetail {
   builtYearFrom: number | null;
   builtYearTo: number | null;
   canonicalLocale: string;
+  /** The Street View point (T33); all six values null when the place has none. */
+  streetView: StreetViewPoint;
   /** Null only if the canonical text row is missing (the importer and createPlace always make one). */
   translation: {
     id: string;
@@ -129,6 +133,7 @@ export async function getPlaceForAdmin(db: Db, id: string): Promise<AdminPlaceDe
     builtYearFrom: place.builtYearFrom,
     builtYearTo: place.builtYearTo,
     canonicalLocale: place.canonicalLocale,
+    streetView: pointFromColumns(place),
     translation: canonical && {
       id: canonical.id,
       title: canonical.title,
