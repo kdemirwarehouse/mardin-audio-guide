@@ -8,8 +8,12 @@ export interface StreetViewCopy {
   close: string;
   /** Under the closed button: where the image comes from, and that nothing is loaded yet. */
   loadNote: string;
-  /** Shown instead of the frame when the device is offline. */
+  /** Shown instead of the frame (or of the Google Maps link) when the device is offline. */
   needsConnection: string;
+  /** Without an Embed key: the link that opens Street View in Google Maps (T33b). */
+  mapsLink: string;
+  /** Read out after the link text: it leaves the site, in a new tab. */
+  newTab: string;
   /** `title` of the iframe, read out by screen readers. */
   frameTitle: (placeTitle: string) => string;
 }
@@ -20,6 +24,8 @@ const COPY: Record<Locale, StreetViewCopy> = {
     close: "Sokak görünümünü kapat",
     loadNote: "Görüntü Google Street View'dan yüklenecek.",
     needsConnection: "Sokak görünümü için internet gerekiyor.",
+    mapsLink: "Google Haritalar'da sokak görünümü",
+    newTab: "(yeni sekmede açılır)",
     frameTitle: (placeTitle) => `${placeTitle} için sokak görünümü (Google Street View)`,
   },
   en: {
@@ -27,6 +33,8 @@ const COPY: Record<Locale, StreetViewCopy> = {
     close: "Close street view",
     loadNote: "The image will load from Google Street View.",
     needsConnection: "Street view needs an internet connection.",
+    mapsLink: "Street view in Google Maps",
+    newTab: "(opens in a new tab)",
     frameTitle: (placeTitle) => `Street view of ${placeTitle} (Google Street View)`,
   },
 };
