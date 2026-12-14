@@ -28,27 +28,28 @@ describe("parseStreetViewLink: the long link", () => {
       latitude: 37.311248,
       longitude: 40.734311,
       heading: 262.35,
-      pitch: -0.28, // tilt 90.28 is a hair below the horizon: pitch = 90 - tilt
+      pitch: 0.28, // tilt 90.28 is a hair above the horizon: pitch = tilt - 90
       fov: 75,
     });
   });
 
-  test("tilt becomes the Embed API's pitch: 90 = horizon = 0, 0 = up = 90, 180 = down = -90", () => {
+  test("tilt becomes the Embed API's pitch (pitch = tilt - 90): 90 = horizon = 0, 0 = straight down = -90, 180 = straight up = 90", () => {
     const at = (tilt: number) => point(`https://www.google.com/maps/@37.31,40.73,3a,75y,10h,${tilt}t/data=!3m4!1e1!3m2!1s${PANO}!2e0`).pitch;
     expect(at(90)).toBe(0);
-    expect(at(0)).toBe(90);
-    expect(at(180)).toBe(-90);
-    expect(at(60)).toBe(30);
+    expect(at(0)).toBe(-90);
+    expect(at(180)).toBe(90);
+    expect(at(110)).toBe(20); // above the horizon: looking up
+    expect(at(70)).toBe(-20); // below the horizon: looking down
   });
 
   test("a link with a place name in front of the @ part", () => {
     const link = `https://www.google.com/maps/place/Mardin+Ulu+Camii/@37.3101,40.738,3a,90y,12.5h,100t/data=!3m6!1e1!3m4!1s${PANO}!2e0!7i16384!8i8192`;
-    expect(point(link)).toMatchObject({ panoId: PANO, latitude: 37.3101, longitude: 40.738, heading: 12.5, pitch: -10, fov: 90 });
+    expect(point(link)).toMatchObject({ panoId: PANO, latitude: 37.3101, longitude: 40.738, heading: 12.5, pitch: 10, fov: 90 });
   });
 
   test("a photo sphere of a user: the id starts with AF1Qip and the data part carries a thumbnail address", () => {
     const link = `https://www.google.com/maps/@37.3105,40.7352,3a,75y,350.12h,95.4t/data=!3m8!1e1!3m6!1s${SPHERE}!2e10!3e11!6shttps:%2F%2Flh3.googleusercontent.com%2Fp%2F${SPHERE}%3Dw203-h100-k-no-pi-0-ya350-ro0-fo100!7i16384!8i8192`;
-    expect(point(link)).toMatchObject({ panoId: SPHERE, latitude: 37.3105, longitude: 40.7352, heading: 350.12, pitch: -5.4 });
+    expect(point(link)).toMatchObject({ panoId: SPHERE, latitude: 37.3105, longitude: 40.7352, heading: 350.12, pitch: 5.4 });
   });
 
   test("without the data part there is no panorama id: the coordinates are what is left", () => {
@@ -111,8 +112,8 @@ describe("parseStreetViewLink: the long link", () => {
     expect(at("5y,10h,90t").fov).toBe(10);
     expect(at("75y,450h,90t").heading).toBe(90);
     expect(at("75y,-30h,90t").heading).toBe(330);
-    expect(at("75y,10h,-40t").pitch).toBe(90);
-    expect(at("75y,10h,400t").pitch).toBe(-90);
+    expect(at("75y,10h,-40t").pitch).toBe(-90);
+    expect(at("75y,10h,400t").pitch).toBe(90);
   });
 });
 

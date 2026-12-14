@@ -5,7 +5,7 @@
 // Link shapes understood (every one is a real Google Maps format; see parse.test.ts for examples):
 //   1. https://www.google.com/maps/@37.31,40.73,3a,75y,262.35h,90.28t/data=!3m7!1e1!3m5!1s<panoId>!2e0!7i16384!8i8192
 //      also with `/maps/place/<name>/@…`, a country domain, and tracking parameters (`?entry=ttu`).
-//      `@lat,lng,3a` marks Street View; `y` = field of view, `h` = heading, `t` = tilt; the panorama id follows `!1s`.
+//      `@lat,lng,3a` marks Street View; `y` = field of view, `h` = heading, `t` = tilt (0 down, 90 horizon, 180 up); the panorama id follows `!1s`.
 //   2. https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=37.31,40.73&heading=262&pitch=-4&fov=80&pano=<panoId>
 //      (the documented "Maps URLs" format).
 import { PANO_ID_PATTERN, STREET_VIEW_LIMITS, hasStreetView, type StreetViewPoint } from "./types";
@@ -156,9 +156,11 @@ function fromAtSegment(decodedPath: string): ParsedStreetViewLink {
     latitude,
     longitude,
     heading,
-    // The link's tilt runs from 0 (straight up) over 90 (the horizon) to 180 (straight down); the Embed API's pitch runs
-    // from +90 (up) over 0 to -90 (down). So pitch = 90 - tilt.
-    pitch: tilt === null ? null : 90 - tilt,
+    // Google measures the tilt from the panorama's south pole: 0 is straight DOWN, 90 the horizon, 180 straight UP (the Street
+    // View Tiles API describes it as "measured in degrees from the south pole of the panorama to the horizon", range 0..180).
+    // The Embed API's pitch counts from the horizon instead: +90 up, 0 level, -90 down. Same direction, shifted by 90, so
+    // pitch = tilt - 90 (110t looks 20 degrees up = pitch +20; 70t looks 20 degrees down = pitch -20).
+    pitch: tilt === null ? null : tilt - 90,
     fov,
   });
 }

@@ -36,7 +36,7 @@ describe("readPastedLink", () => {
     const reading = readPastedLink(LINK);
     expect(reading).toMatchObject({ kind: "filled" });
     if (reading.kind === "filled") {
-      expect(reading.fields).toEqual({ panoId: PANO, latitude: "37.311248", longitude: "40.734311", heading: "262.35", pitch: "-0.28", fov: "75" });
+      expect(reading.fields).toEqual({ panoId: PANO, latitude: "37.311248", longitude: "40.734311", heading: "262.35", pitch: "0.28", fov: "75" });
     }
   });
 
